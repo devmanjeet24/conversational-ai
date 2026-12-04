@@ -1,0 +1,22 @@
+# Secrets: never commit real env files (keep only *.example)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Local databases
+*.db
+
+.DS_Store
+.neon
+node_modules/
+dist/
+
+# Playwright output
+test-results/
+playwright-report/

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 20 20" width="32" height="32" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    .o { stroke: #1C1A17; }
+    .d { fill: #B63D1A; }
+    @media (prefers-color-scheme: dark) {
+      .o { stroke: #ECE8E0; }
+      .d { fill: #F0714A; }
+    }
+  </style>
+  <path class="o" d="M3 15V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6H8"/>
+  <path class="o" d="M3 15v6l5-3"/>
+  <circle class="d" cx="13.25" cy="10.25" r="2" stroke="none"/>
+</svg>

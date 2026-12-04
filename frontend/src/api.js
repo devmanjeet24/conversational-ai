@@ -1,0 +1,108 @@
+// Thin API client for the FastAPI backend (JWT bearer auth + SSE chat streaming).
+export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const TOKEN_KEY = "cai_token";
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
+
+async function request(path, { method = "GET", body, auth = true } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`;
+
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (res.status === 401 && auth) onUnauthorized();
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (typeof data.detail === "string") detail = data.detail;
+      else if (Array.isArray(data.detail)) detail = data.detail.map((d) => d.msg).join(", ");
+    } catch {
+      /* ignore non-JSON error bodies */
+    }
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+export const api = {
+  // auth
+  register: (email, password, name) => request("/api/auth/register", { method: "POST", body: { email, password, name }, auth: false }),
+  login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password }, auth: false }),
+  google: (credential) => request("/api/auth/google", { method: "POST", body: { credential }, auth: false }),
+  me: () => request("/api/auth/me"),
+
+  // personas
+  personas: () => request("/api/personas"),
+
+  // conversations
+  conversations: (archived = false, search = "") =>
+    request(`/api/conversations?archived=${archived}${search ? `&search=${encodeURIComponent(search)}` : ""}`),
+  createConversation: (payload) => request("/api/conversations", { method: "POST", body: payload }),
+  getConversation: (id) => request(`/api/conversations/${id}`),
+  updateConversation: (id, payload) => request(`/api/conversations/${id}`, { method: "PATCH", body: payload }),
+  deleteConversation: (id) => request(`/api/conversations/${id}`, { method: "DELETE" }),
+  togglePin: (id) => request(`/api/conversations/${id}/pin`, { method: "POST" }),
+  toggleArchive: (id) => request(`/api/conversations/${id}/archive`, { method: "POST" }),
+  exportConversation: (id) => request(`/api/conversations/${id}/export`),
+
+  // memory
+  entities: (id) => request(`/api/conversations/${id}/memory/entities`),
+  graph: (id) => request(`/api/conversations/${id}/memory/graph`),
+  summary: (id) => request(`/api/conversations/${id}/memory/summary`),
+  tokens: (id) => request(`/api/conversations/${id}/memory/tokens`),
+};
+
+// Streams a chat turn over Server-Sent Events. Calls handlers.onMeta / onToken / onDone / onError.
+export async function streamMessage(conversationId, content, handlers, signal) {
+  const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ content }),
+    signal,
+  });
+  if (res.status === 401) onUnauthorized();
+  if (!res.ok || !res.body) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      detail = (await res.json()).detail || detail;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop();
+    for (const ev of events) {
+      const line = ev.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+      let data;
+      try {
+        data = JSON.parse(line.slice(6));
+      } catch {
+        continue;
+      }
+      if (data.type === "metadata") handlers.onMeta?.(data.data);
+      else if (data.type === "token") handlers.onToken?.(data.token);
+      else if (data.type === "done") handlers.onDone?.(data);
+      else if (data.type === "error") handlers.onError?.(data.error);
+    }
+  }
+}

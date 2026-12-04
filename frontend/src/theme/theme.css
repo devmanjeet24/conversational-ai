@@ -1,0 +1,37 @@
+/* Theme switching. Animated: clip-path only (plus the one-frame transition cut-off).
+   The JS (dom.js) sets --vt-x / --vt-y / --vt-r: the clicked button's centre and the distance
+   to the farthest viewport corner. */
+
+/* View transition: the NEW theme is revealed as a circle growing from the click.
+   The old snapshot stays still underneath (animation: none); no blending, so colours are exact.
+   The direction is the same for light -> dark and dark -> light. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 520ms var(--ease-out);
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to   { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+/* Instant path (no View Transitions, or reduced motion, or an OS-driven change): for one frame
+   no element transitions, so nothing tweens between the two palettes. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Reduced motion: never run the reveal, even if a transition was somehow started */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

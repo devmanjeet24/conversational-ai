@@ -1,0 +1,47 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api, getToken, setToken, setUnauthorizedHandler } from "./api";
+
+const AuthContext = createContext(null);
+export const useAuth = () => useContext(AuthContext);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(!!getToken());
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    if (!getToken()) return;
+    api
+      .me()
+      .then(setUser)
+      .catch(() => setToken(null))
+      .finally(() => setLoading(false));
+  }, [logout]);
+
+  const handleAuthResult = (res) => {
+    setToken(res.access_token);
+    setUser(res.user);
+  };
+
+  const stage = (res, defer) => {
+    if (!defer) return handleAuthResult(res);
+    return () => handleAuthResult(res);
+  };
+
+  const value = {
+    user,
+    loading,
+    logout,
+    // `defer: true` does the API call but waits to sign the user in: it returns a commit() function.
+    // The login screen uses this to play its success animation before the app swaps screens.
+    login: async (email, password, { defer = false } = {}) => stage(await api.login(email, password), defer),
+    register: async (email, password, name, { defer = false } = {}) => stage(await api.register(email, password, name), defer),
+    googleLogin: async (credential, { defer = false } = {}) => stage(await api.google(credential), defer),
+  };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

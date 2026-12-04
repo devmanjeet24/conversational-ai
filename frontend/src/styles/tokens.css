@@ -1,0 +1,209 @@
+/* ==========================================================================
+   DESIGN TOKENS  -  single source of truth. Documented in /DESIGN.md.
+   Light = :root / [data-theme="light"]   Dark = [data-theme="dark"]
+   The theme is set on <html data-theme="..."> by src/theme.js (system default,
+   stored choice wins). Nested [data-theme] wrappers re-scope the tokens, which
+   the /styleguide uses to show both themes side by side.
+   Hex values are allowed ONLY in this file.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* Google "G" mark colours (brand-mandated, third party). Used only by the Google button. */
+  --google-blue: #4285F4;
+  --google-red: #EA4335;
+  --google-yellow: #FBBC05;
+  --google-green: #34A853;
+
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #F6F4EF;
+  --surface: #FBFAF7;
+  --sunken: #EFECE5;
+  --raised: #FFFFFF;
+
+  /* Lines. --border / --border-strong are decorative hairlines (dividers, card edges).
+     --control-border is for the boundary of form controls and for icons: >= 3:1. */
+  --border: #E3DFD6;
+  --border-strong: #CFC9BD;
+  --control-border: #857F73;
+
+  /* Text */
+  --text: #1C1A17;
+  --text-2: #4A463F;
+  --muted: #6B665D;
+
+  /* The one accent: primary action, focus ring, links, active-state marker */
+  --accent: #B63D1A;
+  --accent-hover: #9F3315;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  --on-accent: #FFFFFF;
+
+  /* Semantic */
+  --success: #2D794D;
+  --warn: #995D0A;
+  --danger: #B3261E;
+  --success-soft: color-mix(in srgb, var(--success) 8%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn) 8%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 8%, var(--surface));
+
+  /* Entity types: person, place, organisation, concept, event
+     (clay, moss, ochre, slate-teal, plum-grey) - chips and graph nodes */
+  --ent-1: #A34E2D;
+  --ent-2: #5A7536;
+  --ent-3: #946510;
+  --ent-4: #2C6A73;
+  --ent-5: #7A587A;
+
+  /* Avatar tones: 6 warm hues for the initial-in-a-circle avatar (picked by hashing the name).
+     --on-avatar on every tone is >= 4.5:1 */
+  --avatar-1: #9C4A2A;
+  --avatar-2: #6E5A22;
+  --avatar-3: #8B5A14;
+  --avatar-4: #86495A;
+  --avatar-5: #5A6D34;
+  --avatar-6: #7A5238;
+  --on-avatar: #FFFFFF;
+
+  /* Elevation: floating layers only */
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .08);
+  --scrim: rgb(28 26 23 / .42); /* modal overlay: a flat tint, never a blur */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141311;
+  --surface: #1A1917;
+  --sunken: #100F0D;
+  --raised: #232120;
+
+  --border: #2C2A26;
+  --border-strong: #3C3934;
+  --control-border: #7B756B;
+
+  --text: #ECE8E0;
+  --text-2: #C9C3B8;
+  --muted: #9A948A;
+
+  --accent: #F0714A;
+  --accent-hover: #F58862;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  --on-accent: #1A0E09;
+
+  --success: #5FBF86;
+  --warn: #E3A83F;
+  --danger: #F28B82;
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+
+  --ent-1: #DE8F70;
+  --ent-2: #A3BE78;
+  --ent-3: #D5AB4C;
+  --ent-4: #74B6BE;
+  --ent-5: #BD9BBB;
+
+  --avatar-1: #E49A7C;
+  --avatar-2: #CDB46A;
+  --avatar-3: #DDB05A;
+  --avatar-4: #D49AAB;
+  --avatar-5: #B1C487;
+  --avatar-6: #C7A58C;
+  --on-avatar: #1A0E09;
+
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5);
+  --scrim: rgb(0 0 0 / .62);
+}
+
+/* Theme-independent tokens */
+:root {
+  /* Typography */
+  --font-ui: "Geist", "Geist Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --fs-40: 40px;
+  /* Brand only (wordmark lockup) */
+  --fs-wordmark: 20px;
+  --fs-tag: 10px;
+
+  --lh-ui: 1.5;
+  --lh-chat: 1.65;
+  --lh-tight: 1.2;
+  --ls-heading: -0.01em;
+  --ls-label: 0.06em;
+
+  /* Spacing: 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+  --space-12: 96px;
+
+  /* Radii */
+  --r-xs: 4px; /* brand 'AI' tag only */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-full: 9999px;
+
+  /* Control heights */
+  --h-28: 28px;
+  --h-32: 32px;
+  --h-36: 36px;
+  --h-40: 40px;
+  --h-44: 44px; /* login primary button */
+  --gutter: clamp(16px, 4vw, 32px); /* fluid horizontal gutter of the main column */
+  --scrim-sheet: rgb(0 0 0 / .32); /* behind the sidebar drawer and the memory sheet */
+  --skeleton: color-mix(in srgb, var(--text) 9%, transparent); /* loading placeholders */
+  --row-hover: color-mix(in srgb, var(--border) 60%, transparent); /* hovered list row */
+
+  /* Motion */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  /* Spring (stiffness 420, damping 34) sampled as a CSS easing. Play it over 240ms. */
+  --ease-spring: linear(0, 0.121, 0.35, 0.574, 0.748, 0.868, 0.941, 0.982, 1.001, 1.008, 1.009, 1.008, 1.006, 1.004, 1.002);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 520ms;
+  --dur-press: 80ms;
+  --dur-fade: 120ms; /* opacity-only transitions; stays on under prefers-reduced-motion */
+  --stagger: 50ms;
+
+  /* Layers */
+  --z-pop: 50;
+  --z-toast: 90;
+  --z-modal: 100;
+}
+
+/* prefers-reduced-motion: transforms and movement collapse to ~instant.
+   Opacity-only fades (--dur-fade) stay. Never animate layout properties. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 1ms;
+    --dur-2: 1ms;
+    --dur-3: 1ms;
+    --dur-4: 1ms;
+    --dur-press: 1ms;
+    --stagger: 0ms;
+  }
+}
