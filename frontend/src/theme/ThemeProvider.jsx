@@ -35,19 +35,20 @@ export function ThemeProvider({ children }) {
   const cycle = useCallback((origin) => setPreference(nextPreference(prefRef.current), origin), [setPreference]);
 
   // In "system" mode follow the OS live (no click, so no reveal: an instant switch)
-  useEffect(
-    () =>
-      watchSystemTheme((dark) => {
-        if (prefRef.current !== "system") return;
-        const target = resolveTheme("system", dark);
-        if (target === currentTheme()) return;
-        instantSwitch(() => {
-          applyResolvedTheme(target);
-          setResolved(target);
-        });
-      }),
-    []
-  );
+  useEffect(() => {
+    const follow = (dark) => {
+      if (prefRef.current !== "system") return;
+      const target = resolveTheme("system", dark);
+      if (target === currentTheme()) return;
+      instantSwitch(() => {
+        applyResolvedTheme(target);
+        setResolved(target);
+      });
+    };
+    const stop = watchSystemTheme(follow);
+    follow(systemPrefersDark()); // the OS may have changed between the inline script and this mount
+    return stop;
+  }, []);
 
   const value = useMemo(() => ({ preference, resolved, setPreference, cycle }), [preference, resolved, setPreference, cycle]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

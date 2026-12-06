@@ -7,146 +7,22 @@ import Shell from "./shell/Shell.jsx";
 import { useShellState } from "./shell/state.js";
 import { isMac, useKeyboardShortcut } from "./shell/hooks.js";
 import { MessagesSkeleton, Skeleton } from "./shell/Skeleton.jsx";
-import { AiAvatar, Avatar, Icon, IconButton, Kbd, Menu, Tooltip } from "./ui";
+import { Avatar, Icon, IconButton, Menu } from "./ui";
 import { setGenerating } from "./state/generating.js";
-import { ThemeToggle, useTheme } from "./theme";
+import { useTheme } from "./theme";
 import SettingsDialog from "./settings/SettingsDialog.jsx";
-import { MEMORY_TYPES } from "./memoryTypes.js";
+import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "./memoryTypes.js";
 import { useToast } from "./toast/ToastProvider.jsx";
 import Sidebar from "./sidebar/Sidebar.jsx";
+import MessageList from "./messages/MessageList.jsx";
+import Composer from "./composer/Composer.jsx";
+import Welcome from "./composer/Welcome.jsx";
+import { readDraft, writeDraft } from "./composer/helpers.js";
 import CommandPalette from "./sidebar/CommandPalette.jsx";
 import ShortcutsDialog from "./sidebar/ShortcutsDialog.jsx";
-
-function TokenBar({ audit }) {
-  if (!audit) return null;
-  const pct = Math.min(100, audit.percentage_used);
-  return (
-    <div className="tokenbar" title={`${audit.total_used_tokens} / ${audit.total_budget} tokens used`}>
-      <div className="tokenbar-track">
-        <div className={`tokenbar-fill ${audit.is_warning ? "warn" : ""}`} style={{ "--pct": pct / 100 }} />
-      </div>
-      <span className="muted small">
-        {audit.total_used_tokens} / {audit.total_budget} tokens
-      </span>
-    </div>
-  );
-}
-
-function MemoryPanel({ conversationId, refreshKey, memoryType, onMemoryType, memoryBusy, onClose }) {
-  const [tab, setTab] = useState("entities");
-  const [entities, setEntities] = useState([]);
-  const [graph, setGraph] = useState({ nodes: [], links: [] });
-  const [summary, setSummary] = useState(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => setLoaded(false), [conversationId]);
-  useEffect(() => {
-    if (!conversationId) return;
-    let live = true;
-    Promise.all([
-      api.entities(conversationId).then(setEntities).catch(() => setEntities([])),
-      api.graph(conversationId).then(setGraph).catch(() => setGraph({ nodes: [], links: [] })),
-      api.summary(conversationId).then(setSummary).catch(() => setSummary(null)),
-    ]).then(() => live && setLoaded(true));
-    return () => {
-      live = false;
-    };
-  }, [conversationId, refreshKey]);
-
-  return (
-    <div className="memory">
-      <div className="memory-head">
-        <strong>Memory</strong>
-        <span className="memory-head-actions">
-          <span className="chip">{memoryType}</span>
-          <IconButton className="mem-close panel-close" label="Close memory" size="sm" onClick={onClose}>
-            <Icon name="close" />
-          </IconButton>
-        </span>
-      </div>
-      <select
-        className="memory-select"
-        aria-label="Memory type"
-        value={memoryType}
-        disabled={memoryBusy}
-        onChange={(e) => onMemoryType(e.target.value)}
-        title="Change memory type. Past messages are summarised first."
-      >
-        {MEMORY_TYPES.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
-      <div className="tabs small-tabs">
-        {["entities", "graph", "summary"].map((x) => (
-          <button key={x} className={tab === x ? "active" : ""} onClick={() => setTab(x)}>
-            {x === "entities" ? `Entities (${entities.length})` : x === "graph" ? `Graph (${graph.links.length})` : "Summary"}
-          </button>
-        ))}
-      </div>
-
-      {!loaded ? (
-        <div className="memory-body" role="status" aria-label="Loading memory">
-          <Skeleton h={54} r="var(--r-md)" />
-          <Skeleton h={54} r="var(--r-md)" />
-          <Skeleton h={54} r="var(--r-md)" />
-        </div>
-      ) : (
-        <div className="memory-body fade-in">
-          {tab === "entities" &&
-            (entities.length === 0 ? (
-              <p className="muted small">No entities yet. Use the Entity memory type and chat about people, projects or tools.</p>
-            ) : (
-              entities.map((e) => (
-                <div className="mem-item" key={e.id}>
-                  <div>
-                    <strong>{e.name}</strong> <span className="chip">{e.entity_type}</span>
-                    {e.history?.length > 1 && <span className="chip">v{e.history.length}</span>}
-                  </div>
-                  <div className="muted small">{e.description}</div>
-                </div>
-              ))
-            ))}
-
-          {tab === "graph" &&
-            (graph.links.length === 0 ? (
-              <p className="muted small">No relationships yet. Use the Knowledge graph memory type.</p>
-            ) : (
-              graph.links.map((l, i) => (
-                <div className="mem-item triple" key={i}>
-                  <span>{l.source}</span>
-                  <span className="rel">{l.label}</span>
-                  <span>{l.target}</span>
-                </div>
-              ))
-            ))}
-
-          {tab === "summary" && (
-            <>
-              {summary?.pre_switch_summary && (
-                <div className="mem-item">
-                  <strong>Before switching memory</strong>
-                  <div className="muted small">{summary.pre_switch_summary}</div>
-                </div>
-              )}
-              {summary?.running_summary ? (
-                <div className="mem-item">
-                  <strong>Running summary</strong>
-                  <div className="muted small">{summary.running_summary}</div>
-                </div>
-              ) : (
-                !summary?.pre_switch_summary && (
-                  <p className="muted small">No summary yet. It appears after a few messages with Summary memory.</p>
-                )
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+import TopBar from "./topbar/TopBar.jsx";
+import MemoryPanel from "./memory/MemoryPanel.jsx";
+import { EXPORT_FORMATS, download, fileName, render } from "./topbar/exportChat.js";
 
 export default function Chat() {
   const { user, logout } = useAuth();
@@ -163,9 +39,16 @@ export default function Chat() {
   const [newPersona, setNewPersona] = useState("general_assistant");
   const [newMemory, setNewMemory] = useState("buffer");
 
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => readDraft(null));
+  const [starting, setStarting] = useState(false); // the first message from the welcome screen is creating its chat
+  const [sentOnce, setSentOnce] = useState(() => {
+    try { return sessionStorage.getItem("cai_sent") === "1"; } catch { return false; }
+  }); // the keyboard hints fade away after the first successful send of the session
   const [streaming, setStreaming] = useState(false);
   const [streamText, setStreamText] = useState("");
+  const [settling, setSettling] = useState(false); // the reply is complete; waiting for the saved copy so nothing flickers
+  const [streamMarks, setStreamMarks] = useState([]); // source offsets of the newest text chunks (they fade in)
+  const [turnError, setTurnError] = useState(null); // { content, message }: the last send failed, shown inline with Retry
   const [audit, setAudit] = useState(null);
   const [error, setError] = useState("");
   const [memoryKey, setMemoryKey] = useState(0);
@@ -178,8 +61,15 @@ export default function Chat() {
   const [phase, setPhase] = useState("idle"); // message pane: idle | out | loading | in
 
   const shell = useShellState({ hasMemory: !!active });
-  const bottomRef = useRef(null);
+  const listRef = useRef(null);
   const messagesRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false); // the top bar hairline shows once the list scrolled past 8px
+  const scrollRaf = useRef(0);
+  const onMessagesScroll = (e) => {
+    const el = e.currentTarget;
+    cancelAnimationFrame(scrollRaf.current);
+    scrollRaf.current = requestAnimationFrame(() => setScrolled(el.scrollTop > 8));
+  };
   const scrollPos = useRef(new Map()); // chat id -> scrollTop
   const restoreFor = useRef(null); // chat id whose scroll position to restore after the next render
   const switchSeq = useRef(0);
@@ -201,6 +91,16 @@ export default function Chat() {
     };
   }, [active?.title]);
   const abortRef = useRef(null);
+
+  // Drafts live per chat ("new" = the welcome screen); typing saves, sending clears, opening a chat loads its draft
+  const draftKey = activeId || null;
+  const updateInput = (text) => {
+    setInput(text);
+    writeDraft(draftKey, text);
+  };
+  useEffect(() => {
+    setInput(readDraft(activeId || null));
+  }, [activeId]);
 
   const persona = personas.find((p) => p.id === active?.persona_id);
 
@@ -224,17 +124,16 @@ export default function Chat() {
     loadConversations();
   }, [loadConversations, showArchived]);
 
-  // Follow new messages / streamed text, but not when a chat was just (re)opened: that restores its own scroll position.
+  // A chat that was just (re)opened gets its own scroll position back; the list follows new text by itself.
   useLayoutEffect(() => {
     const id = restoreFor.current;
     if (id && messagesRef.current) {
       restoreFor.current = null;
       const saved = scrollPos.current.get(id);
       messagesRef.current.scrollTop = saved ?? messagesRef.current.scrollHeight;
-      return;
+      listRef.current?.sync();
     }
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streamText]);
+  }, [messages]);
 
   const selectConversation = async (id) => {
     shell.setDrawerOpen(false);
@@ -244,9 +143,12 @@ export default function Chat() {
     const hadChat = !!active;
     if (activeId && messagesRef.current) scrollPos.current.set(activeId, messagesRef.current.scrollTop);
     setActiveId(id);
+    setScrolled(false);
     setError("");
     setStreamText("");
     setStreaming(false);
+    setSettling(false);
+    setTurnError(null);
 
     let ready = false;
     const fast = prefersReducedMotion();
@@ -289,64 +191,146 @@ export default function Chat() {
     if (p?.default_memory) setNewMemory(p.default_memory);
   };
 
-  const send = async (e) => {
-    e?.preventDefault();
-    const content = input.trim();
-    if (!content || streaming || !activeId) return;
+  // cid: the chat to send to (the welcome screen creates it first, so the state is not updated yet)
+  const sendContent = async (content, cid = activeId) => {
+    if (!content || streaming || !cid) return;
 
+    const seq = switchSeq.current;
+    const mine = () => seq === switchSeq.current; // false once the user opened another chat meanwhile
     setError("");
-    setInput("");
+    setTurnError(null);
     setStreaming(true);
+    setSettling(false);
     setStreamText("");
+    setStreamMarks([]);
     setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "user", content }]);
+    listRef.current?.scrollToBottom("smooth"); // sending is a request to see the answer
 
     const controller = new AbortController();
     abortRef.current = controller;
-    let failed = false;
+    let failed = null;
+    let stopped = false;
+
+    // Tokens are collected and shown once per animation frame; each batch remembers where it starts (those chunks fade in)
+    let pending = "";
+    let shown = "";
+    let marks = [];
+    let raf = 0;
+    const flush = () => {
+      raf = 0;
+      if (!pending || !mine()) return;
+      marks = [...marks.filter((m) => performance.now() - m.t < 400), { o: shown.length, t: performance.now() }].slice(-24);
+      shown += pending;
+      pending = "";
+      setStreamText(shown);
+      setStreamMarks(marks.map((m) => m.o));
+    };
 
     try {
       await streamMessage(
-        activeId,
+        cid,
         content,
         {
-          onMeta: (meta) => setAudit(meta.token_audit),
-          onToken: (t) => setStreamText((s) => s + t),
+          onMeta: (meta) => mine() && setAudit(meta.token_audit),
+          onToken: (tok) => {
+            pending += tok;
+            if (!raf) raf = requestAnimationFrame(flush);
+          },
           onError: (msg) => {
-            failed = true;
-            setError(`The AI could not answer: ${msg}`);
+            failed = `The AI could not answer: ${msg}`;
           },
         },
         controller.signal
       );
     } catch (err) {
-      if (err.name !== "AbortError") {
-        failed = true;
-        setError(err.message);
-      }
+      if (err.name === "AbortError") stopped = true;
+      else failed = err.message;
     }
+    cancelAnimationFrame(raf);
+    if (!mine()) {
+      loadConversations(); // another chat is open now: leave its screen alone
+      return;
+    }
+    flush();
+    setStreamMarks([]);
 
-    setStreaming(false);
-    setStreamText("");
+    if (failed) {
+      setTurnError({ content, message: failed });
+    } else {
+      setSettling(true); // the finished text stays on screen until the saved copy replaces it
+      setSentOnce(true);
+      try { sessionStorage.setItem("cai_sent", "1"); } catch { /* storage blocked */ }
+    }
+    if (stopped && !shown) setInput((cur) => (cur ? cur : content)); // stopped before the first word: nothing was kept, give the text back
     setMemoryKey((k) => k + 1);
 
-    // Reload saved messages from the server (also drops the optimistic one if the turn failed)
+    // Reload the saved messages (this also drops the optimistic one if the turn failed).
+    // After Stop the server saves the partial reply a moment later, so wait for it.
+    const savedPartial = (d) => {
+      const n = d.messages.length;
+      return n >= 2 && d.messages[n - 2].content === content && d.messages[n - 1].role === "assistant" && d.messages[n - 1].content.startsWith(shown.slice(0, 24));
+    };
     try {
-      const detail = await api.getConversation(activeId);
-      setMessages(detail.messages);
+      let detail = await api.getConversation(cid);
+      for (let i = 0; stopped && shown && !savedPartial(detail) && i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 300));
+        detail = await api.getConversation(cid);
+      }
+      if (!mine()) return;
+      const keepLocal = stopped && shown && !savedPartial(detail); // the server did not keep it: show it anyway until the next reload
+      setMessages(keepLocal ? [...detail.messages, { id: "local-u", role: "user", content }, { id: "local-a", role: "assistant", content: shown }] : detail.messages);
       setActive(detail);
-      if (failed) setInput(content);
-      else if (detail.title === "New Conversation" && detail.messages.length >= 2) {
+      if (!failed && detail.title === "New Conversation" && detail.messages.length >= 2) {
         const title = content.length > 40 ? `${content.slice(0, 40)}…` : content;
-        await api.updateConversation(activeId, { title });
-        setActive((a) => ({ ...a, title }));
+        await api.updateConversation(cid, { title });
+        if (mine()) setActive((a) => ({ ...a, title }));
         loadConversations();
       }
-      setAudit(await api.tokens(activeId));
+      const tokens = await api.tokens(cid);
+      if (mine()) setAudit(tokens);
     } catch {
       /* non-fatal */
     }
+    if (!mine()) return;
+    setStreaming(false);
+    setSettling(false);
+    setStreamText("");
     setMemoryKey((k) => k + 1);
     loadConversations();
+  };
+
+  const stop = () => abortRef.current?.abort();
+
+  // Send from the composer. On the welcome screen there is no chat yet: create it (current persona + memory type) and send into it.
+  const send = async () => {
+    const content = input.trim();
+    if (!content || streaming || starting) return;
+    writeDraft(draftKey, "");
+    setInput("");
+    if (activeId) return sendContent(content);
+    setStarting(true);
+    try {
+      const conv = await api.createConversation({ persona_id: newPersona, memory_type: newMemory });
+      await loadConversations();
+      await selectConversation(conv.id);
+      setStarting(false);
+      await sendContent(content, conv.id);
+    } catch (e) {
+      setStarting(false);
+      setError(e.message);
+      updateInput(content);
+    }
+  };
+
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const regenerate = () => lastUser && sendContent(lastUser.content); // sends the same prompt again as a new turn (the backend cannot drop a single message)
+  const editMessage = (text) => {
+    updateInput(text);
+    requestAnimationFrame(() => {
+      const el = document.getElementById("message-input");
+      el?.focus();
+      el?.setSelectionRange(text.length, text.length);
+    });
   };
 
   const switchMemory = async (type) => {
@@ -357,6 +341,7 @@ export default function Chat() {
       setActive((a) => ({ ...a, ...updated }));
       setMemoryKey((k) => k + 1);
       loadConversations();
+      toast({ message: `Memory type: ${MEMORY_TYPES.find((m) => m.id === type)?.label || type}. Applies from your next message.`, duration: 4000 });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -366,10 +351,14 @@ export default function Chat() {
 
   const closeChat = () => {
     abortRef.current?.abort();
+    switchSeq.current++;
     setActiveId(null);
+    setScrolled(false);
     setActive(null);
     setMessages([]);
     setStreaming(false);
+    setSettling(false);
+    setTurnError(null);
     setStreamText("");
   };
 
@@ -472,15 +461,13 @@ export default function Chat() {
     logout();
   };
 
-  const exportChat = async (id = activeId, title = active?.title) => {
+  const exportChat = async (id = activeId, title = active?.title, format = "json") => {
     try {
+      const f = EXPORT_FORMATS.find((x) => x.id === format) || EXPORT_FORMATS[1];
       const data = await api.exportConversation(id);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(title || "conversation").replace(/[^\w-]+/g, "_")}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const name = fileName(title, f.ext);
+      download(name, render(data, f.id), f.mime);
+      toast({ message: `Exported ${name}`, duration: 4000 });
     } catch (e) {
       setError(e.message);
     }
@@ -509,10 +496,6 @@ export default function Chat() {
   const openPalette = () => {
     shell.closeOverlays();
     setPaletteOpen(true);
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) send(e);
   };
 
   // pane "in" -> idle once its animation is done
@@ -589,98 +572,28 @@ export default function Chat() {
       onMemoryType={switchMemory}
       memoryBusy={switching || streaming}
       onClose={() => shell.setSheetOpen(false)}
+      visible={shell.memoryInline ? shell.memoryOpen : shell.sheetOpen}
     />
   ) : null;
 
   return (
     <>
       <Shell shell={shell} sidebar={sidebar} rail={rail} memory={memory}>
-        <header className="topbar">
-          <Tooltip content={<>Toggle sidebar <Kbd>{mod}B</Kbd></>} side="bottom" align="start">
-            <IconButton
-              className="menu-btn side-toggle"
-              label={shell.sidebarVisible ? "Close sidebar" : "Open sidebar"}
-              aria-expanded={shell.sidebarVisible}
-              aria-keyshortcuts="Control+B Meta+B"
-              onClick={shell.toggleSidebar}
-            >
-              <Icon name="menu" size="bar" />
-            </IconButton>
-          </Tooltip>
-          {hasChat ? (
-            active ? (
-              <>
-                <input
-                  className="title-input"
-                  aria-label="Chat title"
-                  key={`${active.id}-${active.title}`}
-                  defaultValue={active.title}
-                  onBlur={(e) => renameChat(activeId, e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                />
-                <Menu
-                  label="Persona of this chat"
-                  align="start"
-                  items={personas.map((p) => ({
-                    id: p.id,
-                    label: p.name,
-                    icon: <AiAvatar name={p.name} size={18} />,
-                    checked: p.id === active.persona_id,
-                    onSelect: () => setPersona(p.id),
-                  }))}
-                  trigger={(p) => (
-                    <button {...p} type="button" className="ui-btn ui-btn--ghost ui-btn--sm topbar-persona" disabled={streaming} aria-label={`Persona of this chat: ${persona?.name || "Assistant"}`}>
-                      <AiAvatar name={persona?.name} size={18} />
-                      <span>{persona?.name}</span>
-                      <Icon name="chevronDown" />
-                    </button>
-                  )}
-                />
-              </>
-            ) : (
-              <span className="topbar-title"><Skeleton w="40%" h={16} /></span>
-            )
-          ) : (
-            <span className="topbar-title">Select or start a chat</span>
-          )}
-          <span className="topbar-actions">
-            {active && (
-              <>
-                <select
-                  className="topbar-select"
-                  aria-label="Memory type of this chat"
-                  value={active.memory_type}
-                  disabled={switching || streaming}
-                  onChange={(e) => switchMemory(e.target.value)}
-                  title="Change memory type. Past messages are summarised first."
-                >
-                  {MEMORY_TYPES.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-                <button className="btn-icon-label" onClick={() => exportChat()} aria-label="Export chat">
-                  <Icon name="export" />
-                  <span className="btn-label">Export</span>
-                </button>
-                <Tooltip content={<>Toggle memory <Kbd>{mod}.</Kbd></>} side="bottom" align="end">
-                  <button
-                    className="btn-icon-label"
-                    onClick={shell.toggleMemory}
-                    aria-pressed={shell.memoryVisible}
-                    aria-keyshortcuts="Control+. Meta+."
-                    aria-label={shell.memoryVisible ? "Hide memory" : "Show memory"}
-                  >
-                    <Icon name="memory" />
-                    <span className="btn-label">{shell.memoryVisible ? "Hide memory" : "Show memory"}</span>
-                  </button>
-                </Tooltip>
-              </>
-            )}
-            <ThemeToggle side="bottom" align="end" />
-          </span>
-        </header>
+        <TopBar
+          shell={shell}
+          scrolled={scrolled}
+          hasChat={hasChat}
+          active={active}
+          personas={personas}
+          persona={persona}
+          streaming={streaming}
+          switching={switching}
+          mod={mod}
+          onRename={renameChat}
+          onPersona={setPersona}
+          onMemory={setMemory}
+          onExport={(format) => exportChat(activeId, active?.title, format)}
+        />
 
         {error && (
           <div className="error banner">
@@ -691,81 +604,55 @@ export default function Chat() {
           </div>
         )}
 
-        {!hasChat ? (
-          <div className="empty fade-in">
-            <h2>Welcome, {user.name?.split(" ")[0] || "there"}</h2>
-            <p className="muted">Press “New chat” to begin. The arrow beside it sets the persona and memory type, and {keys.search} searches your chats.</p>
-            <div className="mem-cards">
-              {MEMORY_TYPES.map((m) => (
-                <div className="mem-card" key={m.id}>
-                  <strong>{m.label}</strong>
-                  <span className="muted small">{m.hint}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="content">
-            <section className="chat">
-              <div className="pane" data-phase={phase}>
-                <div className="messages" ref={messagesRef}>
-                  {!active || phase === "loading" ? (
-                    <MessagesSkeleton />
-                  ) : (
-                    <>
-                      {messages.length === 0 && !streaming && <p className="muted center pad">Say hello to start the conversation.</p>}
-                      {messages.map((m) => (
-                        <div key={m.id} className={`msg ${m.role}`}>
-                          <div className="who">
-                            {m.role === "user" ? (
-                              "You"
-                            ) : (
-                              <>
-                                <AiAvatar name={persona?.name} size={18} />
-                                {persona?.name || "Assistant"}
-                              </>
-                            )}
-                          </div>
-                          <div className="bubble">{m.content}</div>
-                        </div>
-                      ))}
-                      {streaming && (
-                        <div className="msg assistant">
-                          <div className="who">
-                            <AiAvatar name={persona?.name} size={18} />
-                            {persona?.name || "Assistant"}
-                          </div>
-                          <div className="bubble">{streamText || <span className="typing">Thinking…</span>}</div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <div ref={bottomRef} />
-                </div>
-              </div>
+        <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
+          <Welcome hasChat={hasChat} firstName={user.name?.split(" ")[0]} searchKey={keys.search} memoryTypes={MEMORY_TYPES} />
 
-              <div className="composer">
-                <TokenBar audit={audit} />
-                <form onSubmit={send}>
-                  <textarea
-                    id="message-input"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={onKeyDown}
-                    placeholder="Type a message… (Enter to send, Shift+Enter for new line)"
-                    aria-label="Message"
-                    rows={2}
-                    disabled={streaming || !active}
-                  />
-                  <button className="primary btn-icon-label" disabled={streaming || !input.trim() || !active}>
-                    <Icon name="send" />
-                    {streaming ? "…" : "Send"}
-                  </button>
-                </form>
-              </div>
-            </section>
-          </div>
-        )}
+          {hasChat && (
+            <div className="content">
+              <section className="chat">
+                <div className="pane" data-phase={phase}>
+                  {!active || phase === "loading" ? (
+                    <div className="messages">
+                      <MessagesSkeleton />
+                    </div>
+                  ) : (
+                    <MessageList
+                      ref={listRef}
+                      scrollRef={messagesRef}
+                      onScroll={onMessagesScroll}
+                      messages={messages}
+                      persona={persona}
+                      streaming={streaming}
+                      settling={settling}
+                      streamText={streamText}
+                      marks={streamMarks}
+                      turnError={turnError}
+                      onRetry={() => turnError && sendContent(turnError.content)}
+                      onRegenerate={regenerate}
+                      onEdit={editMessage}
+                    />
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+
+          <Composer
+            mode={hasChat ? "chat" : "welcome"}
+            value={input}
+            onChange={updateInput}
+            onSend={send}
+            onStop={stop}
+            streaming={streaming}
+            busy={starting}
+            enabled={hasChat ? !!active : true}
+            personaName={(hasChat ? persona : personas.find((p) => p.id === newPersona))?.name}
+            audit={hasChat ? audit : null}
+            memoryType={hasChat ? active?.memory_type : newMemory}
+            chatKey={activeId || "new"}
+            hintsDone={sentOnce}
+          />
+        </div>
       </Shell>
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} mod={mod} keys={keys} />

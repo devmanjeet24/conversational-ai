@@ -1,0 +1,108 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Button, Icon } from "../ui";
+import Message from "./Message.jsx";
+import { useAutoscroll } from "./useAutoscroll.js";
+
+// The conversation: a role="log" list. Newest text follows the stream only while the reader is near the bottom;
+// otherwise a "New messages" pill appears. Errors render inline with a Retry button. Older turns use content-visibility.
+const LEAVE_MS = 200; // the trailing dot scales out in 160ms
+
+const MessageList = forwardRef(function MessageList(
+  { scrollRef, onScroll, messages, persona, streaming, settling, streamText, marks, dot, turnError, onRetry, onRegenerate, onEdit },
+  ref
+) {
+  const contentRef = useRef(null);
+  const auto = useAutoscroll(scrollRef, contentRef);
+  useImperativeHandle(ref, () => ({ scrollToBottom: auto.scrollToBottom, sync: auto.sync }), [auto.scrollToBottom, auto.sync]);
+
+  // One polite announcement when a reply finishes
+  const [status, setStatus] = useState("");
+  const wasStreaming = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    let id;
+    if (wasStreaming.current && !streaming && !turnError) {
+      setStatus("Reply finished");
+      setLeaving(true);
+      id = setTimeout(() => {
+        setStatus("");
+        setLeaving(false);
+      }, 2500);
+    }
+    wasStreaming.current = streaming;
+    return () => clearTimeout(id);
+  }, [streaming, turnError]);
+
+  const lastAi = [...messages].map((m) => m.role).lastIndexOf("assistant");
+  const live = streaming && !settling;
+
+  return (
+    <div className="m-wrap">
+      <div
+        className="messages"
+        ref={scrollRef}
+        role="log"
+        aria-label="Conversation"
+        aria-live="off"
+        aria-busy={streaming || undefined}
+        onScroll={(e) => {
+          auto.onScroll(e);
+          onScroll?.(e);
+        }}
+      >
+        <div className="m-col" ref={contentRef}>
+          {messages.length === 0 && !streaming && !turnError && <p className="muted center pad">Say hello to start the conversation.</p>}
+          {messages.map((m, i) => (
+            <Message
+              key={i}
+              message={m}
+              persona={persona}
+              isNew={typeof m.id === "string" && m.id.startsWith("tmp-")}
+              latest={i === lastAi}
+              fresh={leaving && i === lastAi}
+              onRegenerate={streaming ? undefined : onRegenerate}
+              onEdit={onEdit}
+            />
+          ))}
+          {streaming && (
+            <Message
+              key="stream"
+              message={{ id: "stream", role: "assistant", content: streamText }}
+              persona={persona}
+              live={live}
+              settling={settling}
+              fresh
+              marks={marks}
+              dot={settling ? "leaving" : "on"}
+            />
+          )}
+          {turnError && (
+            <>
+              <Message key="failed-user" message={{ id: "failed", role: "user", content: turnError.content }} onEdit={onEdit} />
+              <div className="m-error" role="alert">
+                <Icon name="alert" size="bar" />
+                <div className="m-error__text">
+                  <strong>The reply did not arrive</strong>
+                  <p>{turnError.message}</p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={onRetry}>
+                  <Icon name="regenerate" />
+                  Retry
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      {auto.away && (
+        <button type="button" className="m-pill" onClick={() => auto.scrollToBottom("smooth")}>
+          <Icon name="arrowDown" />
+          New messages
+        </button>
+      )}
+      <div className="sr-only" role="status" aria-live="polite">{status}</div>
+    </div>
+  );
+});
+
+export default MessageList;

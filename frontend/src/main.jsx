@@ -14,6 +14,10 @@ import "./theme/theme.css";
 // Screen stylesheets last, so they win over legacy.css and primitives.css at equal specificity
 import "./shell/shell.css";
 import "./sidebar/sidebar.css";
+import "./topbar/topbar.css";
+import "./messages/messages.css";
+import "./composer/composer.css";
+import "./memory/memory.css";
 import "./login/login.css";
 
 initTheme();

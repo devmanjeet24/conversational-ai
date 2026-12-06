@@ -131,29 +131,17 @@
   display: flex; align-items: center; gap: var(--space-2);
   height: calc(52px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
-  background: var(--bg); border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
-.topbar .title-input { flex: 1; min-width: 0; font-size: var(--fs-16); }
-.topbar .topbar-title { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
-.topbar select { max-width: 150px; }
-@container main (max-width: 639px) {
-  .topbar .btn-label { display: none; }
-  .topbar .topbar-actions .btn-icon-label { padding-inline: var(--space-2); }
+/* No border at rest: the 1px hairline fades in (opacity) once the message list has scrolled past 8px */
+.topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--border); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
 }
-@container main (max-width: 559px) {
-  .topbar .topbar-select { display: none; }
-  .persona-tag { display: none; }
-}
+.topbar[data-scrolled="true"]::after { opacity: 1; }
 .topbar .side-toggle[aria-expanded="true"] { color: var(--text); }
 
-.messages { padding: var(--space-5) max(var(--gutter), env(safe-area-inset-right)) var(--space-5) max(var(--gutter), env(safe-area-inset-left)); }
-.msg { max-width: 720px; }
-.composer {
-  background: var(--bg);
-  padding: var(--space-3) max(var(--gutter), env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
-}
-.composer form, .tokenbar { max-width: 720px; }
 .error.banner { margin: var(--space-3) var(--gutter) 0; }
 
 /* Chat switch: the message pane crossfades (120ms out, 180ms in, translateY 6px) */
@@ -164,20 +152,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pane[data-phase="in"] { animation: fade-in 180ms linear; }
 }
-.pane .messages { flex: 1; }
 
 /* Panel surfaces (memory) */
-.panel--memory .memory { width: auto; border: 0; background: transparent; flex: 1; padding: var(--space-4); }
-.memory .mem-item { background: var(--sunken); }
-.memory-select { width: 100%; margin-bottom: var(--space-3); }
-.memory-head-actions { display: flex; align-items: center; gap: var(--space-2); }
+.panel--memory .memory { width: auto; border: 0; background: transparent; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-/* Tokenbar fill moves with transform (not width) */
-.tokenbar-track { overflow: hidden; }
-.tokenbar-fill { width: 100%; transform: scaleX(var(--pct, 0)); transform-origin: left center; transition: transform 300ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .tokenbar-fill { transition: none; } }
-
-@media (max-width: 719.98px) {
-  .topbar { gap: var(--space-1); }
-  .composer textarea { font-size: var(--fs-16); } /* no iOS zoom on focus */
-}

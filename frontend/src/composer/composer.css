@@ -1,0 +1,145 @@
+/* ==========================================================================
+   COMPOSER + TOKEN METER.  Tokens only, no gradients, no blur.
+   Animated: transform, opacity (plus the 160ms focus ring the spec asks for).
+   Class names containing "ui-" opt out of the legacy bare-element button / textarea rules.
+   ========================================================================== */
+
+.cmp { container: cmp / inline-size; }
+.cmp[data-mode="chat"] {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+  pointer-events: none; /* only the box takes clicks, the list stays scrollable around it */
+}
+.cmp[data-mode="welcome"] {
+  position: relative; width: 100%; max-width: calc(720px + 2 * var(--gutter));
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
+  margin: var(--space-5) auto 0;
+}
+
+.cmp__box {
+  pointer-events: auto; position: relative; max-width: 720px; margin: 0 auto; transform-origin: 50% 100%;
+  padding: 12px 12px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-pop);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cmp__box { transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+}
+.cmp__box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: var(--shadow-pop), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* ---------- Field ---------- */
+.cmp__field { position: relative; }
+.ui-cmp-input {
+  display: block; width: 100%; min-height: 1.5em; max-height: calc(1.5em * 8); margin: 0; padding: 0;
+  font: inherit; font-size: var(--fs-16); line-height: 1.5; color: var(--text); caret-color: var(--accent);
+  background: transparent; border: 0; border-radius: 0; resize: none; outline: none; overflow-y: auto; scrollbar-width: thin;
+  field-sizing: content;
+}
+.ui-cmp-input:disabled { opacity: .6; cursor: not-allowed; }
+.cmp__ph { position: absolute; inset: 0; display: block; overflow: hidden; font-size: var(--fs-16); line-height: 1.5; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.cmp__ph > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cmp__ph-old, .cmp__ph-new { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .cmp__ph-old { animation: cmp-fade-out 160ms linear forwards; }
+  .cmp__ph-new { animation: cmp-fade-in 160ms linear both; }
+}
+@media (prefers-reduced-motion: reduce) { .cmp__ph-old { display: none; } }
+@keyframes cmp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cmp-fade-out { to { opacity: 0; } }
+
+/* ---------- Footer row: meter left, hints, send bottom-right ---------- */
+.cmp__foot { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); min-height: 32px; }
+.cmp__hints { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-12); color: var(--muted); white-space: nowrap; transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms; }
+.cmp__hints[data-done] { opacity: 0; visibility: hidden; }
+.cmp__hint .kbd { margin-right: 2px; }
+@media (hover: none) { .cmp__hints { display: none; } }
+@container cmp (max-width: 560px) { .cmp__hint--nl { display: none; } }
+@container cmp (max-width: 400px) { .cmp__hints { display: none; } }
+
+/* ---------- Send / Stop ---------- */
+.ui-cmp-send {
+  position: relative; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  color: var(--on-accent); background: var(--sunken); border: 0; border-radius: var(--r-full); cursor: pointer; isolation: isolate;
+  transition: transform 80ms var(--ease-out);
+}
+/* The fill is two stacked layers so Send (accent) and Stop (text colour) crossfade with opacity only */
+.ui-cmp-send::before, .ui-cmp-send::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 180ms var(--ease-out); }
+.ui-cmp-send::before { background: var(--accent); }
+.ui-cmp-send::after { background: var(--text); }
+.ui-cmp-send:not(:disabled)::before { opacity: 1; }
+.ui-cmp-send[data-stop]::before { opacity: 0; }
+.ui-cmp-send[data-stop]::after { opacity: 1; }
+.ui-cmp-send:not(:disabled):hover::before { background: var(--accent-hover); }
+.ui-cmp-send:not(:disabled):active { transform: scale(.94); }
+.ui-cmp-send:disabled { color: var(--muted); cursor: not-allowed; }
+.ui-cmp-send[data-stop] { color: var(--bg); }
+.ui-cmp-send__ic { grid-area: 1 / 1; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+.ui-cmp-send__ic--stop { opacity: 0; transform: rotate(-90deg); }
+.ui-cmp-send[data-stop] .ui-cmp-send__ic--send { opacity: 0; transform: rotate(90deg); }
+.ui-cmp-send[data-stop] .ui-cmp-send__ic--stop { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-cmp-send, .ui-cmp-send::before, .ui-cmp-send::after, .ui-cmp-send__ic { transition: opacity var(--dur-fade) linear; }
+  .ui-cmp-send[data-stop] .ui-cmp-send__ic--send, .ui-cmp-send__ic--stop { transform: none; }
+}
+
+/* ---------- Token meter ---------- */
+.meter { --meter: var(--text-2); display: flex; flex: 1; align-items: center; min-width: 0; } /* takes the free space, so hints and Send sit at the right */
+.meter[data-level="1"] { --meter: var(--warn); }
+.meter[data-level="2"] { --meter: var(--danger); }
+.meter__tip { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; border-radius: var(--r-sm); cursor: default; }
+.meter__ring { flex: none; transform-origin: 50% 50%; }
+.meter__track { stroke: var(--border); }
+.meter__bar { stroke: var(--meter); }
+.meter__ring[data-pulse] { animation: meter-pulse 400ms var(--ease-out); }
+@keyframes meter-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.meter__text { font-family: var(--font-mono); font-size: var(--fs-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter[data-over] .meter__text, .meter[data-over] .meter__over { color: var(--danger); }
+.meter__over { display: inline-block; }
+.meter__over[data-shake] { animation: meter-shake 300ms var(--ease-in-out); }
+@keyframes meter-shake { 0%, 100% { transform: none; } 16% { transform: translateX(4px); } 33% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 66% { transform: translateX(-4px); } 83% { transform: translateX(4px); } }
+@media (max-width: 719.98px) { .meter[data-low="true"] .meter__text { display: none; } }
+
+/* The digits roll (translateY, 140ms) */
+.roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.roll > * { grid-area: 1 / 1; }
+.roll__old { animation: roll-out 140ms var(--ease-out) forwards; }
+.roll__new { animation: roll-in 140ms var(--ease-out) both; }
+@keyframes roll-out { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes roll-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .roll__old { display: none; }
+  .roll__new, .meter__ring[data-pulse], .meter__over[data-shake] { animation: none; }
+}
+
+/* ---------- Stage: where the message list, the welcome and the box live ---------- */
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage[data-mode="chat"] .content { flex: 1; min-height: 0; }
+.stage[data-mode="welcome"] { align-items: center; justify-content: center; overflow-y: auto; padding: var(--space-6) 0; }
+.stage[data-mode="welcome"] .cmp { order: 2; }
+
+/* Welcome: greeting above the box, the four memory types below it */
+.welcome__head { order: 1; text-align: center; max-width: 640px; padding: 0 var(--space-5); }
+.welcome__cards { order: 3; width: 100%; max-width: 640px; padding: 0 var(--space-5); margin-top: var(--space-6); }
+.welcome__head h2 { margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 400; font-size: var(--fs-40); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.welcome__head p { margin: 0 0 var(--space-5); text-wrap: pretty; }
+.welcome__cards .mem-cards { margin-top: 0; }
+@media (max-width: 719.98px) { .welcome__head h2 { font-size: var(--fs-28); } }
+/* Once a chat opens the welcome fades out (200ms) where it was, then leaves the layout */
+.stage[data-mode="chat"] .welcome__head, .stage[data-mode="chat"] .welcome__cards { position: absolute; left: 0; right: 0; margin: 0 auto; pointer-events: none; }
+.welcome__head[data-state="leaving"], .welcome__cards[data-state="leaving"] { animation: cmp-fade-out 200ms linear forwards; }
+.welcome__head[data-state="gone"], .welcome__cards[data-state="gone"] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome__head[data-state="leaving"], .welcome__cards[data-state="leaving"] { animation-duration: var(--dur-fade); }
+}
+
+/* The list scrolls under the box: room at the bottom, and a solid edge fade so text never runs into the box */
+.stage[data-mode="chat"] .m-wrap .messages {
+  padding-bottom: calc(var(--composer-h, 140px) + var(--space-5));
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--composer-h, 140px) - 20px), transparent calc(100% - var(--composer-h, 140px) + 6px));
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--composer-h, 140px) - 20px), transparent calc(100% - var(--composer-h, 140px) + 6px));
+}
+.stage[data-mode="chat"] .m-wrap .m-pill { bottom: calc(var(--composer-h, 140px) + var(--space-3)); }
+
+@media (max-width: 719.98px) { .cmp__box { padding: 10px 10px 6px; } }

@@ -249,7 +249,62 @@ def get_summary(
         "conversation_id": conv.id,
         "pre_switch_summary": conv.pre_switch_summary,
         "running_summary": summary_record.summary_text if summary_record else None,
-        "updated_at": summary_record.updated_at if summary_record else None
+        "updated_at": summary_record.updated_at if summary_record else None,
+        "tokens": count_tokens(summary_record.summary_text) if summary_record else 0
+    }
+
+# Buffer window: which messages the prompt keeps verbatim, how full that window is, and which message is evicted next.
+# Uses the same smart middle-truncation as the chat itself, so what the panel shows is what the model sees.
+@router.get("/buffer", response_model=Dict[str, Any])
+def get_buffer_window(
+    conversation_id: str,
+    db: Session = Depends(get_db)
+):
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if not conv:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Conversation '{conversation_id}' not found."
+        )
+
+    messages = db.query(Message).filter(
+        Message.conversation_id == conversation_id
+    ).order_by(Message.created_at.asc()).all()
+
+    budget = context_manager.recent_budget
+    kept, was_truncated, pruned = context_manager.smart_middle_truncate(messages, max_tokens=budget)
+    kept_ids = {m.id for m in kept}
+    total = len(messages)
+    # Eviction order: oldest message in the middle that is neither head (first 2), tail (last 3) nor an entity definition
+    head_ids = {m.id for m in messages[:2]}
+    tail_ids = {m.id for m in messages[-3:]} if total > 2 else set()
+    next_drop_id = None
+    for m in messages:
+        if m.id in kept_ids and m.id not in head_ids and m.id not in tail_ids and not m.has_entity_definition:
+            next_drop_id = m.id
+            break
+
+    def tokens_of(m):
+        return m.token_count if m.token_count is not None else count_tokens(m.content)
+
+    return {
+        "conversation_id": conv.id,
+        "budget": budget,
+        "used_tokens": sum(tokens_of(m) for m in kept),
+        "dropped_count": pruned,
+        "was_truncated": was_truncated,
+        "messages": [
+            {
+                "id": m.id,
+                "role": m.role,
+                "preview": (m.content or "")[:140],
+                "tokens": tokens_of(m),
+                "retained": m.id in kept_ids,
+                "next_drop": m.id == next_drop_id,
+                "protected": bool(m.has_entity_definition) or m.id in head_ids or m.id in tail_ids,
+            }
+            for m in messages
+        ],
     }
 
 # Regenerate Summary: Manually triggers Groq utility LLM to synthesize a fresh summary of all past messages

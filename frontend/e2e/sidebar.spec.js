@@ -48,6 +48,11 @@ test("list: grouped with a sticky 28px label, 36px rows", async ({ page }) => {
   expect(await page.locator(".sb-group__label").first().evaluate((e) => e.getBoundingClientRect().height)).toBe(28);
   expect(await row(page, "Alpha").locator(".sb-row__inner").evaluate((e) => e.getBoundingClientRect().height)).toBe(36);
   await expect(row(page, "Alpha").locator(".conv-meta")).toHaveCount(0); // the secondary line lives in the hint
+  // the hint is invisible at rest (a closed popover with display:flex used to leave an empty pill on screen) and opens on hover
+  await expect(page.locator(".sb-hint")).toBeHidden();
+  await row(page, "Alpha").hover();
+  await expect(page.locator(".sb-hint")).toBeVisible();
+  await expect(page.locator(".sb-hint__meta")).toContainText("buffer");
 });
 
 test("rename inline: Esc cancels, Enter saves", async ({ page, request }) => {

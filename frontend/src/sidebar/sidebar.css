@@ -212,6 +212,8 @@
   pointer-events: none;
   overflow: visible;
 }
+/* `display: flex` above would beat the browser's own "closed popover is hidden" rule and leave an empty pill on screen */
+.sb-hint:not(:popover-open) { display: none; }
 .sb-hint__title { font-weight: 500; overflow-wrap: anywhere; }
 .sb-hint__meta { font-family: var(--font-mono); font-size: var(--fs-11); color: var(--muted); }
 
@@ -244,10 +246,6 @@
 .sb-user__chev { flex: none; color: var(--muted); }
 
 /* Top bar persona picker */
-.topbar .topbar-persona { gap: var(--space-2); max-width: 200px; }
-.topbar .topbar-persona span:last-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@container main (max-width: 899px) { .topbar .topbar-persona span:last-of-type { display: none; } } /* avatar + arrow only; the name stays in aria-label */
-@container main (max-width: 559px) { .topbar .topbar-persona { display: none; } }
 
 /* Shortcuts dialog */
 .shortcuts { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }

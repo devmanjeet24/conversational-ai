@@ -1,6 +1,13 @@
+// icon = a name from ui/Icon.jsx
 export const MEMORY_TYPES = [
-  { id: "buffer", label: "Buffer", hint: "Keeps recent messages verbatim" },
-  { id: "summary", label: "Summary", hint: "Condenses old chat into a summary" },
-  { id: "entity", label: "Entity", hint: "Remembers people, projects, tech" },
-  { id: "kg", label: "Knowledge graph", hint: "Stores relationships between facts" },
+  { id: "buffer", label: "Buffer", icon: "layers", hint: "Keeps your recent messages word for word" },
+  { id: "summary", label: "Summary", icon: "alignLeft", hint: "Shortens older messages into a running summary" },
+  { id: "entity", label: "Entity", icon: "users", hint: "Remembers the people, places and projects you mention" },
+  { id: "kg", label: "Knowledge graph", icon: "share", hint: "Links facts together as relationships" },
 ];
+
+export const MEMORY_NOTE = "Applies from your next message.";
+
+// Menu items for a memory-type picker (listbox)
+export const memoryItems = (current, onPick) =>
+  MEMORY_TYPES.map((m) => ({ id: m.id, label: m.label, description: m.hint, icon: m.icon, checked: m.id === current, onSelect: () => onPick(m.id) }));

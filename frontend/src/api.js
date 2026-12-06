@@ -59,6 +59,7 @@ export const api = {
   entities: (id) => request(`/api/conversations/${id}/memory/entities`),
   graph: (id) => request(`/api/conversations/${id}/memory/graph`),
   summary: (id) => request(`/api/conversations/${id}/memory/summary`),
+  buffer: (id) => request(`/api/conversations/${id}/memory/buffer`),
   tokens: (id) => request(`/api/conversations/${id}/memory/tokens`),
 };
 

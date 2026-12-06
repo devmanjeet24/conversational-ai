@@ -1,0 +1,134 @@
+import { AiAvatar, Icon, IconButton, Menu, Tooltip } from "../ui";
+import { MEMORY_NOTE, MEMORY_TYPES, memoryItems as buildMemoryItems } from "../memoryTypes.js";
+import { EXPORT_FORMATS } from "./exportChat.js";
+import TitleEditor from "./TitleEditor.jsx";
+import { Skeleton } from "../shell/Skeleton.jsx";
+
+// Chat top bar: [sidebar toggle] [title] ... [persona] [memory type] [Export] [memory panel].
+// Under 900px (the main column's width) the two pills merge into one "Chat settings" button with the same choices.
+export default function TopBar({
+  shell, scrolled, hasChat, active, personas, persona, streaming, switching, mod,
+  onRename, onPersona, onMemory, onExport,
+}) {
+  const busy = switching || streaming;
+  const memory = MEMORY_TYPES.find((m) => m.id === active?.memory_type) || MEMORY_TYPES[0];
+  const showSidebarToggle = !shell.sidebarInline || shell.sidebarCollapsed;
+
+  const personaItems = personas.map((p) => ({
+    id: p.id,
+    label: p.name,
+    description: p.personality,
+    icon: <AiAvatar name={p.name} size={20} tone />,
+    checked: p.id === active?.persona_id,
+    onSelect: () => onPersona(p.id),
+  }));
+  const memoryItems = buildMemoryItems(active?.memory_type, onMemory);
+  const note = MEMORY_NOTE;
+  const settingsItems = [
+    { type: "label", label: "Persona" },
+    ...personaItems.map((i) => ({ ...i, icon: <AiAvatar name={i.label} size={18} tone /> })),
+    { type: "separator" },
+    { type: "label", label: "Memory type" },
+    ...memoryItems,
+  ];
+
+  return (
+    <header className="topbar" data-scrolled={scrolled ? "true" : "false"}>
+      {showSidebarToggle && (
+        <Tooltip content={`Open sidebar (${mod}B)`} side="bottom" align="start">
+          <IconButton
+            className="menu-btn side-toggle"
+            label={shell.sidebarVisible ? "Close sidebar" : "Open sidebar"}
+            aria-expanded={shell.sidebarVisible}
+            aria-keyshortcuts="Control+B Meta+B"
+            onClick={shell.toggleSidebar}
+          >
+            <Icon name="menu" size="bar" />
+          </IconButton>
+        </Tooltip>
+      )}
+
+      {hasChat ? (
+        active ? (
+          <TitleEditor id={active.id} title={active.title} onSave={(t) => onRename(active.id, t)} />
+        ) : (
+          <span className="tb-heading"><Skeleton w="40%" h={16} /></span>
+        )
+      ) : (
+        <span className="tb-heading">Select or start a chat</span>
+      )}
+
+      <span className="tb-actions">
+        {active && (
+          <>
+            <Menu
+              variant="listbox"
+              label="Persona"
+              className="tb-menu"
+              align="end"
+              items={personaItems}
+              trigger={(p) => (
+                <button {...p} type="button" className="tb-pill tb-pill--persona" disabled={busy} aria-label={`Persona: ${persona?.name || "Assistant"}`}>
+                  <AiAvatar name={persona?.name} size={16} tone />
+                  <span className="tb-pill__label">{persona?.name}</span>
+                  <Icon name="chevronDown" />
+                </button>
+              )}
+            />
+            <Menu
+              variant="listbox"
+              label="Memory type"
+              className="tb-menu"
+              align="end"
+              items={memoryItems}
+              footer={note}
+              trigger={(p) => (
+                <button {...p} type="button" className="tb-pill tb-pill--memory" disabled={busy} aria-busy={switching || undefined} aria-label={`Memory type: ${memory.label}`}>
+                  {switching ? <span className="ui-spinner" aria-hidden="true" /> : <Icon name={memory.icon} />}
+                  <span className="tb-pill__label">{memory.label}</span>
+                  <Icon name="chevronDown" />
+                </button>
+              )}
+            />
+            <Menu
+              label="Chat settings"
+              className="tb-menu"
+              align="end"
+              items={settingsItems}
+              footer={note}
+              trigger={(p) => (
+                <Tooltip content="Chat settings" side="bottom" className="tb-settings-wrap">
+                  <IconButton {...p} className="tb-settings" label="Chat settings" disabled={busy}>
+                    <Icon name="settings" size="bar" />
+                  </IconButton>
+                </Tooltip>
+              )}
+            />
+            <Menu
+              label="Export"
+              align="end"
+              items={EXPORT_FORMATS.map((f) => ({ id: f.id, label: f.label, icon: f.icon, onSelect: () => onExport(f.id) }))}
+              trigger={(p) => (
+                <button {...p} type="button" className="ui-btn ui-btn--ghost ui-btn--sm tb-export" aria-label="Export chat">
+                  <Icon name="export" />
+                  <span className="tb-export__label">Export</span>
+                </button>
+              )}
+            />
+            <Tooltip content={`${shell.memoryVisible ? "Hide" : "Show"} memory (${mod}.)`} side="bottom" align="end">
+              <IconButton
+                className="tb-memory"
+                label={shell.memoryVisible ? "Hide memory" : "Show memory"}
+                aria-pressed={shell.memoryVisible}
+                aria-keyshortcuts="Control+. Meta+."
+                onClick={shell.toggleMemory}
+              >
+                <Icon name="memory" size="bar" />
+              </IconButton>
+            </Tooltip>
+          </>
+        )}
+      </span>
+    </header>
+  );
+}

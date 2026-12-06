@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from typing import List, AsyncIterator, Dict, Any
@@ -10,6 +11,7 @@ from backend.app.core.security import require_conversation_access
 from backend.app.models.db_models import Conversation, Message
 from backend.app.models.schemas import MessageCreate, MessageResponse
 from backend.app.chains.sequential import execute_sequential_chain, post_turn_update
+from backend.app.core.context_manager import count_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +20,23 @@ router = APIRouter(
     tags=["Messages"],
     dependencies=[Depends(require_conversation_access)]  # login + ownership check on every route
 )
+
+# When the reader stops the reply (Stop button / closed tab) keep what was said: save the user message and the partial reply.
+# The memory update (summary / entities / triples) is skipped for a turn that was cut short.
+def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str) -> None:
+    if not partial_reply.strip():
+        return  # nothing was said yet: keep nothing, the client gives the text back
+    bg_db = SessionLocal()
+    try:
+        bg_db.add(Message(conversation_id=conversation_id, role="user", content=user_query, token_count=count_tokens(user_query)))
+        bg_db.flush()
+        bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply)))
+        bg_db.commit()
+    except Exception as e:
+        bg_db.rollback()
+        logger.error(f"Saving the partial turn failed for conversation {conversation_id}: {e}")
+    finally:
+        bg_db.close()
 
 # Event Stream Generator: Streams token chunks, emits live telemetry metadata, and triggers background persistence
 async def stream_chat_turn(
@@ -41,6 +60,9 @@ async def stream_chat_turn(
         async for token_chunk in token_stream:
             accumulated_tokens.append(token_chunk)
             yield f"data: {json.dumps({'type': 'token', 'token': token_chunk})}\n\n"
+    except (asyncio.CancelledError, GeneratorExit):
+        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens))
+        raise
     except Exception as e:
         logger.error(f"Streaming error for conversation {conversation_id}: {e}")
         yield f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n"

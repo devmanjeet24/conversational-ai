@@ -1,0 +1,101 @@
+/* ==========================================================================
+   CHAT TOP BAR. Tokens only. Animated: opacity, transform. (The 1px hairline lives in shell.css.)
+   Selectors start with .topbar so they beat the legacy bare-element button / input rules.
+   ========================================================================== */
+
+.tb-heading { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs-14); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Title ---------- */
+.topbar .tb-title { display: flex; flex: 0 1 auto; align-items: center; gap: var(--space-2); min-width: 0; margin-right: auto; }
+.topbar .tb-title__tip { min-width: 0; flex: 0 1 auto; }
+.topbar .tb-title__box { display: inline-grid; grid-template-columns: minmax(0, auto); min-width: 0; max-width: 100%; }
+.topbar .tb-title__mirror,
+.topbar .tb-title__input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+/* The mirror holds the same text, so the grid cell (and the input) is exactly as wide as the title */
+.topbar .tb-title__mirror { visibility: hidden; white-space: pre; overflow: hidden; pointer-events: none; }
+.topbar .tb-title__input {
+  width: 100%;
+  color: var(--text);
+  background: transparent;
+  text-overflow: ellipsis;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.topbar .tb-title__input:hover:not(:focus) { background: var(--sunken); }
+.topbar .tb-title__input:focus { background: var(--raised); border-color: var(--control-border); text-overflow: clip; }
+.topbar .tb-title__input[readonly] { cursor: default; }
+/* While the AI types the new title in: a caret after the last letter, gone when it is done */
+.topbar .tb-title[data-typing] .tb-title__mirror::after {
+  content: ""; display: inline-block; visibility: visible; width: 1.5px; height: 1em; margin-left: 1px; vertical-align: text-bottom; background: currentColor;
+}
+.tb-title__saved { display: inline-flex; flex: none; color: var(--success); animation: tb-saved 800ms var(--ease-out) both; }
+@keyframes tb-saved {
+  0% { opacity: 0; transform: translateY(2px); }
+  20%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes tb-saved { 0% { opacity: 0; } 20%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+/* ---------- Actions ---------- */
+.tb-actions { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-left: auto; }
+.topbar .tb-title + .tb-actions { margin-left: 0; }
+
+/* Pills: 28px, radius 8, hairline border */
+.topbar .tb-pill {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: 28px; max-width: 220px; padding: 0 var(--space-2);
+  font-family: var(--font-ui); font-size: var(--fs-13); font-weight: 500; line-height: 1;
+  color: var(--text); background: transparent;
+  border: 1px solid var(--border); border-radius: 8px;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out), transform 80ms var(--ease-out);
+}
+.topbar .tb-pill:hover:not(:disabled) { background: var(--sunken); border-color: var(--border); }
+.topbar .tb-pill[aria-expanded="true"] { background: var(--sunken); }
+.topbar .tb-pill:active:not(:disabled) { transform: scale(.98); }
+.topbar .tb-pill:disabled { opacity: .5; pointer-events: none; }
+.topbar .tb-pill[aria-busy="true"] { opacity: 1; cursor: progress; }
+.tb-pill .icon { flex: none; color: var(--muted); }
+.tb-pill__label { overflow: hidden; text-overflow: ellipsis; }
+.tb-pill .ui-spinner { width: 14px; height: 14px; color: var(--muted); }
+
+.topbar .tb-export { gap: var(--space-2); }
+.topbar .tb-memory[aria-pressed="true"] { background: var(--sunken); color: var(--text); }
+.topbar .tb-memory:hover:not(:disabled) { background: var(--sunken); }
+.topbar .tb-settings:disabled { opacity: .5; pointer-events: none; }
+.tb-settings-wrap { display: none; }
+
+/* Popover content */
+.tb-menu { min-width: 260px; }
+
+/* Under 900px (window) or when the main column gets narrower than 620px: the two pills become one
+   "Chat settings" button. Under 640px of column Export loses its label. */
+@media (max-width: 899.98px) {
+  .topbar .tb-pill { display: none; }
+  .tb-settings-wrap { display: inline-flex; }
+}
+@container main (max-width: 619px) {
+  .topbar .tb-pill { display: none; }
+  .tb-settings-wrap { display: inline-flex; }
+}
+@container main (max-width: 639px) {
+  .tb-export__label { display: none; }
+  .topbar .tb-export { padding-inline: var(--space-2); }
+}
+@media (pointer: coarse) {
+  .topbar .tb-pill { height: var(--h-40); }
+}
+
+/* Memory panel: the same picker, full width (replaces the native select) */
