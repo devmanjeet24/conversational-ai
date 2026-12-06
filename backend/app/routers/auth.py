@@ -1,4 +1,5 @@
 import logging
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -7,9 +8,9 @@ from backend.app.core.database import get_db
 from backend.app.core.security import (
     create_access_token, get_current_user, hash_password, verify_password
 )
-from backend.app.models.db_models import User
+from backend.app.models.db_models import Conversation, Entity, Persona, User
 from backend.app.models.schemas import (
-    GoogleLoginRequest, LoginRequest, RegisterRequest, TokenResponse, UserResponse
+    AvatarRequest, GoogleLoginRequest, LoginRequest, RegisterRequest, TokenResponse, UpdateProfileRequest, UserResponse
 )
 
 logger = logging.getLogger(__name__)
@@ -22,7 +23,7 @@ def _user_response(user: User) -> UserResponse:
         id=user.id,
         email=user.email,
         name=user.name or "",
-        avatar_url=user.avatar_url,
+        avatar_url=user.avatar_data or user.avatar_url,
         has_password=bool(user.password_hash),
         has_google=bool(user.google_sub),
     )
@@ -121,3 +122,56 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 def me(user: User = Depends(get_current_user)):
     return _user_response(user)
+
+
+# Update profile: the display name
+@router.patch("/me", response_model=UserResponse)
+def update_me(payload: UpdateProfileRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Name cannot be empty.")
+    user.name = name
+    db.commit()
+    db.refresh(user)
+    return _user_response(user)
+
+
+_AVATAR_RE = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
+
+# Upload a profile photo (already cropped by the browser)
+@router.put("/me/avatar", response_model=UserResponse)
+def set_avatar(payload: AvatarRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not _AVATAR_RE.match(payload.image):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The photo must be a JPEG, PNG or WebP image.")
+    user.avatar_data = payload.image
+    db.commit()
+    db.refresh(user)
+    return _user_response(user)
+
+
+# Remove the uploaded photo (a Google photo, if any, shows again)
+@router.delete("/me/avatar", response_model=UserResponse)
+def clear_avatar(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    user.avatar_data = None
+    db.commit()
+    db.refresh(user)
+    return _user_response(user)
+
+
+# Delete the account and everything it owns: chats (messages, entities, graph, summaries), the user's entities and custom personas.
+# The caller must send ?confirm=DELETE so a stray request can never remove an account.
+@router.delete("/me", status_code=status.HTTP_200_OK)
+def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if confirm != "DELETE":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Send confirm=DELETE to delete the account.")
+    for conv in db.query(Conversation).filter(Conversation.user_id == user.id).all():
+        db.delete(conv)
+    db.flush()
+    for ent in db.query(Entity).filter(Entity.user_id == user.id).all():
+        db.delete(ent)
+    for persona in db.query(Persona).filter(Persona.owner_id == user.id).all():
+        db.delete(persona)
+    db.flush()
+    db.delete(user)
+    db.commit()
+    return {"status": "deleted"}

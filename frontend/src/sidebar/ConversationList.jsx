@@ -3,6 +3,7 @@ import { Icon, IconButton } from "../ui";
 import { Menu } from "../ui/Menu.jsx";
 import { prefersReducedMotion } from "../motion.js";
 import { useStuck } from "../scroll.js";
+import { useSkeleton } from "../hooks.js";
 import { SidebarSkeleton } from "../shell/Skeleton.jsx";
 import { EmptyChatsArt } from "./EmptyArt.jsx";
 import { groupConversations } from "./grouping.js";
@@ -188,6 +189,7 @@ export default function ConversationList({
   const scrollRef = useRef(null);
   const [fade, setFade] = useState("none");
   useStuck(scrollRef, ".sb-group__label", [conversations]);
+  const showSkel = useSkeleton(loading); // after 150ms, and then for at least 300ms
 
   // A row that was just added opens like the removal collapses (grid-template-rows 0fr -> 1fr + fade): it renders collapsed for two frames
   const seen = useRef(null);
@@ -285,7 +287,8 @@ export default function ConversationList({
   };
 
   let rowIndex = -1;
-  if (loading) return <div className="sb-scroll"><SidebarSkeleton /></div>;
+  if (showSkel) return <div className="sb-scroll"><SidebarSkeleton /></div>;
+  if (loading) return <div className="sb-scroll" />;
   return (
     <div className="sb-scroll" ref={scrollRef} data-fade={fade} onScroll={() => { updateFade(); hint.hide(); }} onKeyDown={onKeyDown}>
       {visibleCount === 0 ? (

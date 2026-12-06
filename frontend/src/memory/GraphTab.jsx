@@ -6,6 +6,7 @@ import { prefersReducedMotion } from "../motion.js";
 import { bucketIndex, buildGraph } from "./helpers.js";
 import { memoryStore, useMemoryStore } from "./store.js";
 import { useDelayed, useReducedMotion } from "./hooks.js";
+import { GraphSkeleton } from "../shell/Skeleton.jsx";
 import GraphList from "./GraphList.jsx";
 
 // The canvas library is big: it loads when the Graph tab is first opened
@@ -28,17 +29,10 @@ function Ghost() {
   );
 }
 
-// Shown only if the canvas chunk is slow to arrive (> 150ms): a plain circle outline
+// Shown only if the canvas chunk is slow to arrive (> 150ms)
 function Pending() {
   const show = useDelayed(true, 150);
-  if (!show) return null;
-  return (
-    <div className="gr-pending" role="status" aria-label="Loading graph">
-      <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
-        <circle cx="40" cy="40" r="30" />
-      </svg>
-    </div>
-  );
+  return show ? <GraphSkeleton /> : null;
 }
 
 export default function GraphTab({ graph, entities, loaded, memoryType, visible }) {

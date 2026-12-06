@@ -7,10 +7,12 @@ import Shell from "./shell/Shell.jsx";
 import { useShellState } from "./shell/state.js";
 import { isMac, useKeyboardShortcut } from "./shell/hooks.js";
 import { MessagesSkeleton, Skeleton } from "./shell/Skeleton.jsx";
+import { useSkeleton } from "./hooks.js";
 import { Avatar, Icon, IconButton, Menu } from "./ui";
 import { setGenerating } from "./state/generating.js";
 import { useTheme } from "./theme";
-import SettingsDialog from "./settings/SettingsDialog.jsx";
+import SettingsPage from "./settings/SettingsPage.jsx";
+import { usePrefs } from "./prefs.js";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "./memoryTypes.js";
 import { useToast } from "./toast/ToastProvider.jsx";
 import Sidebar from "./sidebar/Sidebar.jsx";
@@ -36,8 +38,12 @@ export default function Chat() {
   const [active, setActive] = useState(null);
   const [messages, setMessages] = useState([]);
 
-  const [newPersona, setNewPersona] = useState("general_assistant");
-  const [newMemory, setNewMemory] = useState("buffer");
+  const prefs = usePrefs();
+  const [newPersona, setNewPersona] = useState(prefs.defaultPersona);
+  const [newMemory, setNewMemory] = useState(prefs.defaultMemory);
+  // Changing a default in Settings changes what the next new chat starts with
+  useEffect(() => setNewPersona(prefs.defaultPersona), [prefs.defaultPersona]);
+  useEffect(() => setNewMemory(prefs.defaultMemory), [prefs.defaultMemory]);
 
   const [input, setInput] = useState(() => readDraft(null));
   const [starting, setStarting] = useState(false); // the first message from the welcome screen is creating its chat
@@ -51,6 +57,12 @@ export default function Chat() {
   const [turnError, setTurnError] = useState(null); // { content, message }: the last send failed, shown inline with Retry
   const [audit, setAudit] = useState(null);
   const [error, setError] = useState("");
+  // Request failures show as an error toast (stays until dismissed); the text then clears so the same failure can show again
+  useEffect(() => {
+    if (!error) return;
+    toast.error("Request failed", { description: error });
+    setError("");
+  }, [error, toast]);
   const [memoryKey, setMemoryKey] = useState(0);
   const [switching, setSwitching] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -155,11 +167,22 @@ export default function Chat() {
     if (hadChat) setPhase("out"); // 120ms fade out while the data loads
     else setPhase("loading");
     const faded = hadChat ? new Promise((r) => setTimeout(r, fast ? 0 : 120)) : Promise.resolve();
-    faded.then(() => seq === switchSeq.current && !ready && setPhase("loading"));
+    const loadingSince = { t: hadChat ? 0 : Date.now() }; // when the skeleton phase began (it shows 150ms later)
+    faded.then(() => {
+      if (seq !== switchSeq.current || ready) return;
+      loadingSince.t = Date.now();
+      setPhase("loading");
+    });
     try {
       const [detail, tokens] = await Promise.all([api.getConversation(id), api.tokens(id), faded].map((p) => p));
       ready = true;
       if (seq !== switchSeq.current) return; // a newer click won
+      // A skeleton that did appear (after 150ms) stays at least 300ms, so it never flickers
+      const shown = loadingSince.t ? Date.now() - loadingSince.t - 150 : -1;
+      if (shown > 0 && shown < 300) {
+        await new Promise((r) => setTimeout(r, 300 - shown));
+        if (seq !== switchSeq.current) return;
+      }
       restoreFor.current = id;
       setActive(detail);
       setMessages(detail.messages);
@@ -341,7 +364,7 @@ export default function Chat() {
       setActive((a) => ({ ...a, ...updated }));
       setMemoryKey((k) => k + 1);
       loadConversations();
-      toast({ message: `Memory type: ${MEMORY_TYPES.find((m) => m.id === type)?.label || type}. Applies from your next message.`, duration: 4000 });
+      toast.success(`Memory type: ${MEMORY_TYPES.find((m) => m.id === type)?.label || type}`, { description: "Applies from your next message." });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -403,7 +426,7 @@ export default function Chat() {
       return;
     }
     toast({
-      message: wasArchived ? "Chat unarchived" : "Chat archived",
+      title: wasArchived ? "Chat unarchived" : "Chat archived",
       action: {
         label: "Undo",
         onClick: async () => {
@@ -440,7 +463,7 @@ export default function Chat() {
     };
     pendingDeletes.current.set(id, commit);
     toast({
-      message: "Chat deleted",
+      title: "Chat deleted",
       action: {
         label: "Undo",
         onClick: () => {
@@ -467,7 +490,7 @@ export default function Chat() {
       const data = await api.exportConversation(id);
       const name = fileName(title, f.ext);
       download(name, render(data, f.id), f.mime);
-      toast({ message: `Exported ${name}`, duration: 4000 });
+      toast.success(`Exported ${name}`);
     } catch (e) {
       setError(e.message);
     }
@@ -479,6 +502,7 @@ export default function Chat() {
       await api.updateConversation(activeId, { persona_id: id });
       setActive((a) => ({ ...a, persona_id: id }));
       loadConversations();
+      toast.success(`Persona: ${personas.find((x) => x.id === id)?.name || id}`);
     } catch (e) {
       setError(e.message);
     }
@@ -505,10 +529,15 @@ export default function Chat() {
     return () => clearTimeout(id);
   }, [phase]);
 
+  const showMsgSkel = useSkeleton(!active || phase === "loading", { min: 0 }); // the 300ms hold is applied where the data arrives (selectConversation)
   const hasChat = !!activeId;
   const mod = isMac() ? "⌘" : "Ctrl+";
   const keys = { newChat: isMac() ? "⇧⌘O" : "Ctrl+Shift+O", search: `${mod}K` };
 
+  useKeyboardShortcut(",", () => {
+    shell.closeOverlays();
+    setSettingsOpen((o) => !o);
+  });
   useKeyboardShortcut("k", () => {
     shell.closeOverlays();
     setPaletteOpen((o) => !o);
@@ -595,15 +624,6 @@ export default function Chat() {
           onExport={(format) => exportChat(activeId, active?.title, format)}
         />
 
-        {error && (
-          <div className="error banner">
-            <span>{error}</span>
-            <IconButton label="Dismiss error" size="sm" onClick={() => setError("")}>
-              <Icon name="close" />
-            </IconButton>
-          </div>
-        )}
-
         <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
           <Welcome
             hasChat={hasChat}
@@ -622,9 +642,7 @@ export default function Chat() {
               <section className="chat">
                 <div className="pane" data-phase={phase}>
                   {!active || phase === "loading" ? (
-                    <div className="messages">
-                      <MessagesSkeleton />
-                    </div>
+                    <div className="messages">{showMsgSkel && <MessagesSkeleton />}</div>
                   ) : (
                     <MessageList
                       ref={listRef}
@@ -664,7 +682,19 @@ export default function Chat() {
           />
         </div>
       </Shell>
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsPage
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        personas={personas}
+        mod={mod}
+        keys={keys}
+        onChatsChanged={async () => {
+          setActiveId(null);
+          setActive(null);
+          setMessages([]);
+          await loadConversations();
+        }}
+      />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} mod={mod} keys={keys} />
       <CommandPalette
         open={paletteOpen}

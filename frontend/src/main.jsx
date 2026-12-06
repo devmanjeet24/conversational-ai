@@ -4,7 +4,10 @@ import App from "./App.jsx";
 import { AuthProvider } from "./auth.jsx";
 import { ThemeProvider, initTheme } from "./theme";
 import { initMotionGuards } from "./motion.js";
+import { loadPrefs } from "./prefs.js";
 import { ToastProvider } from "./toast/ToastProvider.jsx";
+import ErrorBoundary from "./status/ErrorBoundary.jsx";
+import NetworkStatus from "./status/NetworkStatus.jsx";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -22,16 +25,21 @@ import "./composer/composer.css";
 import "./welcome/welcome.css";
 import "./memory/memory.css";
 import "./login/login.css";
+import "./status/status.css";
 
 initTheme();
 initMotionGuards();
+loadPrefs();
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
+          <NetworkStatus />
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>

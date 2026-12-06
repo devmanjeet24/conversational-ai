@@ -40,6 +40,10 @@ export const api = {
   login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password }, auth: false }),
   google: (credential) => request("/api/auth/google", { method: "POST", body: { credential }, auth: false }),
   me: () => request("/api/auth/me"),
+  updateProfile: (name) => request("/api/auth/me", { method: "PATCH", body: { name } }),
+  setAvatar: (image) => request("/api/auth/me/avatar", { method: "PUT", body: { image } }),
+  clearAvatar: () => request("/api/auth/me/avatar", { method: "DELETE" }),
+  deleteAccount: () => request("/api/auth/me?confirm=DELETE", { method: "DELETE" }),
 
   // personas
   personas: () => request("/api/personas"),

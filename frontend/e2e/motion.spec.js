@@ -39,6 +39,7 @@ test.beforeEach(async ({ page }) => {
 test("settings: Reduce motion sets data-motion on <html> and is remembered", async ({ page }) => {
   await page.locator(".sb-user").click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Appearance" }).click();
   const sw = page.getByRole("switch", { name: "Reduce motion" });
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await sw.click();

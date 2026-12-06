@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { Icon, IconButton, Menu, Tooltip } from "../ui";
-import { Skeleton } from "../shell/Skeleton.jsx";
+import { EntityRowsSkeleton, GraphSkeleton, SummarySkeleton } from "../shell/Skeleton.jsx";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "../memoryTypes.js";
 import { memoryStore, useMemoryStore } from "./store.js";
 import { norm } from "./helpers.js";
-import { useDelayed } from "./hooks.js";
+import { useSkeleton } from "../hooks.js";
 import { useEdgeFade, useStuck } from "../scroll.js";
 import EntitiesTab from "./EntitiesTab.jsx";
 import SummaryTab from "./SummaryTab.jsx";
@@ -15,22 +15,6 @@ import GraphTab from "./GraphTab.jsx";
 const TAB_ORDER = ["entities", "graph", "summary", "buffer"];
 // Which tab each memory type actually fills
 const USED_BY = { entity: "entities", kg: "graph", summary: "summary", buffer: "buffer" };
-
-function ListSkeleton() {
-  return (
-    <div className="mem-skel" role="status" aria-label="Loading memory">
-      {[62, 80, 48, 72, 56].map((w, i) => (
-        <div key={i} className="mem-skel__row">
-          <Skeleton w={8} h={8} r="var(--r-full)" />
-          <div className="mem-skel__text">
-            <Skeleton w={`${w}%`} h={13} />
-            <Skeleton w={`${Math.min(96, w + 18)}%`} h={11} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 // The right-hand Memory panel: Entities / Graph / Summary (and the Buffer window for Buffer memory).
 export default function MemoryPanel({ conversationId, refreshKey, memoryType, onMemoryType, memoryBusy, onClose, visible = true }) {
@@ -158,13 +142,14 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
     listRef.current?.querySelector(`[data-tab="${next}"]`)?.focus();
   };
 
-  const showSkel = useDelayed(!loaded, 150);
+  const showSkel = useSkeleton(!loaded);
   const LABEL = { entities: "Entities", graph: "Graph", summary: "Summary", buffer: "Buffer" };
   const COUNT = { entities: entities.length, graph: graph.links.length };
   const cur = MEMORY_TYPES.find((m) => m.id === memoryType) || MEMORY_TYPES[0];
 
   let body;
-  if (!loaded) body = showSkel ? (tab === "graph" ? <GraphTab graph={graph} entities={entities} loaded={false} memoryType={memoryType} visible={visible} /> : <ListSkeleton />) : null;
+  if (showSkel) body = tab === "graph" ? <GraphSkeleton /> : tab === "entities" ? <EntityRowsSkeleton /> : <SummarySkeleton />;
+  else if (!loaded) body = null;
   else if (tab === "entities") body = <EntitiesTab entities={entities} loaded memoryType={memoryType} />;
   else if (tab === "graph") body = <GraphTab graph={graph} entities={entities} loaded memoryType={memoryType} visible={visible} />;
   else if (tab === "summary") body = <SummaryTab summary={summary} loaded memoryType={memoryType} history={history} />;

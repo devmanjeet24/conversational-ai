@@ -1,11 +1,20 @@
 import {
   AlignLeft, Archive, ArrowBigUpDash, ArrowDown, WrapText, Braces, FileText, Layers, Share2, Users, ArrowUp, Check, ChevronDown, ChevronsUpDown, CircleAlert, Eye, EyeOff, Copy, Download, Ellipsis, Keyboard, LogOut, Monitor, Moon,
   Maximize2, Minimize2, Scan, ZoomIn, ZoomOut, PanelLeft, PanelRight, Pencil, Pin, PinOff, Plus, RotateCw, Search, Settings2, Square, Sun, ThumbsDown, ThumbsUp, Trash2, X,
+  ArrowLeft, Camera, Info, Minus, Palette, ShieldCheck, User, WifiOff,
 } from "lucide-react";
 
 // ONE icon wrapper so size, stroke and colour stay consistent. Lucide only.
 // Defaults: 16px in dense UI, 18px in top bars, strokeWidth 1.5, colour = currentColor.
 const ICONS = {
+  info: Info,
+  user: User,
+  palette: Palette,
+  shield: ShieldCheck,
+  arrowLeft: ArrowLeft,
+  camera: Camera,
+  minus: Minus,
+  wifiOff: WifiOff,
   pin: Pin,
   unpin: PinOff,
   archive: Archive,

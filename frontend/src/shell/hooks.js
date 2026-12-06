@@ -63,9 +63,11 @@ const focusables = (root) =>
   [...root.querySelectorAll(FOCUSABLE)].filter((el) => !el.closest("[inert]") && el.getClientRects().length > 0);
 
 // Focus trap for a drawer / sheet: moves focus in, keeps Tab inside, Esc closes, returns focus to the opener.
-export function useFocusTrap(ref, active, onEscape) {
+export function useFocusTrap(ref, active, onEscape, paused) {
   const esc = useRef(onEscape);
   esc.current = onEscape;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused; // () => true while a nested dialog owns the keyboard
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
@@ -75,6 +77,7 @@ export function useFocusTrap(ref, active, onEscape) {
       (first || root).focus({ preventScroll: true });
     });
     const onKey = (e) => {
+      if (pausedRef.current?.()) return;
       if (e.key === "Escape") {
         e.preventDefault();
         esc.current?.();

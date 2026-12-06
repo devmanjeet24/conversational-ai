@@ -716,6 +716,18 @@ There is no `motion` package and no `motion.ts`: the project is plain JS and use
 - **Safety**: `will-change` only while `data-animating` is set (`animateOnce`). A hidden tab (`html[data-hidden]`) and looping elements scrolled out of view (`data-offscreen`) pause their animations. `content-visibility: auto` on turns older than the last 8.
 - **Reduced motion**: the OS setting and Settings > Reduce motion (`<html data-motion="reduced">`, saved in `localStorage` `cai_motion`, applied before first paint) behave the same: movement is removed, loops stop after one pass, short opacity fades (<= 120ms) remain. The override works by collapsing every animation / transition duration to 1ms; the opacity-only fades are kept for the utilities in `motion.css`, rows and the toast.
 
+## Skeletons, toasts, Settings, status pages
+
+**Skeletons** (`shell/Skeleton.jsx`, hook `useSkeleton` in `src/hooks.js`): flat `--skeleton` blocks (radius 6, `--sunken`; `--border` in dark; `--border-strong` inside the sidebar), opacity pulse 1 -> .55 over 1.6s. A skeleton shows only after loading lasts 150ms and then stays at least 300ms; content fades in over 160ms. Shapes: chat row (62% bar + dot), message turn (circle + 92/78/54% lines), entity row (dot + 2 lines), summary (5 lines), graph (120px circle outline + 3 dots). The skeleton-to-content swap is "skeleton removed, content fades in", not a true overlap crossfade. No full-screen spinners; button spinners are 16px.
+
+**Toasts** (`toast/`): own implementation. 360px, bottom-right 24px (top-centre on phones), `--raised`, 1px border, radius 12, `--shadow-pop`. 4s (6s with an action); errors stay until closed; pause on hover, focus and hidden tab. Max 3 visible, older ones sit 8px behind at scale .96, so the Undo button of an older toast is covered until the newer ones go. Swipe right to dismiss. `role="status"`, errors `role="alert"`. API: `toast({title, description, type, action})`, `toast.success/error/info/dismiss`.
+
+**Settings** (`settings/`): full-screen sheet, opens from the account menu or Cmd/Ctrl+, ; Esc or the back button closes it. Sections: Profile (name autosave, photo upload with circular crop saved as a 256px JPEG), Appearance (theme preview cards with a sliding ring, 4 accents via `html[data-accent]`, text size 14-18 via `--font-scale`, density via `html[data-density]`, Reduce motion), Memory defaults, Personas (view only), Data and privacy (export JSON, type-DELETE to delete all chats, danger zone: type DELETE MY ACCOUNT), Shortcuts. Prefs live in `src/prefs.js` (localStorage `cai_prefs`, applied before first paint by the script in `index.html`). The token limit is a UI preference only; the server still builds prompts for 4,000 tokens.
+
+**Accents** (contrast >= 4.5 on `--bg`): persimmon (default), pine `#2D6A4F`/`#6DBE98`, ink `#3B4F9A`/`#94A8F2`, clay `#8C5A3A`/`#D3A67F` (light/dark). Hex values live only in `tokens.css`.
+
+**Status** (`status/`): `NotFound` page for any path except `/`, `ErrorBoundary` (Reload / Back to chats), `NetworkStatus` (offline banner slides down in 200ms plus a toast; "Back online" on return).
+
 ## Banned patterns
 
 Purple or blue gradients · gradient text · glassmorphism / backdrop-blur · glow · neon · card inside card · emoji as icons · bento grids · oversized radii (> `--r-lg`) · pill-shaped buttons · more than one accent colour · `transition: all` · hard-coded hex outside `tokens.css` · animating layout properties · shadows on resting surfaces.

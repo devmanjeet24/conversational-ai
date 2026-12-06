@@ -28,7 +28,7 @@
 
 /* The clip box hides what the animating column cuts off. The inner wrapper has a FIXED width, so text never reflows mid-animation. */
 .panel__clip { position: absolute; inset: 0; overflow: hidden; }
-.panel--sidebar .panel__clip { background: var(--sunken); }
+.panel--sidebar .panel__clip { background: var(--sunken); --skeleton: var(--border-strong); }
 .panel--memory .panel__clip { background: var(--surface); }
 .panel__clip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); pointer-events: none; }
 .panel--sidebar .panel__clip::after { right: 0; }
@@ -112,7 +112,10 @@
 /* The skeleton pulse (skeleton-pulse, opacity 1 -> .55) lives in motion.css */
 .sk-list { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); }
 .sk-label { margin: var(--space-2) 10px; }
-.sk-row { display: flex; align-items: center; height: 36px; padding: 0 10px; }
+.sk-row { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 10px; }
+.sk-turn { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; }
+.sk-turn > .skeleton { flex: none; }
+.sk-lines { display: flex; flex: 1; flex-direction: column; gap: 10px; padding-top: 6px; }
 .sk-messages { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 720px; margin: 0 auto; }
 .sk-msg { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
 .sk-msg--user { align-items: flex-end; }

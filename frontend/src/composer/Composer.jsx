@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, Kbd } from "../ui";
 import { prefersReducedMotion } from "../motion.js";
+import { usePrefs } from "../prefs.js";
 import { TokenMeter } from "./TokenMeter.jsx";
 import { estimateTokens, meterState, DEFAULT_BUDGET } from "./helpers.js";
 
@@ -31,8 +32,10 @@ export default function Composer({
   const lastRect = useRef(null);
   const lastMode = useRef(mode);
 
+  const prefs = usePrefs();
+  const budget = Math.min(prefs.tokenLimit, audit?.total_budget ?? DEFAULT_BUDGET); // Settings > Memory defaults > Token limit (display; the server uses its own 4,000)
   const draft = estimateTokens(value);
-  const meter = meterState({ used: audit?.total_used_tokens ?? 0, budget: audit?.total_budget ?? DEFAULT_BUDGET, draft });
+  const meter = meterState({ used: audit?.total_used_tokens ?? 0, budget, draft });
   const canSend = enabled && !busy && !streaming && value.trim().length > 0 && !meter.over;
 
   // ---- FLIP between welcome and chat
@@ -130,7 +133,7 @@ export default function Composer({
         </div>
 
         <div className="cmp__foot">
-          <TokenMeter used={audit?.total_used_tokens ?? 0} budget={audit?.total_budget ?? DEFAULT_BUDGET} draft={draft} memoryType={memoryType} chatKey={chatKey} />
+          <TokenMeter used={audit?.total_used_tokens ?? 0} budget={budget} draft={draft} memoryType={memoryType} chatKey={chatKey} />
           <div className="cmp__hints" data-done={hintsDone || undefined}>
             <span className="cmp__hint">
               <Kbd>Enter</Kbd> to send

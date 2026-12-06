@@ -29,7 +29,8 @@ class User(Base):
     name = Column(String(150), nullable=False, default="")
     password_hash = Column(String(255), nullable=True)
     google_sub = Column(String(64), nullable=True, unique=True, index=True)
-    avatar_url = Column(String(500), nullable=True)
+    avatar_url = Column(String(500), nullable=True)  # Google profile photo URL
+    avatar_data = Column(Text, nullable=True)  # uploaded photo as a data URL (wins over avatar_url)
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 

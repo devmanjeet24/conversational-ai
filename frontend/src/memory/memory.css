@@ -77,6 +77,7 @@
 .mem-skel { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }
 .mem-skel__row { display: flex; align-items: flex-start; gap: var(--space-3); }
 .mem-skel__row > .skeleton { margin-top: 5px; flex: none; }
+.mem-skel--lines { gap: var(--space-3); }
 .mem-skel__text { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- Entities ---------- */
@@ -188,6 +189,7 @@
 .gr-ghost__edges path { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; fill: none; }
 .gr-pending { display: grid; place-items: center; height: 100%; min-height: 160px; }
 .gr-pending circle { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+.gr-pending .gr-pending__dot { fill: var(--border-strong); stroke: none; }
 .gr-wrap { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .gr { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
 .gr-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-2); flex: none; }

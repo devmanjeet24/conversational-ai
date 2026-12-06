@@ -88,8 +88,8 @@
 /* Spinner (transform rotation). Reduced motion: static ring. */
 .ui-spinner {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: var(--r-full);

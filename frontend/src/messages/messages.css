@@ -220,3 +220,9 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
   .code__body { transition: none; }
   .code__more .icon { transition: none; }
 }
+
+/* ---------- Density (Settings > Appearance): compact tightens the space between and inside turns ---------- */
+html[data-density="compact"] .m-col { gap: 16px; }
+html[data-density="compact"] .m-turn { gap: 8px; }
+html[data-density="compact"] .m-bubble { padding: 7px 12px; }
+html[data-density="compact"] .md > * + * { margin-top: 8px; }

@@ -74,16 +74,18 @@ def init_db():
 
 # Columns added after the first release. create_all() does not alter existing tables,
 # so any of these missing from an already-created table are added here at startup.
+# (table, column, type, indexed). Big text columns must not be indexed.
 _ADDED_COLUMNS = [
-    ("conversations", "user_id", "VARCHAR(36)"),
-    ("entities", "user_id", "VARCHAR(36)"),
-    ("personas", "owner_id", "VARCHAR(36)"),
+    ("conversations", "user_id", "VARCHAR(36)", True),
+    ("entities", "user_id", "VARCHAR(36)", True),
+    ("personas", "owner_id", "VARCHAR(36)", True),
+    ("users", "avatar_data", "TEXT", False),
 ]
 
 def _add_missing_columns():
     from sqlalchemy import inspect, text
     inspector = inspect(engine)
-    for table, column, col_type in _ADDED_COLUMNS:
+    for table, column, col_type, indexed in _ADDED_COLUMNS:
         if table not in inspector.get_table_names():
             continue
         existing = {c["name"] for c in inspector.get_columns(table)}
@@ -91,5 +93,6 @@ def _add_missing_columns():
             continue
         with engine.begin() as conn:
             conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
-            conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_{column} ON {table} ({column})"))
+            if indexed:
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_{column} ON {table} ({column})"))
         logger.info(f"Added missing column {table}.{column}")

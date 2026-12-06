@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
     user,
     loading,
     logout,
+    updateUser: setUser, // after a profile change (name, photo)
     // `defer: true` does the API call but waits to sign the user in: it returns a commit() function.
     // The login screen uses this to play its success animation before the app swaps screens.
     login: async (email, password, { defer = false } = {}) => stage(await api.login(email, password), defer),

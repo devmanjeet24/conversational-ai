@@ -27,7 +27,7 @@
 .slide-in-right { animation: slide-in-right var(--dur-3) var(--ease-out) backwards; }
 .breathe { animation: breathe 2400ms var(--ease-in-out) infinite; }
 .shake { animation: shake 300ms var(--ease-out); }
-.skeleton-pulse { animation: skeleton-pulse 1.4s var(--ease-in-out) infinite; }
+.skeleton-pulse { animation: skeleton-pulse 1.6s var(--ease-in-out) infinite; }
 
 /* .stagger > * : each child waits --i x 50ms. --i defaults to the child's position; children past the 8th share the 8th delay. */
 .stagger > * { animation-delay: calc(var(--i, 0) * var(--stagger, 50ms)); animation-fill-mode: backwards; }
@@ -48,7 +48,7 @@
 
 /* ---------- Skeletons use the shared pulse ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton { animation: skeleton-pulse 1.4s var(--ease-in-out) infinite; }
+  .skeleton { animation: skeleton-pulse 1.6s var(--ease-in-out) infinite; }
 }
 
 /* ---------- Hidden tab / offscreen: infinite animations pause (motion.js sets the attributes) ---------- */

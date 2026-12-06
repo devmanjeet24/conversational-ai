@@ -124,13 +124,13 @@
   --font-display: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --fs-11: 11px;
-  --fs-12: 12px;
-  --fs-13: 13px;
-  --fs-14: 14px;
-  --fs-16: 16px;
-  --fs-18: 18px;
-  --fs-22: 22px;
+  --fs-11: calc(11px * var(--font-scale, 1));
+  --fs-12: calc(12px * var(--font-scale, 1));
+  --fs-13: calc(13px * var(--font-scale, 1));
+  --fs-14: calc(14px * var(--font-scale, 1));
+  --fs-16: calc(16px * var(--font-scale, 1));
+  --fs-18: calc(18px * var(--font-scale, 1));
+  --fs-22: calc(22px * var(--font-scale, 1));
   --fs-28: 28px;
   --fs-40: 40px;
   /* Brand only (wordmark lockup) */
@@ -172,7 +172,7 @@
   --h-44: 44px; /* login primary button */
   --gutter: clamp(16px, 4vw, 32px); /* fluid horizontal gutter of the main column */
   --scrim-sheet: rgb(0 0 0 / .32); /* behind the sidebar drawer and the memory sheet */
-  --skeleton: color-mix(in srgb, var(--text) 9%, transparent); /* loading placeholders */
+  --skeleton: var(--sunken); /* loading placeholders: flat --sunken blocks (dark overrides below: --sunken is almost the page colour there) */
   --row-hover: color-mix(in srgb, var(--border) 60%, transparent); /* hovered list row */
 
   /* Motion */
@@ -207,3 +207,21 @@
     --stagger: 0ms;
   }
 }
+
+/* ==========================================================================
+   ACCENT CHOICES (Settings > Appearance). Still ONE accent at a time: <html data-accent="pine | ink | clay"> swaps the
+   accent tokens (default = persimmon above). --accent-soft recomputes from --accent. Contrast checked (see DESIGN.md).
+   ========================================================================== */
+:root[data-accent="pine"]                       { --accent: #2D6A4F; --accent-hover: #245640; }
+:root[data-accent="pine"][data-theme="dark"]    { --accent: #6DBE98; --accent-hover: #85CCAA; }
+:root[data-accent="ink"]                        { --accent: #3B4F9A; --accent-hover: #2F4080; }
+:root[data-accent="ink"][data-theme="dark"]     { --accent: #94A8F2; --accent-hover: #A9BAF6; }
+:root[data-accent="clay"]                       { --accent: #8C5A3A; --accent-hover: #744A2F; }
+:root[data-accent="clay"][data-theme="dark"]    { --accent: #D3A67F; --accent-hover: #DEB896; }
+
+/* Skeleton tone in dark: --sunken is almost the page colour there, so the blocks use --border (the sidebar, which IS --sunken, uses --border-strong in shell.css) */
+[data-theme="dark"] { --skeleton: var(--border); }
+
+/* Accent swatches shown in Settings (each one in the current theme's tone) */
+:root, [data-theme="light"] { --sw-persimmon: #B63D1A; --sw-pine: #2D6A4F; --sw-ink: #3B4F9A; --sw-clay: #8C5A3A; }
+[data-theme="dark"] { --sw-persimmon: #F0714A; --sw-pine: #6DBE98; --sw-ink: #94A8F2; --sw-clay: #D3A67F; }

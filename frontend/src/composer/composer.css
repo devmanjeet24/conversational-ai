@@ -32,7 +32,7 @@
 .cmp__field { position: relative; }
 .ui-cmp-input {
   display: block; width: 100%; min-height: 1.5em; max-height: calc(1.5em * 8); margin: 0; padding: 0;
-  font: inherit; font-size: var(--fs-16); line-height: 1.5; color: var(--text); caret-color: var(--accent);
+  font: inherit; font-size: max(16px, var(--fs-16)); line-height: 1.5; color: var(--text); caret-color: var(--accent);
   background: transparent; border: 0; border-radius: 0; resize: none; outline: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   field-sizing: content;
 }

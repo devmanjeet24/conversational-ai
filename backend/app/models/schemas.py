@@ -169,6 +169,13 @@ class RegisterRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     name: str = Field(default="", max_length=150)
 
+class UpdateProfileRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=150)
+
+class AvatarRequest(BaseModel):
+    # A small square image as a data URL, cropped in the browser (max ~150 KB)
+    image: str = Field(..., max_length=200_000)
+
 class LoginRequest(BaseModel):
     email: str = Field(..., max_length=255)
     password: str = Field(..., max_length=128)
