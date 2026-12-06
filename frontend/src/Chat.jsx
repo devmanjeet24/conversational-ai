@@ -16,7 +16,7 @@ import { useToast } from "./toast/ToastProvider.jsx";
 import Sidebar from "./sidebar/Sidebar.jsx";
 import MessageList from "./messages/MessageList.jsx";
 import Composer from "./composer/Composer.jsx";
-import Welcome from "./composer/Welcome.jsx";
+import Welcome from "./welcome/Welcome.jsx";
 import { readDraft, writeDraft } from "./composer/helpers.js";
 import CommandPalette from "./sidebar/CommandPalette.jsx";
 import ShortcutsDialog from "./sidebar/ShortcutsDialog.jsx";
@@ -605,7 +605,17 @@ export default function Chat() {
         )}
 
         <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
-          <Welcome hasChat={hasChat} firstName={user.name?.split(" ")[0]} searchKey={keys.search} memoryTypes={MEMORY_TYPES} />
+          <Welcome
+            hasChat={hasChat}
+            name={user.name}
+            personaId={newPersona}
+            memoryType={newMemory}
+            memoryTypes={MEMORY_TYPES}
+            onMemory={setNewMemory}
+            onSuggest={editMessage}
+            conversations={conversations}
+            onOpenChat={selectConversation}
+          />
 
           {hasChat && (
             <div className="content">

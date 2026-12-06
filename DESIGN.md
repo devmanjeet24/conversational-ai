@@ -28,7 +28,8 @@ React 18 + Vite, plain CSS with custom properties (no Tailwind). Theme is `<html
 | `src/sidebar/` | Sidebar: `Sidebar.jsx` (header, New chat, search trigger, Chats / Archived, account menu), `ConversationList.jsx` (groups, rows, selection marker, layout animations, row hint), `CommandPalette.jsx`, `ShortcutsDialog.jsx`, `EmptyArt.jsx`, `grouping.js` (pure, unit-tested), `sidebar.css` |
 | `src/topbar/` | Chat top bar: `TopBar.jsx`, `TitleEditor.jsx` (inline title, auto-title typing), `exportChat.js` (Markdown / JSON / plain text), `topbar.css` |
 | `src/messages/` | Message rendering: `MessageList.jsx` (log, pill, status), `Message.jsx` (turns + actions), `Markdown.jsx` (react-markdown, per-block memo), `CodeBlock.jsx`, `repair.js` (streaming-safe markdown), `rehypeStream.js` (chunk fade + trailing dot), `highlight.js` (Shiki, lazy), `useAutoscroll.js`, `feedback.js`, `clipboard.js`, `messages.css` |
-| `src/composer/` | Message box and token meter: `Composer.jsx` (box, auto-grow, Send/Stop, FLIP between welcome and chat), `TokenMeter.jsx` (ring + count), `Roll.jsx` (rolling digits), `Welcome.jsx` (greeting + memory-type cards), `helpers.js` (drafts, token maths, thresholds), `composer.css` |
+| `src/composer/` | Message box and token meter: `Composer.jsx` (box, auto-grow, Send/Stop, FLIP between welcome and chat), `TokenMeter.jsx` (ring + count), `Roll.jsx` (rolling digits), `helpers.js` (drafts, token maths, thresholds), `composer.css` |
+| `src/welcome/` | Empty state: `Welcome.jsx` (greeting, suggestion chips, memory cards with the sliding selection ring, recent chats), `MemoryArt.jsx` (the four 56px illustrations), `helpers.js` (time-aware greeting, persona suggestions; unit-tested), `welcome.css` |
 | `src/memory/` | Right Memory panel and knowledge graph: `MemoryPanel.jsx` (header, tabs with sliding underline, loading, data), `EntitiesTab.jsx`, `GraphTab.jsx` (toolbar, List/Graph, legend, details sheet, full screen) + `GraphCanvas.jsx` (react-force-graph-2d, lazy chunk), `GraphList.jsx`, `SummaryTab.jsx`, `BufferView.jsx`, `store.js` (shared hover / filters / graph keys), `helpers.js`, `hooks.js`, `memory.css`; `messages/rehypeEntities.js` underlines known names in replies |
 | `src/toast/` | `ToastProvider.jsx` (`useToast`) and `toast.css` |
 | `src/styles/legacy.css` | Old Login/Chat styles. Old variable names are **aliases** of the tokens. Delete when the screens are redesigned |
@@ -666,6 +667,19 @@ The ring is drawn by changing `stroke-dasharray` **without a transition** (anima
 **Empty -> chat.** With no chat open the box sits centred under the greeting (the four memory types are below it). The first send creates the chat with the current persona and memory type, then sends into it. The box travels to the bottom with a FLIP animation (`transform` only, soft spring, 560ms) while the greeting and cards fade out (200ms). Reduced motion: no travel, a 120ms fade.
 
 **A11y.** The textarea has an `aria-label` (`Message {persona}`); Send / Stop have labels and `aria-busy` while streaming; the box is `aria-busy` too.
+
+## Empty state (`src/welcome/`)
+
+No chat open: a column (max 640px) slightly above true centre. Greeting in Instrument Serif 40px (32px on mobile): `Good morning / afternoon / evening, {first name}.` (05-11 / 12-16 / otherwise, user's local time), name in italic, no emoji. Muted 16px line `Pick up a thread, or start something new.`, then the real composer, then 3 suggestion chips (radius 8, hairline, 13px) for the selected persona (`welcome/helpers.js`; unknown personas get a generic set). A chip fills the box and focuses it, never sends.
+
+**Memory cards.** Label `How should I remember this chat?` (11px mono uppercase), 2x2 grid (1 column under 600px), a `radiogroup` of Buffer / Summary / Entity / Knowledge graph: 1px border, radius 12, padding 16, no shadow, a 56px inline SVG (stroke 1.5, `currentColor`, ONE accent element), title 14px medium, sentence 13px muted. Selection = ONE ring (1.5px `--accent` + check badge) that slides between cards (transform only, 320ms spring; its size is set, not animated). It writes the same `newMemory` state as the sidebar "New chat" menu, so both stay in sync; the top-bar pill takes it after the chat is created. Arrow keys move the selection. Illustrations rest in their final state and play on hover and once when first scrolled into view: Buffer = lines slide up inside the (accent) window, Summary = five lines collapse (scaleX) then restore, Entity = chips pop in (scale .6 -> 1), Knowledge graph = edges draw in (500ms, 120ms stagger).
+**Deviation:** the graph edges draw with `transform: scaleX` (each edge is a line along +x inside a rotated `<g>`), not `stroke-dashoffset`, because rule 5 forbids animating anything but transform / opacity / clip-path / grid-template-rows. Same look.
+
+**Recent chats.** Up to 3 non-archived chats (newest first) under `Continue where you left off`; nothing is rendered when there are none.
+
+**Entrance (first load of the page only, < 1.2s).** Words rise out of overflow masks (520ms, 60ms stagger) > subtitle fades (380ms) > box rises 16px (460ms, 400ms long) > chips (560ms, 40ms step) > cards (640ms, 50ms step). Reduced motion: everything shows at once. Leaving (first send): the three blocks fade and rise 12px in 200ms while the box travels down (FLIP, see Composer).
+
+**First-run hint.** `Memory lives here.` with a close button under the memory toggle in the top bar; it appears once a chat is open (the toggle does not exist on the empty screen), and is dismissed by the close button or by using the toggle. Stored in `localStorage` key `cai_memory_hint`.
 
 ## Memory panel and knowledge graph (`src/memory/`)
 

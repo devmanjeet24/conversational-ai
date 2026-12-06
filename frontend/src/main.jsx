@@ -17,6 +17,7 @@ import "./sidebar/sidebar.css";
 import "./topbar/topbar.css";
 import "./messages/messages.css";
 import "./composer/composer.css";
+import "./welcome/welcome.css";
 import "./memory/memory.css";
 import "./login/login.css";
 

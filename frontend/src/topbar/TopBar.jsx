@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { AiAvatar, Icon, IconButton, Menu, Tooltip } from "../ui";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems as buildMemoryItems } from "../memoryTypes.js";
 import { EXPORT_FORMATS } from "./exportChat.js";
 import TitleEditor from "./TitleEditor.jsx";
 import { Skeleton } from "../shell/Skeleton.jsx";
+
+const HINT_KEY = "cai_memory_hint";
 
 // Chat top bar: [sidebar toggle] [title] ... [persona] [memory type] [Export] [memory panel].
 // Under 900px (the main column's width) the two pills merge into one "Chat settings" button with the same choices.
@@ -11,6 +14,14 @@ export default function TopBar({
   onRename, onPersona, onMemory, onExport,
 }) {
   const busy = switching || streaming;
+  // First-run hint next to the memory toggle (shown until dismissed; the dismissal is remembered)
+  const [hint, setHint] = useState(() => {
+    try { return localStorage.getItem(HINT_KEY) !== "1"; } catch { return false; }
+  });
+  const dismissHint = () => {
+    setHint(false);
+    try { localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ }
+  };
   const memory = MEMORY_TYPES.find((m) => m.id === active?.memory_type) || MEMORY_TYPES[0];
   const showSidebarToggle = !shell.sidebarInline || shell.sidebarCollapsed;
 
@@ -115,17 +126,30 @@ export default function TopBar({
                 </button>
               )}
             />
-            <Tooltip content={`${shell.memoryVisible ? "Hide" : "Show"} memory (${mod}.)`} side="bottom" align="end">
-              <IconButton
-                className="tb-memory"
-                label={shell.memoryVisible ? "Hide memory" : "Show memory"}
-                aria-pressed={shell.memoryVisible}
-                aria-keyshortcuts="Control+. Meta+."
-                onClick={shell.toggleMemory}
-              >
-                <Icon name="memory" size="bar" />
-              </IconButton>
-            </Tooltip>
+            <span className="tb-memory-wrap">
+              <Tooltip content={`${shell.memoryVisible ? "Hide" : "Show"} memory (${mod}.)`} side="bottom" align="end">
+                <IconButton
+                  className="tb-memory"
+                  label={shell.memoryVisible ? "Hide memory" : "Show memory"}
+                  aria-pressed={shell.memoryVisible}
+                  aria-keyshortcuts="Control+. Meta+."
+                  onClick={() => {
+                    dismissHint();
+                    shell.toggleMemory();
+                  }}
+                >
+                  <Icon name="memory" size="bar" />
+                </IconButton>
+              </Tooltip>
+              {hint && (
+                <div className="tb-hint" role="status">
+                  <span>Memory lives here.</span>
+                  <button type="button" className="ui-tb-hint-x" aria-label="Dismiss hint" onClick={dismissHint}>
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              )}
+            </span>
           </>
         )}
       </span>

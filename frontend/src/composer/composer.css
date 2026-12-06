@@ -116,23 +116,10 @@
 /* ---------- Stage: where the message list, the welcome and the box live ---------- */
 .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage[data-mode="chat"] .content { flex: 1; min-height: 0; }
-.stage[data-mode="welcome"] { align-items: center; justify-content: center; overflow-y: auto; padding: var(--space-6) 0; }
+.stage[data-mode="welcome"] { align-items: center; justify-content: safe center; overflow-y: auto; padding: var(--space-6) 0 var(--space-12); } /* extra bottom room: the block sits slightly above true centre */
 .stage[data-mode="welcome"] .cmp { order: 2; }
 
-/* Welcome: greeting above the box, the four memory types below it */
-.welcome__head { order: 1; text-align: center; max-width: 640px; padding: 0 var(--space-5); }
-.welcome__cards { order: 3; width: 100%; max-width: 640px; padding: 0 var(--space-5); margin-top: var(--space-6); }
-.welcome__head h2 { margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 400; font-size: var(--fs-40); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
-.welcome__head p { margin: 0 0 var(--space-5); text-wrap: pretty; }
-.welcome__cards .mem-cards { margin-top: 0; }
-@media (max-width: 719.98px) { .welcome__head h2 { font-size: var(--fs-28); } }
-/* Once a chat opens the welcome fades out (200ms) where it was, then leaves the layout */
-.stage[data-mode="chat"] .welcome__head, .stage[data-mode="chat"] .welcome__cards { position: absolute; left: 0; right: 0; margin: 0 auto; pointer-events: none; }
-.welcome__head[data-state="leaving"], .welcome__cards[data-state="leaving"] { animation: cmp-fade-out 200ms linear forwards; }
-.welcome__head[data-state="gone"], .welcome__cards[data-state="gone"] { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .welcome__head[data-state="leaving"], .welcome__cards[data-state="leaving"] { animation-duration: var(--dur-fade); }
-}
+/* The welcome blocks (greeting, chips, memory cards) are styled in ../welcome/welcome.css */
 
 /* The list scrolls under the box: room at the bottom, and a solid edge fade so text never runs into the box */
 .stage[data-mode="chat"] .m-wrap .messages {

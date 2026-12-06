@@ -1,0 +1,128 @@
+/* ==========================================================================
+   EMPTY STATE: greeting, suggestion chips, memory-type cards, recent chats.
+   Tokens only, no gradients, no blur. Animated: transform and opacity only.
+   Class names containing "ui-" opt out of the legacy bare-button rules.
+   ========================================================================== */
+
+.welcome__head, .welcome__chips, .welcome__lower { width: 100%; max-width: 640px; padding: 0 var(--space-5); }
+.welcome__head { order: 1; text-align: center; }
+.welcome__chips { order: 3; margin-top: var(--space-4); }
+.welcome__lower { order: 4; margin-top: var(--space-8); }
+.stage[data-mode="welcome"] .cmp { order: 2; margin-top: 0; }
+
+/* ---------- Greeting ---------- */
+.welcome__head h2 { margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 400; font-size: var(--fs-40); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.welcome__head h2 em { font-style: italic; }
+@media (max-width: 719.98px) { .welcome__head h2 { font-size: var(--fs-32, 32px); } }
+.welcome__sub { margin: 0 0 var(--space-6); font-size: var(--fs-16); text-wrap: pretty; }
+/* each word sits in an overflow mask and rises into it */
+.wl-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .16em; margin-bottom: -.16em; }
+.wl-w__in { display: inline-block; }
+
+/* ---------- Suggestion chips ---------- */
+.welcome__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.wl-chip {
+  font: inherit; font-size: var(--fs-13); line-height: 1.3; color: var(--text-2); text-align: left;
+  background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+.wl-chip:hover { background: var(--sunken); color: var(--text); }
+.wl-chip:active { transform: scale(.98); }
+
+/* ---------- Memory cards ---------- */
+.wl-label { margin: 0 0 var(--space-3); color: var(--muted); text-transform: uppercase; }
+.mem-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.mem-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); text-align: left;
+  font: inherit; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: none; cursor: pointer;
+}
+.mem-card:hover { border-color: var(--border-strong); background: var(--surface); }
+.mem-card:focus-visible { outline-offset: 2px; }
+.mem-card__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mem-card__txt strong { font-size: var(--fs-14); font-weight: 500; color: var(--text); }
+.mem-card__txt .muted { font-size: var(--fs-13); line-height: 1.45; text-wrap: pretty; }
+.mem-card .art { flex: none; color: var(--text-2); }
+@media (max-width: 599.98px) {
+  .mem-cards { grid-template-columns: 1fr; }
+  .mem-card { flex-direction: row; align-items: center; }
+}
+
+/* the one selection ring: 1.5px accent border + check badge; it slides between cards by transform */
+.mem-ring {
+  position: absolute; left: 0; top: 0; pointer-events: none; border: 1.5px solid var(--accent); border-radius: 12px; opacity: 0;
+}
+.mem-ring[data-ready="true"] { opacity: 1; }
+.mem-ring__badge {
+  position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; display: grid; place-items: center;
+  color: var(--on-accent); background: var(--accent); border-radius: var(--r-full);
+}
+
+/* ---------- Recent chats ---------- */
+.wl-recent { margin-top: var(--space-6); }
+.wl-recent ul { list-style: none; margin: 0; padding: 0; }
+.wl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 36px; padding: 0 var(--space-2);
+  font: inherit; font-size: var(--fs-14); color: var(--text-2); text-align: left; background: transparent; border: 0; border-radius: var(--r-md); cursor: pointer;
+}
+.wl-row:hover { background: var(--row-hover); color: var(--text); }
+.wl-row__title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wl-row__meta { flex: none; font-size: var(--fs-13); }
+
+/* ---------- Leaving: fade and rise 12px (200ms), then out of the layout ---------- */
+.stage[data-mode="chat"] .welcome__head, .stage[data-mode="chat"] .welcome__chips, .stage[data-mode="chat"] .welcome__lower {
+  position: absolute; left: 0; right: 0; margin: 0 auto; pointer-events: none;
+}
+.welcome__head[data-state="leaving"], .welcome__chips[data-state="leaving"], .welcome__lower[data-state="leaving"] { animation: wl-out 200ms var(--ease-in) forwards; }
+.welcome__head[data-state="gone"], .welcome__chips[data-state="gone"], .welcome__lower[data-state="gone"] { display: none; }
+@keyframes wl-out { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes wl-fade-out { to { opacity: 0; } }
+
+/* ---------- Entrance (first load only; under 1.2s in total) ----------
+   words 0-700ms (60ms step) > subtitle 380ms > box 460-860ms > chips 560ms (40ms step) > cards 640-1030ms (50ms step) */
+@keyframes wl-rise { from { transform: translateY(100%); } }
+@keyframes wl-fade { from { opacity: 0; } }
+@keyframes wl-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes wl-up-s { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome__head[data-intro] .wl-w__in { animation: wl-rise 520ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 60ms); }
+  .welcome__head[data-intro] .welcome__sub { animation: wl-fade 200ms var(--ease-out) 380ms backwards; }
+  .stage[data-mode="welcome"] .welcome__head[data-intro] ~ .cmp { animation: wl-up 400ms var(--ease-out) 460ms backwards; }
+  .welcome__chips[data-intro] .wl-chip { animation: wl-up-s 240ms var(--ease-out) backwards; animation-delay: calc(560ms + var(--i) * 40ms); }
+  .welcome__lower[data-intro] .wl-label, .welcome__lower[data-intro] .mem-ring { animation: wl-fade 240ms var(--ease-out) 700ms backwards; }
+  .welcome__lower[data-intro] .mem-card { animation: wl-up-s 240ms var(--ease-out) backwards; animation-delay: calc(640ms + var(--i) * 50ms); }
+  .mem-ring[data-ready="true"] { transition: transform 320ms var(--ease-spring); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome__head[data-state="leaving"], .welcome__chips[data-state="leaving"], .welcome__lower[data-state="leaving"] { animation: wl-fade-out var(--dur-fade) linear forwards; }
+}
+
+/* ---------- Micro-illustrations: rest in their final state; play on hover and once when scrolled into view ---------- */
+.art-acc { stroke: var(--accent); color: var(--accent); }
+.art__node { fill: var(--surface); }
+.art__node--hub { fill: var(--accent); }
+.art * { transform-box: fill-box; }
+
+@keyframes art-buf-shift { 0%, 8% { transform: translateY(0); } 50%, 92% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+@keyframes art-buf-out { 0%, 8% { opacity: 1; } 50%, 99% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes art-buf-in { 0%, 8% { opacity: 0; } 50%, 99% { opacity: 1; } 100% { opacity: 0; } }
+.art__b1, .art__b5 { opacity: 1; }
+.art__b5 { opacity: 0; }
+@keyframes art-sum-keep { 0%, 6% { transform: scaleX(1); } 40%, 70% { transform: scaleX(.55); } 100% { transform: scaleX(1); } }
+@keyframes art-sum-drop { 0%, 6% { transform: scaleX(1) translateY(0); opacity: 1; } 40%, 70% { transform: scaleX(0) translateY(-6px); opacity: 0; } 100% { transform: scaleX(1) translateY(0); opacity: 1; } }
+.art__s1, .art__s2, .art__s3, .art__s4, .art__s5 { transform-origin: 0 50%; }
+@keyframes art-pop { from { transform: scale(.6); opacity: 0; } }
+.art__chip { transform-origin: 50% 50%; }
+@keyframes art-draw { from { transform: scaleX(0); } }
+.art__edge { transform-origin: 0 0; transform-box: view-box; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mem-card:hover .art__stack, .mem-card[data-play] .art__stack { animation: art-buf-shift 1400ms var(--ease-in-out); }
+  .mem-card:hover .art__b1, .mem-card[data-play] .art__b1 { animation: art-buf-out 1400ms var(--ease-in-out); }
+  .mem-card:hover .art__b5, .mem-card[data-play] .art__b5 { animation: art-buf-in 1400ms var(--ease-in-out); }
+
+  .mem-card:hover .art__s1, .mem-card[data-play] .art__s1, .mem-card:hover .art__s2, .mem-card[data-play] .art__s2 { animation: art-sum-keep 1400ms var(--ease-in-out); }
+  .mem-card:hover .art__s3, .mem-card[data-play] .art__s3, .mem-card:hover .art__s4, .mem-card[data-play] .art__s4, .mem-card:hover .art__s5, .mem-card[data-play] .art__s5 { animation: art-sum-drop 1400ms var(--ease-in-out); }
+
+  .mem-card:hover .art__chip, .mem-card[data-play] .art__chip { animation: art-pop 360ms var(--ease-spring) backwards; animation-delay: var(--d); }
+
+  .mem-card:hover .art__edge, .mem-card[data-play] .art__edge { animation: art-draw 500ms var(--ease-out) backwards; animation-delay: var(--d); }
+}
