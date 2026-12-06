@@ -109,10 +109,7 @@
 
 /* ---------- Skeletons: --skeleton tone, opacity pulse only ---------- */
 .skeleton { display: block; background: var(--skeleton); border-radius: var(--r-sm); }
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton { animation: sk-pulse 1.4s var(--ease-in-out) infinite; }
-}
-@keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+/* The skeleton pulse (skeleton-pulse, opacity 1 -> .55) lives in motion.css */
 .sk-list { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); }
 .sk-label { margin: var(--space-2) 10px; }
 .sk-row { display: flex; align-items: center; height: 36px; padding: 0 10px; }
@@ -121,8 +118,6 @@
 .sk-msg--user { align-items: flex-end; }
 
 /* Content that arrives after a skeleton fades in (200ms); sidebar rows stagger 30ms, first 10 only */
-.fade-in { animation: fade-in 200ms var(--ease-out) backwards; }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .stagger-in { animation: fade-in 200ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
 
 /* ---------- Main column ---------- */

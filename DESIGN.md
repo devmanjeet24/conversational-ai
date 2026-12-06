@@ -14,7 +14,9 @@ React 18 + Vite, plain CSS with custom properties (no Tailwind). Theme is `<html
 | `src/styles/base.css` | Reset, body, focus ring, scrollbars, `.sr-only`, `.kbd`, `.label`, `.display`, `.mono`, `.tnum` |
 | `src/styles/primitives.css` | `.ui-*` primitive styles |
 | `src/ui/*.jsx` | Primitive components (`Button`, `IconButton`, `Input`, `Textarea`, `Chip`, `Badge`, `Kbd`, `Divider`, `Tooltip`, `Avatar`) |
-| `src/motion.js` | Spring, easing, duration, stagger constants + `prefersReducedMotion()` |
+| `src/motion.js` | Spring, easing, duration, stagger constants, `prefersReducedMotion()` (OS setting OR the in-app override), `setMotionOverride`, `scrollBehavior()`, `initMotionGuards()` (hidden tab / offscreen loops pause), `animateOnce()` |
+| `src/motion.css` | Shared keyframes (fade-in, fade-up, scale-in, slide-in-right, pulse-dot, breathe, shake, check-draw, skeleton-pulse), utilities (`.reveal`, `.stagger > *`, `.press`, `.collapse`), the reduced-motion rules and the hidden-tab pause |
+| `src/scroll.js` | `useEdgeFade`, `useStuck` (pinned sticky headers), `useRowReveal` (message rows reveal on scroll) |
 | `src/brand/Logo.jsx`, `src/brand/brand.css` | `LogoMark`, `Wordmark`, `Lockup` and the logo motion |
 | `src/theme/` | `resolve.js` (pure resolver, unit-tested), `dom.js` (apply, view transition, instant fallback), `ThemeProvider.jsx` (`useTheme`), `ThemeControls.jsx` (`ThemeToggle`, `ThemeSegmented`), `theme.css` (reveal CSS) |
 | `src/settings/SettingsDialog.jsx` | Minimal settings dialog: today only Appearance |
@@ -698,6 +700,21 @@ No chat open: a column (max 640px) slightly above true centre. Greeting in Instr
 **Cross-linking.** `store.js` holds the hovered name, the type filters and the graph names. A name known to memory gets a dotted underline in replies (`.ent-ref`, not inside code or links); hovering it lights its row and node, and hovering a row or node lights the name (`data-hot`).
 
 **Motion and loading.** Content staggers in on open (`.mem-stagger`, 40ms step, `--i` capped at 8); tab changes slide 8px in the direction of the tab, 160ms. Skeleton rows appear only if loading takes more than 150ms.
+
+## Motion system and scroll behaviour
+
+Philosophy: motion explains change (where something came from, what changed, what is active). Quick, calm, never blocks input. UI 120-320ms, entrances up to 520ms, exits about 60% of the enter, never more than 8 staggered items. Only transform / opacity / clip-path / grid-template-rows animate.
+There is no `motion` package and no `motion.ts`: the project is plain JS and uses CSS + the Web Animations API, so `src/motion.js` keeps the spring / easing constants and `src/motion.css` the keyframes and utilities. The check "draws" with `clip-path` (not `stroke-dashoffset`).
+
+- **Message rows** reveal as they scroll in. Chromium 115+ / Safari 26+: CSS only, `animation-timeline: view()` with `animation-range: entry 0% entry 35%` (opacity 0 -> 1, translateY 14px -> 0), inside `@supports (animation-timeline: scroll()) and (animation-range: 0% 100%)`, and only when `<div class="messages" data-reveal="css">`. Elsewhere (Firefox): `data-reveal="io"`, an IntersectionObserver (threshold .15, rootMargin -40px) adds `.is-visible` once and unobserves. The hidden start state exists ONLY under `data-reveal`, so if neither mechanism runs, every row stays visible. New turns keep their own 240ms entrance (`data-new`).
+- **Top-bar hairline**: opacity 0 -> 1 over the first 24px of list scroll. Plain `scroll(nearest)` cannot work because the bar is not inside the list, so the list publishes a named timeline (`scroll-timeline: --msgs`) and `<main>` scopes it (`timeline-scope`). Without support the 8px `data-scrolled` flag still drives it.
+- **Edge fades**: the sidebar list and the memory panel set `data-fade="top | bottom | both | none"`, so a fade shows only in a direction that has more content. **Sticky group headers** (sidebar labels, memory entity labels) get a hairline once pinned (`data-stuck`, set by `useStuck`).
+- **Jump to latest** pill: shows when the reader is more than 240px above the bottom (opacity + translateY 8px, 180ms), counts the turns that arrived since, scrolls smoothly (instantly under reduced motion). The memory tabs stagger on tab switch only (the body is re-created per tab), never on scroll.
+- **Scroll feel**: native scrolling only (no Lenis, no scroll hijacking, no scroll-snap). Every inner scroller has `overscroll-behavior: contain`; `scrollbar-gutter: stable` on the list, sidebar and memory panel; thin scrollbars that brighten on hover; `scroll-padding` so anchored items clear sticky headers. Programmatic scrolls use `scrollBehavior()`.
+- **Stick-to-bottom** (`messages/useAutoscroll.js`): follows the stream only within 80px of the bottom; wheel / touch / keys pause it; coming back resumes; a ResizeObserver handles code blocks and images. `overflow-anchor: none` on the list and manual anchoring instead: while the reader is not following, the first visible turn keeps its distance from the top when something above it resizes.
+- **Micro-interactions**: press (primitives, 80ms), icon swap (`IconSwap`, 140ms), `Switch` (thumb springs by translateX), `Checkbox` (tick drawn with clip-path), tabs underline and segmented pill (slide), accordion and list add / remove (grid rows + fade; a new sidebar row opens 0fr -> 1fr), popover (origin scale), toast (spring-in), number roll (`Roll`), copy success (check swap), thumbs pop.
+- **Safety**: `will-change` only while `data-animating` is set (`animateOnce`). A hidden tab (`html[data-hidden]`) and looping elements scrolled out of view (`data-offscreen`) pause their animations. `content-visibility: auto` on turns older than the last 8.
+- **Reduced motion**: the OS setting and Settings > Reduce motion (`<html data-motion="reduced">`, saved in `localStorage` `cai_motion`, applied before first paint) behave the same: movement is removed, loops stop after one pass, short opacity fades (<= 120ms) remain. The override works by collapsing every animation / transition duration to 1ms; the opacity-only fades are kept for the utilities in `motion.css`, rows and the toast.
 
 ## Banned patterns
 

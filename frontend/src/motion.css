@@ -1,0 +1,81 @@
+/* ==========================================================================
+   GLOBAL MOTION SYSTEM. Tokens live in tokens.css (--ease-*, --dur-*, --stagger); this file holds the shared keyframes,
+   utility classes and the reduced-motion / hidden-tab rules.
+   Philosophy: motion explains change (where it came from, what changed, what is active). Quick, calm, never blocks input.
+   Rules: animate only transform / opacity / clip-path / grid-template-rows. UI 120-320ms, entrances up to 520ms,
+   exits ~60% of the enter. Never stagger more than 8 items.
+   ========================================================================== */
+
+/* ---------- Keyframes ---------- */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(var(--m-dy, 12px)); } to { opacity: 1; transform: none; } }
+@keyframes scale-in { from { opacity: 0; transform: scale(var(--m-scale, .96)); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(var(--m-dx, 24px)); } to { opacity: 1; transform: none; } }
+@keyframes pulse-dot { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.25); opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+/* The check "draws" with clip-path (stroke-dashoffset is not an allowed property) */
+@keyframes check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+/* Scroll-driven rows (see messages.css) */
+@keyframes row-reveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Utilities ---------- */
+.fade-in { animation: fade-in var(--dur-2) var(--ease-out) backwards; }
+.reveal { animation: fade-up var(--dur-3) var(--ease-out) backwards; }
+.scale-in { animation: scale-in var(--dur-2) var(--ease-out) backwards; }
+.slide-in-right { animation: slide-in-right var(--dur-3) var(--ease-out) backwards; }
+.breathe { animation: breathe 2400ms var(--ease-in-out) infinite; }
+.shake { animation: shake 300ms var(--ease-out); }
+.skeleton-pulse { animation: skeleton-pulse 1.4s var(--ease-in-out) infinite; }
+
+/* .stagger > * : each child waits --i x 50ms. --i defaults to the child's position; children past the 8th share the 8th delay. */
+.stagger > * { animation-delay: calc(var(--i, 0) * var(--stagger, 50ms)); animation-fill-mode: backwards; }
+.stagger > :nth-child(1) { --i: 0; } .stagger > :nth-child(2) { --i: 1; } .stagger > :nth-child(3) { --i: 2; } .stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; } .stagger > :nth-child(6) { --i: 5; } .stagger > :nth-child(7) { --i: 6; } .stagger > :nth-child(n + 8) { --i: 7; }
+
+/* .press : active scale .98 in 80ms (buttons and rows that are not already styled by primitives.css) */
+.press { transition: transform var(--dur-press) var(--ease-out); }
+.press:active { transform: scale(.98); }
+
+/* .collapse : height-free collapse. Put the content in ONE child with min-height: 0 and overflow: clip. */
+.collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
+.collapse[data-open="false"], .collapse[data-collapsed] { grid-template-rows: 0fr; opacity: 0; }
+.collapse > * { min-height: 0; overflow: clip; }
+
+/* will-change only while something is really animating (the helper in motion.js sets data-animating for the length of the animation) */
+[data-animating] { will-change: transform, opacity; }
+
+/* ---------- Skeletons use the shared pulse ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: skeleton-pulse 1.4s var(--ease-in-out) infinite; }
+}
+
+/* ---------- Hidden tab / offscreen: infinite animations pause (motion.js sets the attributes) ---------- */
+html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { animation-play-state: paused !important; }
+[data-offscreen], [data-offscreen] *, [data-offscreen]::before, [data-offscreen]::after { animation-play-state: paused !important; }
+
+/* ---------- Reduced motion ----------
+   The OS setting (prefers-reduced-motion) and the in-app override (Settings > Reduce motion sets <html data-motion="reduced">)
+   do the same thing: movement is removed, loops stop after one pass, and only short opacity fades (<= 120ms) remain. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-dy: 0px; --m-dx: 0px; --m-scale: 1; }
+  .reveal, .scale-in, .slide-in-right, .fade-in { animation: fade-in var(--dur-fade) linear backwards; }
+  .breathe, .skeleton-pulse, .skeleton { animation: none; }
+}
+html[data-motion="reduced"] {
+  --dur-1: 1ms; --dur-2: 1ms; --dur-3: 1ms; --dur-4: 1ms; --dur-press: 1ms; --stagger: 0ms; --m-dy: 0px; --m-dx: 0px; --m-scale: 1;
+}
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* ... but short opacity fades survive */
+html[data-motion="reduced"] .reveal, html[data-motion="reduced"] .scale-in, html[data-motion="reduced"] .slide-in-right, html[data-motion="reduced"] .fade-in {
+  animation: fade-in var(--dur-fade) linear backwards !important;
+}
+html[data-motion="reduced"] .skeleton, html[data-motion="reduced"] .breathe, html[data-motion="reduced"] .skeleton-pulse { animation: none !important; }

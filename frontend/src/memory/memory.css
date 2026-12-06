@@ -20,7 +20,7 @@
 .ui-mem-chip .icon { flex: none; }
 
 /* ---------- Tabs: text tabs with a sliding 2px underline ---------- */
-.mp-tabs { position: relative; display: flex; gap: var(--space-4); padding: 0 var(--space-4); border-bottom: 1px solid var(--border); flex: none; overflow-x: auto; scrollbar-width: none; }
+.mp-tabs { overscroll-behavior: contain; position: relative; display: flex; gap: var(--space-4); padding: 0 var(--space-4); border-bottom: 1px solid var(--border); flex: none; overflow-x: auto; scrollbar-width: none; }
 .ui-mp-tab {
   position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0; border: 0; background: transparent;
   color: var(--text-2); font: 500 var(--fs-13)/1 var(--font-ui); cursor: pointer; white-space: nowrap;
@@ -39,7 +39,11 @@
   .mp-bar[data-ready] { transition: transform 240ms var(--ease-spring); }
 }
 
-.mp-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-4) var(--space-5); }
+.mp-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-padding-top: 32px; padding: var(--space-3) var(--space-4) var(--space-5); }
+/* Edge fades: only in a direction that has more content (useEdgeFade sets data-fade); functional masks, not decoration */
+.mp-scroll[data-fade="top"] { -webkit-mask-image: linear-gradient(to bottom, transparent, black 20px); mask-image: linear-gradient(to bottom, transparent, black 20px); }
+.mp-scroll[data-fade="bottom"] { -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 20px), transparent); }
+.mp-scroll[data-fade="both"] { -webkit-mask-image: linear-gradient(to bottom, transparent, black 20px, black calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, transparent, black 20px, black calc(100% - 20px), transparent); }
 .mp-body { display: flex; flex-direction: column; min-height: 100%; }
 .mp-body[data-graph] { height: 100%; min-height: 0; }
 .mp-scroll:has(.mp-body[data-graph]) { overflow: hidden; padding-bottom: var(--space-3); }
@@ -101,6 +105,14 @@
 .ent-list { display: flex; flex-direction: column; }
 .ent-group { display: flex; flex-direction: column; }
 .ent-group > .mem-label { position: sticky; top: calc(-1 * var(--space-3)); z-index: 2; background: var(--surface); }
+/* Pinned label (data-stuck): a hairline under it and a slightly deeper tone */
+.ent-group > .mem-label::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border); opacity: 0; pointer-events: none; }
+.ent-group > .mem-label[data-stuck] { background: var(--sunken); }
+.ent-group > .mem-label[data-stuck]::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ent-group > .mem-label::after { transition: opacity var(--dur-2) var(--ease-out); }
+  .ent-group > .mem-label { transition: background-color var(--dur-2) var(--ease-out); }
+}
 .ent { position: relative; display: grid; grid-template-rows: 1fr; border-radius: var(--r-md); transition: background-color var(--dur-1) var(--ease-out), grid-template-rows 240ms var(--ease-out), opacity 240ms var(--ease-out); }
 .ent:hover, .ent[data-hover] { background: var(--sunken); }
 .ent__clip { min-height: 0; overflow: hidden; border-radius: var(--r-md); }
@@ -186,7 +198,7 @@
 .gr-tools { display: flex; gap: 2px; }
 .gr-stage { position: relative; flex: 1; min-height: 220px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); touch-action: none; }
 .gr-stage > * { position: absolute; left: 0; top: 0; }
-.gr-listbox { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.gr-listbox { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .gr-legend { padding-top: var(--space-3); flex: none; }
 
 .gl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

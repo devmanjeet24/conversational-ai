@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { Button, Icon } from "../ui";
 import Message from "./Message.jsx";
 import { useAutoscroll } from "./useAutoscroll.js";
+import { useRowReveal } from "../scroll.js";
 
 // The conversation: a role="log" list. Newest text follows the stream only while the reader is near the bottom;
 // otherwise a "New messages" pill appears. Errors render inline with a Retry button. Older turns use content-visibility.
@@ -13,6 +14,12 @@ const MessageList = forwardRef(function MessageList(
 ) {
   const contentRef = useRef(null);
   const auto = useAutoscroll(scrollRef, contentRef);
+  useRowReveal(scrollRef, contentRef, ".m-turn", [messages.length]);
+
+  // "Jump to latest": visible once the reader is more than 240px above the bottom. The count = turns that arrived since they left.
+  const base = useRef({ n: 0, streaming: false });
+  if (!auto.far) base.current = { n: messages.length, streaming };
+  const unread = auto.far ? Math.max(0, messages.length - base.current.n) + (streaming && !base.current.streaming ? 1 : 0) : 0;
   useImperativeHandle(ref, () => ({ scrollToBottom: auto.scrollToBottom, sync: auto.sync }), [auto.scrollToBottom, auto.sync]);
 
   // One polite announcement when a reply finishes
@@ -94,12 +101,18 @@ const MessageList = forwardRef(function MessageList(
           )}
         </div>
       </div>
-      {auto.away && (
-        <button type="button" className="m-pill" onClick={() => auto.scrollToBottom("smooth")}>
-          <Icon name="arrowDown" />
-          New messages
-        </button>
-      )}
+      <button
+        type="button"
+        className="m-pill"
+        data-show={auto.far || undefined}
+        aria-hidden={!auto.far || undefined}
+        tabIndex={auto.far ? 0 : -1}
+        onClick={() => auto.scrollToBottom("smooth")}
+      >
+        <Icon name="arrowDown" />
+        Jump to latest
+        {unread > 0 && <span className="m-pill__n tnum" aria-label={`${unread} new`}>{unread}</span>}
+      </button>
       <div className="sr-only" role="status" aria-live="polite">{status}</div>
     </div>
   );

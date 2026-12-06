@@ -26,14 +26,15 @@ test.beforeEach(async ({ page }) => {
 
 const bar = (page) => page.locator(".topbar");
 
-test("bar: 52px, no border at rest, hairline fades in after 8px of scroll", async ({ page }) => {
+test("bar: 52px, no border at rest, hairline fades in over the first 24px of scroll", async ({ page }) => {
   expect(await bar(page).evaluate((e) => e.getBoundingClientRect().height)).toBe(52);
   expect(await bar(page).evaluate((e) => getComputedStyle(e).borderBottomWidth)).toBe("0px");
   const hair = () => bar(page).evaluate((e) => getComputedStyle(e, "::after").opacity);
   expect(await hair()).toBe("0");
   await page.evaluate(() => { const m = document.querySelector(".messages"); const f = document.createElement("div"); f.style.cssText = "height:2000px;flex:none"; m.appendChild(f); m.scrollTop = 4; });
   await page.waitForTimeout(400);
-  expect(await hair()).toBe("0");
+  // scroll-linked (Chromium 116+): partway through the 24px; otherwise the 8px flag keeps it at 0 until it flips
+  expect(Number(await hair())).toBeLessThan(0.5);
   await page.evaluate(() => { document.querySelector(".messages").scrollTop = 40; });
   await expect.poll(hair).toBe("1");
 });

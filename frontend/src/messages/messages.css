@@ -9,7 +9,28 @@
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-5) max(var(--gutter), env(safe-area-inset-right)) var(--space-6) max(var(--gutter), env(safe-area-inset-left));
 }
-.messages { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.messages { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; scrollbar-gutter: stable; overflow-anchor: none; scroll-padding: var(--space-5) 0; }
+
+/* ---------- Rows reveal as they scroll into view (progressive enhancement; hidden start state exists ONLY under data-reveal) ---------- */
+@keyframes row-reveal-io { from { opacity: 0; } to { opacity: 1; } }
+@supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {
+  @media (prefers-reduced-motion: no-preference) {
+    .messages[data-reveal="css"] .m-turn:not([data-new]) {
+      animation: row-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .messages[data-reveal="io"] .m-turn:not([data-new]):not(.is-visible) { opacity: 0; transform: translateY(14px); }
+  .messages[data-reveal="io"] .m-turn.is-visible { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .messages[data-reveal="io"] .m-turn:not([data-new]):not(.is-visible) { opacity: 0; }
+  .messages[data-reveal="io"] .m-turn.is-visible { transition: opacity var(--dur-fade) linear; }
+}
+html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !important; transform: none !important; }
 
 /* One centred column: 28px between turns, 12px between the parts of a turn */
 .m-col { display: flex; flex-direction: column; gap: 28px; max-width: 720px; margin: 0 auto; }
@@ -90,19 +111,29 @@
 .m-error__text strong { display: block; font-size: var(--fs-14); font-weight: 600; }
 .m-error__text p { margin: 2px 0 0; font-size: var(--fs-13); color: var(--text-2); overflow-wrap: anywhere; }
 
-/* ---------- New messages pill ---------- */
+/* ---------- Jump to latest pill: shown when the reader is more than 240px above the bottom; opacity + translateY 8px, 180ms ---------- */
 .m-wrap .m-pill {
-  position: absolute; left: 50%; bottom: var(--space-4); z-index: 2;
+  position: absolute; left: 50%; bottom: calc(var(--composer-h, 0px) + var(--space-3)); z-index: 2;
   display: inline-flex; align-items: center; gap: var(--space-2); height: var(--h-32); padding: 0 var(--space-3);
   font-family: var(--font-ui); font-size: var(--fs-13); font-weight: 500; color: var(--text);
   background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-pop); cursor: pointer; transform: translateX(-50%);
+  box-shadow: var(--shadow-pop); cursor: pointer;
+  opacity: 0; transform: translate(-50%, 8px); visibility: hidden; pointer-events: none;
 }
+.m-wrap .m-pill[data-show] { opacity: 1; transform: translateX(-50%); visibility: visible; pointer-events: auto; }
 .m-wrap .m-pill:hover:not(:disabled) { background: var(--sunken); border-color: var(--border-strong); }
-@media (prefers-reduced-motion: no-preference) {
-  .m-wrap .m-pill { animation: m-pill-in 160ms var(--ease-out); }
+.m-pill__n {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; font-size: var(--fs-11); font-weight: 600;
+  color: var(--on-accent); background: var(--accent); border-radius: var(--r-full);
 }
-@keyframes m-pill-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .m-wrap .m-pill { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 0s linear 180ms; }
+  .m-wrap .m-pill[data-show] { transition-delay: 0s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-wrap .m-pill { transform: translateX(-50%); transition: opacity var(--dur-fade) linear, visibility 0s linear var(--dur-fade); }
+  .m-wrap .m-pill[data-show] { transition-delay: 0s; }
+}
 
 /* ==========================================================================
    MARKDOWN
@@ -143,7 +174,7 @@
 .md img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
 
 /* Tables: full width, scroll sideways (and up and down for long ones, so the header can stick), hairline rows, no zebra */
-.md-table { max-width: 100%; max-height: min(60vh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.md-table { overscroll-behavior: contain; max-width: 100%; max-height: min(60vh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .md-table table { width: 100%; min-width: max-content; border-collapse: separate; border-spacing: 0; font-size: var(--fs-14); line-height: 1.5; }
 .md-table th, .md-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 .md-table th { position: sticky; top: 0; z-index: 1; font-weight: 600; background: var(--bg); border-bottom-color: var(--border-strong); }
@@ -170,7 +201,7 @@
 .code[data-streaming] .code__body { transition: none; }
 .code__clip { min-height: 0; overflow: hidden; }
 .code__body[data-collapsed] .code__clip { -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 36px), transparent); }
-.code__scroll { overflow-x: auto; padding: 12px 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.code__scroll { overflow-x: auto; overscroll-behavior: contain; padding: 12px 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .code__pre { width: max-content; min-width: 100%; margin: 0; padding: 0 14px; font-family: var(--font-mono); font-size: var(--fs-13); line-height: var(--code-lh); tab-size: 2; color: var(--text); }
 .code[data-wrap] .code__pre { width: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code__code { display: block; font: inherit; }

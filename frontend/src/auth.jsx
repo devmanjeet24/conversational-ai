@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
     api
       .me()
       .then(setUser)
-      .catch(() => setToken(null))
+      .catch(() => {}) // a 401 already signs out (setUnauthorizedHandler); a network blip or an aborted request must not delete the token
       .finally(() => setLoading(false));
   }, [logout]);
 

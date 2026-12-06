@@ -71,6 +71,8 @@ code, kbd, samp, pre { font-family: var(--font-mono); }
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
+/* ... that brighten when the pointer is over them (:hover also matches ancestors; only elements that scroll show a thumb) */
+*:hover { scrollbar-color: var(--control-border) transparent; }
 
 /* Tabular numbers for counts and sizes */
 .tnum { font-variant-numeric: tabular-nums; }

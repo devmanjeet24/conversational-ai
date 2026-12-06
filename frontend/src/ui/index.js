@@ -11,3 +11,5 @@ export { Icon, IconSwap, ICON_NAMES } from "./Icon.jsx";
 export { AiAvatar } from "./AiAvatar.jsx";
 export { Segmented } from "./Segmented.jsx";
 export { Menu } from "./Menu.jsx";
+export { Switch } from "./Switch.jsx";
+export { Checkbox } from "./Checkbox.jsx";

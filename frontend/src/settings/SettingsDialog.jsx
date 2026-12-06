@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Icon, IconButton } from "../ui";
+import { useEffect, useRef, useState } from "react";
+import { Icon, IconButton, Switch } from "../ui";
+import { motionOverride, setMotionOverride } from "../motion.js";
 import { ThemeSegmented, useTheme } from "../theme";
 import "./settings.css";
 
@@ -8,6 +9,8 @@ import "./settings.css";
 export default function SettingsDialog({ open, onClose }) {
   const ref = useRef(null);
   const { preference, resolved } = useTheme();
+  const [reduced, setReduced] = useState(motionOverride);
+  const osReduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     const d = ref.current;
@@ -39,6 +42,26 @@ export default function SettingsDialog({ open, onClose }) {
         <ThemeSegmented label="Theme" />
         <p className="settings__hint">
           {preference === "system" ? `System follows your device. Showing ${resolved} now.` : `Always ${resolved}, whatever your device uses.`}
+        </p>
+      </section>
+      <section className="settings__section" aria-labelledby="settings-motion">
+        <h3 id="settings-motion" className="label">
+          Motion
+        </h3>
+        <div className="settings__row">
+          <label htmlFor="reduce-motion">Reduce motion</label>
+          <Switch
+            id="reduce-motion"
+            checked={reduced || osReduced}
+            disabled={osReduced}
+            onChange={(on) => {
+              setMotionOverride(on);
+              setReduced(on);
+            }}
+          />
+        </div>
+        <p className="settings__hint">
+          {osReduced ? "Your device already asks for reduced motion, so it is always on." : "Removes movement and keeps short fades only. Saved on this device."}
         </p>
       </section>
     </dialog>

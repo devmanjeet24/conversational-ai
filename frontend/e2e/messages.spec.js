@@ -110,12 +110,12 @@ test("a failed send shows an inline error with Retry (and keeps the text)", asyn
   await expect(page.locator(".m-turn--user .m-bubble").last()).toHaveText("This will fail");
 });
 
-test("scrolling up shows the New messages pill and it scrolls back down", async ({ page }) => {
+test("scrolling up shows the Jump to latest pill and it scrolls back down", async ({ page }) => {
   await page.evaluate(() => { const m = document.querySelector(".messages"); m.scrollTop = 0; });
   await page.locator(".messages").hover();
   await page.mouse.wheel(0, 40); // user intent: stop following
   await page.evaluate(() => { const m = document.querySelector(".m-col"); const f = document.createElement("div"); f.style.height = "600px"; f.id = "grow"; m.appendChild(f); });
-  const pill = page.getByRole("button", { name: "New messages" });
+  const pill = page.getByRole("button", { name: /Jump to latest/ });
   await expect(pill).toBeVisible();
   await pill.click();
   await expect(pill).toBeHidden();

@@ -28,7 +28,7 @@
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toast { animation: toast-in var(--dur-2) var(--ease-out); }
+  .toast { animation: toast-in var(--dur-3) var(--ease-spring); }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: fade-in var(--dur-fade) linear; }

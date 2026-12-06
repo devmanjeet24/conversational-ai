@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Icon, IconButton } from "../ui";
 import { Menu } from "../ui/Menu.jsx";
 import { prefersReducedMotion } from "../motion.js";
+import { useStuck } from "../scroll.js";
 import { SidebarSkeleton } from "../shell/Skeleton.jsx";
 import { EmptyChatsArt } from "./EmptyArt.jsx";
 import { groupConversations } from "./grouping.js";
@@ -186,6 +187,33 @@ export default function ConversationList({
 }) {
   const scrollRef = useRef(null);
   const [fade, setFade] = useState("none");
+  useStuck(scrollRef, ".sb-group__label", [conversations]);
+
+  // A row that was just added opens like the removal collapses (grid-template-rows 0fr -> 1fr + fade): it renders collapsed for two frames
+  const seen = useRef(null);
+  const [entering, setEntering] = useState(() => new Set());
+  useLayoutEffect(() => {
+    seen.current = null;
+  }, [viewKey]);
+  useLayoutEffect(() => {
+    if (!conversations.length) return undefined;
+    if (seen.current === null) {
+      seen.current = new Set(conversations.map((c) => c.id));
+      return undefined;
+    }
+    const fresh = conversations.map((c) => c.id).filter((id) => !seen.current.has(id));
+    fresh.forEach((id) => seen.current.add(id));
+    if (!fresh.length || prefersReducedMotion()) return undefined;
+    setEntering(new Set(fresh));
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => setEntering(new Set()));
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [conversations]);
   const [renamingId, setRenamingId] = useState(null);
   const [intro, setIntro] = useState(true);
   const hint = useRowHint();
@@ -287,7 +315,7 @@ export default function ConversationList({
                     conv={c}
                     active={c.id === activeId}
                     streaming={c.id === streamingId}
-                    collapsed={collapsedIds.has(c.id)}
+                    collapsed={collapsedIds.has(c.id) || entering.has(c.id)}
                     renaming={renamingId === c.id}
                     intro={intro}
                     index={rowIndex < 10 ? rowIndex : 0}

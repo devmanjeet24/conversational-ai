@@ -6,6 +6,7 @@ import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "../memoryTypes.js";
 import { memoryStore, useMemoryStore } from "./store.js";
 import { norm } from "./helpers.js";
 import { useDelayed } from "./hooks.js";
+import { useEdgeFade, useStuck } from "../scroll.js";
 import EntitiesTab from "./EntitiesTab.jsx";
 import SummaryTab from "./SummaryTab.jsx";
 import BufferView from "./BufferView.jsx";
@@ -126,6 +127,9 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   }, [hovered]);
 
   // sliding underline: a 1px bar moved with translateX and stretched with scaleX
+  const scrollRef = useRef(null);
+  useEdgeFade(scrollRef, [conversationId]);
+  useStuck(scrollRef, ".ent-group > .mem-label", [tab, entities, conversationId, openN]);
   const barRef = useRef(null);
   const listRef = useRef(null);
   useLayoutEffect(() => {
@@ -209,7 +213,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
         <span className="mp-bar" ref={barRef} aria-hidden="true" />
       </div>
 
-      <div className="mp-scroll">
+      <div className="mp-scroll" ref={scrollRef}>
         <div id="mp-body" role="tabpanel" aria-labelledby={`mp-tab-${tab}`} key={`${tab}-${conversationId}-${openN}`} className="mp-body" data-dir={dir} data-graph={tab === "graph" || undefined}>
           {body}
         </div>

@@ -110,3 +110,15 @@
 .ui-tb-hint-x:hover { background: var(--sunken); color: var(--text); }
 @keyframes tb-hint-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: no-preference) { .tb-hint { animation: tb-hint-in 200ms var(--ease-out) 400ms backwards; } }
+
+/* ---------- Hairline follows the message list's scroll: opacity 0 -> 1 over the first 24px ----------
+   Progressive enhancement. The list publishes a named scroll timeline and <main> scopes it so the bar (a sibling of the list's
+   branch, not a descendant) can use it. Elsewhere the JS flag (data-scrolled, 8px) keeps working. */
+@keyframes tb-hair { from { opacity: 0; } to { opacity: 1; } }
+@supports (animation-timeline: scroll()) and (timeline-scope: --a) {
+  .shell__main { timeline-scope: --msgs; }
+  .messages { scroll-timeline: --msgs block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .topbar::after { animation: tb-hair linear both; animation-timeline: --msgs; animation-range: 0px 24px; transition: none; }
+  }
+}

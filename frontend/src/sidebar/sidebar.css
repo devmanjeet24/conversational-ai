@@ -58,6 +58,8 @@
   padding-bottom: var(--space-2);
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 32px; /* anchored rows clear the 28px sticky group label */
 }
 .sb-scroll:hover, .sb-scroll:focus-within { scrollbar-color: var(--border-strong) transparent; }
 /* The sticky group label (28px) stays solid; rows fade in below it when scrolled */
@@ -88,6 +90,12 @@
   text-transform: uppercase;
   color: var(--muted);
   background: var(--sunken);
+}
+/* Once a label is pinned (data-stuck, set by useStuck) a hairline fades in under it */
+.sb .sb-group__label::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border); opacity: 0; pointer-events: none; }
+.sb .sb-group__label[data-stuck]::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .sb .sb-group__label::after { transition: opacity var(--dur-2) var(--ease-out); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sb-group { transition: grid-template-rows 240ms var(--ease-out), opacity 240ms var(--ease-out); }

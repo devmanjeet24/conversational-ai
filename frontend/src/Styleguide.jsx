@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AiAvatar, Avatar, Badge, Button, Chip, Divider, Icon, IconButton, IconSwap, ICON_NAMES, Input, Kbd, Textarea, Tooltip } from "./ui";
+import { AiAvatar, Avatar, Badge, Button, Checkbox, Chip, Divider, Icon, IconButton, IconSwap, ICON_NAMES, Input, Kbd, Switch, Textarea, Tooltip } from "./ui";
 import { LogoMark, Lockup, Wordmark } from "./brand/Logo.jsx";
 import { setGenerating, useGenerating } from "./state/generating.js";
 import { ThemeSegmented, ThemeToggle, useTheme } from "./theme";
@@ -53,8 +53,17 @@ function Group({ title, tokens }) {
 
 function Primitives() {
   const [loading, setLoading] = useState(false);
+  const [on, setOn] = useState(true);
+  const [ck, setCk] = useState(true);
   return (
     <div className="sg-stack">
+      <section>
+        <h3 className="label">Switch · Checkbox</h3>
+        <div className="sg-row">
+          <Switch checked={on} onChange={setOn} label="Example switch" />
+          <Checkbox checked={ck} onChange={setCk} label="Example checkbox" />
+        </div>
+      </section>
       <section>
         <h3 className="label">Button · variants</h3>
         <div className="sg-row">
