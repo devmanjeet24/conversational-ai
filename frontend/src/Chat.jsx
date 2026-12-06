@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import "./chatStyles.js";
 import { api, streamMessage } from "./api";
 import { useAuth } from "./auth.jsx";
 import { LogoMark } from "./brand/Logo.jsx";
@@ -11,7 +12,7 @@ import { useSkeleton } from "./hooks.js";
 import { Avatar, Icon, IconButton, Menu } from "./ui";
 import { setGenerating } from "./state/generating.js";
 import { useTheme } from "./theme";
-import SettingsPage from "./settings/SettingsPage.jsx";
+const SettingsPage = lazy(() => import("./settings/SettingsPage.jsx"));
 import { usePrefs } from "./prefs.js";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "./memoryTypes.js";
 import { useToast } from "./toast/ToastProvider.jsx";
@@ -20,8 +21,8 @@ import MessageList from "./messages/MessageList.jsx";
 import Composer from "./composer/Composer.jsx";
 import Welcome from "./welcome/Welcome.jsx";
 import { readDraft, writeDraft } from "./composer/helpers.js";
-import CommandPalette from "./sidebar/CommandPalette.jsx";
-import ShortcutsDialog from "./sidebar/ShortcutsDialog.jsx";
+const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
+const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
 import TopBar from "./topbar/TopBar.jsx";
 import MemoryPanel from "./memory/MemoryPanel.jsx";
 import { EXPORT_FORMATS, download, fileName, render } from "./topbar/exportChat.js";
@@ -68,6 +69,11 @@ export default function Chat() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Rarely used layers load on first open, then stay mounted so they can animate out
+  const seen = useRef({});
+  if (settingsOpen) seen.current.settings = true;
+  if (shortcutsOpen) seen.current.shortcuts = true;
+  if (paletteOpen) seen.current.palette = true;
   const [removing, setRemoving] = useState([]); // [{ id, view }] rows collapsed while their Undo toast is showing
   const [loadingList, setLoadingList] = useState(true);
   const [phase, setPhase] = useState("idle"); // message pane: idle | out | loading | in
@@ -625,6 +631,7 @@ export default function Chat() {
         />
 
         <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
+          <h1 className="sr-only">{active?.title || "Conversational AI"}</h1>
           <Welcome
             hasChat={hasChat}
             name={user.name}
@@ -682,6 +689,8 @@ export default function Chat() {
           />
         </div>
       </Shell>
+      {seen.current.settings && (
+        <Suspense fallback={null}>
       <SettingsPage
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
@@ -694,8 +703,16 @@ export default function Chat() {
           setMessages([]);
           await loadConversations();
         }}
-      />
-      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} mod={mod} keys={keys} />
+      />        </Suspense>
+      )}
+
+      {seen.current.shortcuts && (
+        <Suspense fallback={null}>
+          <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} mod={mod} keys={keys} />
+        </Suspense>
+      )}
+      {seen.current.palette && (
+        <Suspense fallback={null}>
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -717,7 +734,9 @@ export default function Chat() {
         currentMemory={active ? active.memory_type : newMemory}
         onMemory={setMemory}
         scope={active ? "this chat" : "new chats"}
-      />
+      />        </Suspense>
+      )}
+
     </>
   );
 }

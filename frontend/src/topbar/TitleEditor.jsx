@@ -18,6 +18,7 @@ export default function TitleEditor({ id, title, onSave, disabled = false }) {
   const [cut, setCut] = useState(false);
   const inputRef = useRef(null);
   const skipBlur = useRef(false);
+  const focusing = useRef(false);
   const prev = useRef({ id, title });
 
   // Follow the prop: another chat, a rename elsewhere (sidebar), or the AI's auto-title
@@ -100,8 +101,12 @@ export default function TitleEditor({ id, title, onSave, disabled = false }) {
             onChange={(e) => setValue(e.target.value)}
             onFocus={(e) => {
               setFocused(true);
-              e.target.select();
+              const el = e.target;
+              el.select();
             }}
+            // Safari clears the selection on the mouseup that ends the focusing click; keep it selected
+            onMouseDown={(e) => { focusing.current = document.activeElement !== e.currentTarget; }}
+            onMouseUp={(e) => { if (focusing.current) e.preventDefault(); focusing.current = false; }}
             onBlur={() => {
               setFocused(false);
               commit();

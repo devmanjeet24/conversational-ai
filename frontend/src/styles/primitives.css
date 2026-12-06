@@ -282,7 +282,9 @@
   padding: var(--space-1) var(--space-2);
   font-size: var(--fs-12);
   line-height: var(--lh-ui);
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(240px, 80vw);
+  overflow-wrap: anywhere;
   color: var(--bg);
   background: var(--text);
   border-radius: var(--r-sm);
@@ -602,4 +604,22 @@
   .ui-check__box::before { transition: opacity var(--dur-1) var(--ease-out); }
   .ui-check__tick { transition: clip-path 200ms var(--ease-out) 40ms; }
   .ui-check__input:not(:checked) + .ui-check__box .ui-check__tick { transition-duration: 120ms; transition-delay: 0ms; }
+}
+
+/* ---------- Forced colours (Windows high contrast) ----------
+   The system replaces our colours, so anything that is shown only by a background (switch, selection pill, tab bar, ring) needs a border or outline. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .ui-switch { border: 1px solid ButtonText; forced-color-adjust: none; background: Canvas; }
+  .ui-switch::before { background: Highlight; }
+  .ui-switch__thumb { background: ButtonText; }
+  .ui-switch[aria-checked="true"] .ui-switch__thumb { background: HighlightText; }
+  .ui-check__box { border: 1px solid ButtonText; forced-color-adjust: none; }
+  .ui-check__input:checked + .ui-check__box::before { background: Highlight; }
+  .ui-check__tick { color: HighlightText; }
+  .ui-seg__pill, .sb-ind, .mem-ring, .sp__ind { outline: 2px solid Highlight; outline-offset: -2px; background: transparent; }
+  .mp-bar, .sb-ind::before, .ui-sp-nav + .sp__ind::before { background: Highlight; forced-color-adjust: none; }
+  .ui-btn--primary { border: 1px solid ButtonText; }
+  .m-bubble, .ui-chip, .ui-badge, .toast, .ui-menu, .cmp__box { border: 1px solid CanvasText; }
+  .skeleton, .ui-switch:disabled { opacity: .6; }
 }

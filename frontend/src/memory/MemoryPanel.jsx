@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { Icon, IconButton, Menu, Tooltip } from "../ui";
+import { Icon, IconButton, Menu } from "../ui";
 import { EntityRowsSkeleton, GraphSkeleton, SummarySkeleton } from "../shell/Skeleton.jsx";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "../memoryTypes.js";
 import { memoryStore, useMemoryStore } from "./store.js";
@@ -29,8 +29,11 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   const [summary, setSummary] = useState(null);
   const [buffer, setBuffer] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false); // every memory request failed: say so instead of showing an empty panel
+  const [retryN, setRetryN] = useState(0);
   const [history, setHistory] = useState([]); // earlier summary texts seen while this chat was open
   const [openN, setOpenN] = useState(0);
+  const [hint, setHint] = useState(null); // { tab, x }: the 'Not used by ...' tooltip for a dimmed tab (rendered outside the tablist)
   const loadSeq = useRef(0);
   const lastSummary = useRef(null);
   const tabRequest = useMemoryStore((s) => s.tabRequest);
@@ -56,6 +59,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   useEffect(() => {
     memoryStore.reset();
     setLoaded(false);
+    setFailed(false);
     setEntities([]);
     setGraph({ nodes: [], links: [] });
     setSummary(null);
@@ -79,13 +83,16 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
     if (!conversationId) return;
     const seq = ++loadSeq.current;
     const wantBuffer = memoryType === "buffer";
+    let bad = 0;
+    const soft = (p, fallback) => p.catch(() => { bad += 1; return fallback; });
     Promise.all([
-      api.entities(conversationId).catch(() => []),
-      api.graph(conversationId).catch(() => ({ nodes: [], links: [] })),
-      api.summary(conversationId).catch(() => null),
-      wantBuffer ? api.buffer(conversationId).catch(() => null) : Promise.resolve(null),
+      soft(api.entities(conversationId), []),
+      soft(api.graph(conversationId), { nodes: [], links: [] }),
+      soft(api.summary(conversationId), null),
+      wantBuffer ? soft(api.buffer(conversationId), null) : Promise.resolve(null),
     ]).then(([e, g, s, b]) => {
       if (seq !== loadSeq.current) return;
+      setFailed(bad >= (wantBuffer ? 4 : 3));
       setEntities(e);
       memoryStore.setEntities(e);
       setGraph(g);
@@ -97,7 +104,15 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       setSummary(s);
       setLoaded(true);
     });
-  }, [conversationId, refreshKey, memoryType]);
+  }, [conversationId, refreshKey, memoryType, retryN]);
+
+  // back online: try again by itself
+  useEffect(() => {
+    if (!failed) return undefined;
+    const on = () => { setLoaded(false); setFailed(false); setRetryN((n) => n + 1); };
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, [failed]);
 
   // which names exist as graph nodes (so "Show in graph" only appears where it can work), whichever tab is open
   useEffect(() => {
@@ -150,6 +165,13 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   let body;
   if (showSkel) body = tab === "graph" ? <GraphSkeleton /> : tab === "entities" ? <EntityRowsSkeleton /> : <SummarySkeleton />;
   else if (!loaded) body = null;
+  else if (failed)
+    body = (
+      <div className="mem-error" role="alert">
+        <p>{typeof navigator !== "undefined" && navigator.onLine === false ? "You are offline. Memory will load when you are back." : "Memory could not be loaded."}</p>
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => { setLoaded(false); setFailed(false); setRetryN((n) => n + 1); }}>Try again</button>
+      </div>
+    );
   else if (tab === "entities") body = <EntitiesTab entities={entities} loaded memoryType={memoryType} />;
   else if (tab === "graph") body = <GraphTab graph={graph} entities={entities} loaded memoryType={memoryType} visible={visible} />;
   else if (tab === "summary") body = <SummaryTab summary={summary} loaded memoryType={memoryType} history={history} />;
@@ -178,24 +200,42 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
         </IconButton>
       </header>
 
+      <div className="mp-tabs-wrap">
       <div className="mp-tabs" role="tablist" aria-label="Memory views" ref={listRef} onKeyDown={onTabKey}>
         {tabs.map((t) => {
           const dimmed = t !== "buffer" ? USED_BY[memoryType] !== t : false;
-          const btn = (
-            <button key={t} type="button" role="tab" id={`mp-tab-${t}`} aria-selected={tab === t} aria-controls="mp-body" tabIndex={tab === t ? 0 : -1} data-tab={t} data-dim={dimmed || undefined} className="ui-mp-tab" onClick={() => go(t)}>
+          const show = (e) => dimmed && setHint({ tab: t, x: e.currentTarget.offsetLeft + e.currentTarget.offsetWidth / 2 });
+          return (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`mp-tab-${t}`}
+              aria-selected={tab === t}
+              aria-controls="mp-body"
+              aria-describedby={dimmed ? "mp-hint" : undefined}
+              tabIndex={tab === t ? 0 : -1}
+              data-tab={t}
+              data-dim={dimmed || undefined}
+              className="ui-mp-tab"
+              onClick={() => go(t)}
+              onMouseEnter={show}
+              onMouseLeave={() => setHint(null)}
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(e)}
+              onBlur={() => setHint(null)}
+            >
               {LABEL[t]}
               {COUNT[t] !== undefined && loaded && <span className="mp-count">{COUNT[t]}</span>}
             </button>
           );
-          return dimmed ? (
-            <Tooltip key={t} content={`Not used by ${typeLabel} memory`} side="bottom">
-              {btn}
-            </Tooltip>
-          ) : (
-            btn
-          );
         })}
-        <span className="mp-bar" ref={barRef} aria-hidden="true" />
+        <span className="mp-bar" ref={barRef} role="presentation" aria-hidden="true" />
+      </div>
+      {hint && (
+        <span role="tooltip" id="mp-hint" className="ui-tooltip" data-side="bottom" data-open="true" style={{ left: hint.x }}>
+          Not used by {typeLabel} memory
+        </span>
+      )}
       </div>
 
       <div className="mp-scroll" ref={scrollRef}>

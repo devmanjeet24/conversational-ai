@@ -125,7 +125,7 @@ export default function Login() {
   return (
     <div className="login" data-phase={phase}>
       <section className="login__side">
-        <header className="login__head rise" style={rise(0)}>
+        <header role="banner" className="login__head rise" style={rise(0)}>
           <Lockup variant="full" size="lg" intro />
         </header>
 
@@ -159,7 +159,7 @@ export default function Login() {
               ))}
             </div>
 
-            <form ref={formRef} className="login__form" id={id("panel")} role="tabpanel" aria-labelledby={id(`tab-${mode}`)} onSubmit={submit} noValidate>
+            <form ref={formRef} className="login__form" id={id("panel")} aria-labelledby={id(`tab-${mode}`)} onSubmit={submit} noValidate>
               <div className="rise" style={rise(4)}>
                 <Collapse open={isSignup}>
                   <Field id={id("name")} label="Name" error={null}>
@@ -234,7 +234,7 @@ export default function Login() {
           </div>
         </main>
 
-        <footer className="login__foot rise" style={rise(googleEnabled ? 8 : 6)}>
+        <footer role="contentinfo" className="login__foot rise" style={rise(googleEnabled ? 8 : 6)}>
           By continuing you agree to the Terms and Privacy Policy
         </footer>
       </section>

@@ -109,7 +109,7 @@
   position: relative;
   height: 36px;
   margin-bottom: 2px;
-  border-radius: 8px;
+  border-radius: var(--r-chip);
   --act-w: 0px;
   transition: background-color var(--dur-1) var(--ease-out);
 }
@@ -119,7 +119,7 @@
 @media (hover: none) { .sb-row__inner { --act-w: 32px; } .sb-row__actions .ui-iconbtn:first-child:not(:last-child) { display: none; } }
 
 /* Selection marker: a raised surface with a 2px accent bar; it slides between rows (FLIP in JS) */
-.sb-ind { position: absolute; inset: 0; z-index: 0; border-radius: 8px; background: var(--raised); pointer-events: none; }
+.sb-ind { position: absolute; inset: 0; z-index: 0; border-radius: var(--r-chip); background: var(--raised); pointer-events: none; }
 .sb-ind::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 1px; background: var(--accent); }
 
 .sb .sb-row__main {
@@ -137,7 +137,7 @@
   color: var(--text-2);
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-chip);
   cursor: pointer;
 }
 .sb .sb-row__main:hover:not(:disabled) { border: 0; }
@@ -323,3 +323,5 @@
 .pal__foot { display: flex; gap: var(--space-4); flex: none; padding: var(--space-2) var(--space-4); font-size: var(--fs-12); color: var(--muted); border-top: 1px solid var(--border); }
 .pal__foot span { display: inline-flex; align-items: center; gap: var(--space-1); }
 @media (max-width: 719.98px) { .pal__foot { display: none; } }
+
+.sb-spacer { list-style: none; margin: 0; padding: 0; pointer-events: none; }

@@ -8,6 +8,8 @@ import { SidebarSkeleton } from "../shell/Skeleton.jsx";
 import { EmptyChatsArt } from "./EmptyArt.jsx";
 import { groupConversations } from "./grouping.js";
 
+// More chats than this and the list renders only the rows near the viewport
+export const VIRTUAL_MIN = 200;
 const FLIP_MS = 200; // rows moving between groups
 const SLIDE_MS = 320; // the selection marker sliding between rows
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -216,14 +218,40 @@ export default function ConversationList({
       cancelAnimationFrame(r2);
     };
   }, [conversations]);
+  const groups = useMemo(() => groupConversations(conversations, { pinned: !archivedView }), [conversations, archivedView]);
   const [renamingId, setRenamingId] = useState(null);
   const [intro, setIntro] = useState(true);
+
+  // Windowing for long lists (> VIRTUAL_MIN chats): only the rows near the viewport are in the DOM; the rest are spacers of the same height.
+  const virtual = conversations.length > VIRTUAL_MIN;
+  const [win, setWin] = useState({ top: 0, h: 800 });
+  const [metrics, setMetrics] = useState({ pitch: 38, over: 34 }); // row pitch (height + gap) and per-group overhead (label, padding)
+  const winRaf = useRef(0);
+  const onWinScroll = () => {
+    if (!virtual || winRaf.current) return;
+    winRaf.current = requestAnimationFrame(() => {
+      winRaf.current = 0;
+      const el = scrollRef.current;
+      if (el) setWin({ top: el.scrollTop, h: el.clientHeight });
+    });
+  };
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!virtual || !el) return;
+    setWin({ top: el.scrollTop, h: el.clientHeight });
+    const rows = el.querySelectorAll("li.sb-row");
+    const sec = el.querySelector(".sb-group");
+    if (rows.length >= 2 && sec) {
+      const pitch = rows[1].offsetTop - rows[0].offsetTop;
+      const n = sec.querySelectorAll("li.sb-row").length;
+      if (pitch > 20 && (Math.abs(pitch - metrics.pitch) > 0.5 || n)) setMetrics((m) => ({ pitch, over: Math.max(0, sec.offsetHeight - n * pitch) || m.over }));
+    }
+  }, [virtual, groups.length, conversations.length]);
   const hint = useRowHint();
   const tops = useRef(new Map()); // id -> layout top at the last render
   const indTop = useRef(null);
   const lastActive = useRef(activeId);
 
-  const groups = useMemo(() => groupConversations(conversations, { pinned: !archivedView }), [conversations, archivedView]);
   const visibleCount = conversations.filter((c) => !collapsedIds.has(c.id)).length;
 
   // Rows fade in with a stagger on first show and when the Chats / Archived view changes, never on a later reorder
@@ -290,7 +318,7 @@ export default function ConversationList({
   if (showSkel) return <div className="sb-scroll"><SidebarSkeleton /></div>;
   if (loading) return <div className="sb-scroll" />;
   return (
-    <div className="sb-scroll" ref={scrollRef} data-fade={fade} onScroll={() => { updateFade(); hint.hide(); }} onKeyDown={onKeyDown}>
+    <div className="sb-scroll" ref={scrollRef} data-fade={fade} onScroll={() => { updateFade(); hint.hide(); onWinScroll(); }} onKeyDown={onKeyDown}>
       {visibleCount === 0 ? (
         <div className="sb-empty fade-in">
           {archivedView ? (
@@ -303,46 +331,63 @@ export default function ConversationList({
           )}
         </div>
       ) : null}
-      {groups.map((g) => {
-        const allCollapsed = g.items.every((c) => collapsedIds.has(c.id));
-        return (
-          <section className="sb-group" key={g.id} data-empty={allCollapsed || undefined} aria-labelledby={`sb-g-${g.id}`}>
-            <div className="sb-group__clip">
-            <h3 className="sb-group__label" id={`sb-g-${g.id}`}>{g.label}</h3>
-            <ul className="sb-group__list">
-              {g.items.map((c) => {
-                rowIndex += 1;
-                return (
-                  <Row
-                    key={c.id}
-                    conv={c}
-                    active={c.id === activeId}
-                    streaming={c.id === streamingId}
-                    collapsed={collapsedIds.has(c.id) || entering.has(c.id)}
-                    renaming={renamingId === c.id}
-                    intro={intro}
-                    index={rowIndex < 10 ? rowIndex : 0}
-                    hint={hint}
-                    archivedView={archivedView}
-                    onSelect={onSelect}
-                    onPin={onPin}
-                    onArchive={onArchive}
-                    onDelete={onDelete}
-                    onExport={onExport}
-                    onStartRename={setRenamingId}
-                    onCancelRename={() => setRenamingId(null)}
-                    onRename={(id, title) => {
-                      setRenamingId(null);
-                      onRename(id, title);
-                    }}
-                  />
-                );
-              })}
-            </ul>
-            </div>
-          </section>
-        );
-      })}
+      {(() => {
+        let y = 0; // estimated top of the group in the scroll content
+        return groups.map((g) => {
+          const allCollapsed = g.items.every((c) => collapsedIds.has(c.id));
+          const n = g.items.length;
+          let lo = 0;
+          let hi = n;
+          if (virtual) {
+            const pad = 10 * metrics.pitch; // overscan
+            lo = Math.max(0, Math.floor((win.top - pad - y - metrics.over) / metrics.pitch));
+            hi = Math.min(n, Math.ceil((win.top + win.h + pad - y - metrics.over) / metrics.pitch));
+            if (hi < lo) hi = lo;
+            y += metrics.over + n * metrics.pitch;
+          }
+          const base = rowIndex + 1;
+          rowIndex += n;
+          return (
+            <section className="sb-group" key={g.id} data-empty={allCollapsed || undefined} aria-labelledby={`sb-g-${g.id}`}>
+              <div className="sb-group__clip">
+              <h3 className="sb-group__label" id={`sb-g-${g.id}`}>{g.label}</h3>
+              <ul className="sb-group__list">
+                {lo > 0 && <li className="sb-spacer" aria-hidden="true" style={{ height: lo * metrics.pitch }} />}
+                {g.items.slice(lo, hi).map((c, k) => {
+                  const idx = base + lo + k;
+                  return (
+                    <Row
+                      key={c.id}
+                      conv={c}
+                      active={c.id === activeId}
+                      streaming={c.id === streamingId}
+                      collapsed={collapsedIds.has(c.id) || entering.has(c.id)}
+                      renaming={renamingId === c.id}
+                      intro={intro}
+                      index={idx < 10 ? idx : 0}
+                      hint={hint}
+                      archivedView={archivedView}
+                      onSelect={onSelect}
+                      onPin={onPin}
+                      onArchive={onArchive}
+                      onDelete={onDelete}
+                      onExport={onExport}
+                      onStartRename={setRenamingId}
+                      onCancelRename={() => setRenamingId(null)}
+                      onRename={(id, title) => {
+                        setRenamingId(null);
+                        onRename(id, title);
+                      }}
+                    />
+                  );
+                })}
+                {hi < n && <li className="sb-spacer" aria-hidden="true" style={{ height: (n - hi) * metrics.pitch }} />}
+              </ul>
+              </div>
+            </section>
+          );
+        });
+      })()}
       {hint.node}
     </div>
   );

@@ -1,3 +1,4 @@
+import "../chatStyles.js";
 import { Lockup } from "../brand/Logo.jsx";
 import Shell from "./Shell.jsx";
 import { useShellState } from "./state.js";

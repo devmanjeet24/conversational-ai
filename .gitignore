@@ -20,3 +20,8 @@ dist/
 # Playwright output
 test-results/
 playwright-report/
+
+# QA output
+qa/shots*/
+test-results/
+playwright-report/

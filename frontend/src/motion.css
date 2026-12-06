@@ -79,3 +79,17 @@ html[data-motion="reduced"] .reveal, html[data-motion="reduced"] .scale-in, html
   animation: fade-in var(--dur-fade) linear backwards !important;
 }
 html[data-motion="reduced"] .skeleton, html[data-motion="reduced"] .breathe, html[data-motion="reduced"] .skeleton-pulse { animation: none !important; }
+
+/* Safety net: whatever a screen stylesheet forgot, the OS "reduce motion" setting ends loops and makes transitions instant,
+   exactly like the in-app switch above. Short opacity fades of the shared utilities stay. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal, .scale-in, .slide-in-right, .fade-in { animation: fade-in var(--dur-fade) linear backwards !important; }
+}

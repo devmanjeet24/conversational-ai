@@ -66,7 +66,8 @@ test("markdown renders and HTML is sanitised", async ({ page }) => {
 });
 
 test("code block: header, highlight, copy, wrap, collapse past 24 lines", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  let canRead = true;
+  try { await context.grantPermissions(["clipboard-read", "clipboard-write"]); } catch { canRead = false; } // Firefox / WebKit have no such permission names
   const code = page.locator(".code").first();
   await expect(code.locator(".code__lang")).toHaveText("python");
   expect(await code.locator(".code__head").evaluate((e) => e.getBoundingClientRect().height)).toBeCloseTo(36, 1);
@@ -75,7 +76,7 @@ test("code block: header, highlight, copy, wrap, collapse past 24 lines", async 
   await expect(code.locator(".code__more")).toContainText("more lines");
   await code.getByRole("button", { name: "Copy code" }).click();
   await expect(code.locator(".code__btn").nth(1)).toContainText("Copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("def step_1(x):");
+  if (canRead) expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("def step_1(x):");
   await code.getByRole("button", { name: "Wrap" }).click();
   await expect(code.locator(".code__pre")).toHaveCSS("white-space", "pre-wrap");
   await code.locator(".code__more").click();

@@ -14,7 +14,7 @@
 button:not([class*="ui-"]) {
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-chip);
   padding: 7px 12px;
   cursor: pointer;
 }
@@ -26,7 +26,7 @@ button.primary:not([class*="ui-"]):hover:not(:disabled) { filter: brightness(1.0
 input:not([class*="ui-"]), select, textarea:not([class*="ui-"]) {
   background: var(--panel);
   border: 1px solid var(--control-border);
-  border-radius: 8px;
+  border-radius: var(--r-chip);
   padding: 8px 10px;
   width: 100%;
 }
@@ -34,20 +34,20 @@ input:not([class*="ui-"]):focus, select:focus, textarea:not([class*="ui-"]):focu
 select { width: auto; }
 
 .muted { color: var(--muted); }
-.small { font-size: 12.5px; }
+.small { font-size: var(--fs-12); }
 .center { text-align: center; }
 .pad { padding: 14px; }
 .chip {
-  display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  display: inline-block; font-size: var(--fs-11); padding: 1px 8px; border-radius: var(--r-full);
   background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); margin-left: 4px;
 }
-.error { background: var(--danger-bg); color: var(--danger); padding: 9px 12px; border-radius: 8px; font-size: 14px; }
+.error { background: var(--danger-bg); color: var(--danger); padding: 9px 12px; border-radius: var(--r-chip); font-size: var(--fs-14); }
 .error.banner { margin: 10px 16px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .error.banner .ui-iconbtn { color: inherit; flex: none; }
 
 /* ---------- Auth ---------- */
 .center-screen { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
-.tabs { display: flex; gap: 6px; background: var(--panel-2); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+.tabs { display: flex; gap: 6px; background: var(--panel-2); padding: 4px; border-radius: var(--r-md); margin-bottom: 14px; }
 .tabs button { flex: 1; border: none; background: transparent; padding: 7px; }
 .tabs button.active { background: var(--panel); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); font-weight: 600; }
 

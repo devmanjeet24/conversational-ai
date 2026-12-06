@@ -8,7 +8,7 @@ const SKIP_MS = 300;
 let lastClosed = -Infinity;
 const canHover = () => typeof matchMedia !== "function" || matchMedia("(hover: hover)").matches;
 
-export function Tooltip({ content, side = "top", align = "center", delay = 400, className = "", onHoverStart, children }) {
+export function Tooltip({ content, side = "top", align = "center", delay = 400, className = "", onHoverStart, wrapRole, children }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
@@ -45,6 +45,7 @@ export function Tooltip({ content, side = "top", align = "center", delay = 400, 
 
   return (
     <span
+      role={wrapRole}
       className={["ui-tooltip-wrap", className].filter(Boolean).join(" ")}
       onMouseEnter={() => { onHoverStart?.(); if (canHover()) show(delay); }}
       onMouseLeave={hide}

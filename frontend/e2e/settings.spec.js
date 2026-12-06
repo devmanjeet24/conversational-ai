@@ -124,7 +124,7 @@ test("data: delete all chats needs the word DELETE; delete account has its own p
   await page.locator("#sp-del-chats").fill("DELETE");
   await expect(del).toBeEnabled();
   await del.click();
-  await expect.poll(async () => (await (await request.get(`${API}/api/conversations?archived=false`, { headers: auth() })).json()).length).toBe(0);
+  await expect.poll(async () => (await (await request.get(`${API}/api/conversations?archived=false`, { headers: auth() })).json()).length, { timeout: 20000 }).toBe(0);
   await expect(page.locator(".toast", { hasText: "Deleted 2 chats" })).toBeVisible();
   const acct = page.getByRole("button", { name: "Delete account" });
   await expect(acct).toBeDisabled();

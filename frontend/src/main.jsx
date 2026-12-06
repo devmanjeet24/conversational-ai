@@ -16,20 +16,14 @@ import "./styles/primitives.css";
 import "./brand/brand.css";
 import "./theme/theme.css";
 import "./motion.css";
-// Screen stylesheets last, so they win over legacy.css and primitives.css at equal specificity
-import "./shell/shell.css";
-import "./sidebar/sidebar.css";
-import "./topbar/topbar.css";
-import "./messages/messages.css";
-import "./composer/composer.css";
-import "./welcome/welcome.css";
-import "./memory/memory.css";
+// Screen stylesheets last, so they win over legacy.css and primitives.css at equal specificity (the signed-in app's are in chatStyles.js)
 import "./login/login.css";
 import "./status/status.css";
 
 initTheme();
 initMotionGuards();
 loadPrefs();
+if (localStorage.getItem("cai_token")) import("./Chat.jsx"); // a returning user: fetch the app while the session is restored
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

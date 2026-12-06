@@ -162,6 +162,9 @@
   --r-sm: 6px;
   --r-md: 10px;
   --r-lg: 14px;
+  --r-chip: 8px; /* chips, suggestion pills, small controls */
+  --r-card: 12px; /* cards, toasts, code blocks, danger zones */
+  --r-xl: 16px; /* composer, message bubbles */
   --r-full: 9999px;
 
   /* Control heights */

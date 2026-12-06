@@ -56,6 +56,14 @@ export function useKeyboardShortcut(key, handler, { enabled = true, shift = fals
   }, [key, enabled, shift]);
 }
 
+// Safari does not focus a button on click, so document.activeElement is <body> when a drawer / dialog opens from a mouse click.
+// Remember the last pressed control so focus can still return to it.
+let lastPressed = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => { lastPressed = e.target instanceof Element ? e.target.closest("button, a[href], [tabindex]") : null; }, true);
+  document.addEventListener("keydown", () => { lastPressed = null; }, true);
+}
+
 export const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -71,7 +79,8 @@ export function useFocusTrap(ref, active, onEscape, paused) {
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
-    const opener = document.activeElement;
+    const a = document.activeElement;
+    const opener = a && a !== document.body && !a.matches?.('main, [tabindex="-1"]:not(input, textarea, select)') ? a : lastPressed || a;
     const raf = requestAnimationFrame(() => {
       const first = focusables(root)[0];
       (first || root).focus({ preventScroll: true });

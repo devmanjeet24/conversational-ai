@@ -90,18 +90,18 @@
 
 /* Theme: 3 preview cards and one sliding ring */
 .sp-ring { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.ui-sp-opt { padding: var(--space-2); font: inherit; color: inherit; text-align: center; background: transparent; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.ui-sp-opt { padding: var(--space-2); font: inherit; color: inherit; text-align: center; background: transparent; border: 1px solid var(--border); border-radius: var(--r-card); cursor: pointer; }
 .ui-sp-opt:hover { border-color: var(--border-strong); }
 .ui-sp-opt:focus-visible { outline-offset: 2px; }
-.sp-ring__ring { position: absolute; left: 0; top: 0; pointer-events: none; border: 1.5px solid var(--accent); border-radius: 12px; opacity: 0; }
+.sp-ring__ring { position: absolute; left: 0; top: 0; pointer-events: none; border: 1.5px solid var(--accent); border-radius: var(--r-card); opacity: 0; }
 .sp-ring__ring[data-ready] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .sp-ring__ring[data-ready] { transition: transform 320ms var(--ease-spring); } }
 .sp-thumb { display: flex; flex-direction: column; gap: var(--space-2); }
 .sp-thumb__label { font-size: var(--fs-13); font-weight: 500; color: var(--text); }
 .sp-thumb__split { position: relative; display: block; aspect-ratio: 3 / 2; }
-.sp-thumb__half { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 50% 0 0); border-radius: 6px; }
+.sp-thumb__half { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 50% 0 0); border-radius: var(--r-sm); }
 .sp-thumb__half--r { clip-path: inset(0 0 0 50%); }
-.sp-mini { display: flex; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px; }
+.sp-mini { display: flex; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--r-sm); }
 .sp-thumb__half .sp-mini { height: 100%; }
 .sp-mini__side { flex: none; width: 24%; background: var(--sunken); border-right: 1px solid var(--border); }
 .sp-mini__main { position: relative; flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 8px; }
@@ -145,7 +145,7 @@ html[data-accent="clay"] .sp-mini__dot { background: var(--sw-clay); }
 .sp-confirm { display: flex; flex-direction: column; gap: var(--space-2); }
 .sp-confirm__line { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sp-confirm__line .ui-sp-input { flex: 1 1 180px; }
-.sp-section[data-danger] { padding: var(--space-4) var(--space-4) 0; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 12px; }
+.sp-section[data-danger] { padding: var(--space-4) var(--space-4) 0; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: var(--r-card); }
 .sp-section[data-danger] .sp-section__title { font-size: var(--fs-22); }
 .sp-section[data-danger] .sp-row:first-child { border-top: 0; }
 
@@ -161,3 +161,28 @@ html[data-accent="clay"] .sp-mini__dot { background: var(--sw-clay); }
 .sp-crop__zoom input { flex: 1; accent-color: var(--accent); }
 .sp-crop__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 @media (prefers-reduced-motion: no-preference) { .sp-crop__panel { animation: scale-in 200ms var(--ease-out); } }
+
+/* Touch: 40px targets on phones */
+@media (max-width: 719.98px), (pointer: coarse) {
+  .ui-sp-nav { height: 40px; }
+  .ui-sp-input, .ui-sp-select { min-height: 40px; }
+  .ui-sp-step { width: 40px; height: 40px; }
+  .ui-sp-swatch { box-sizing: content-box; width: 28px; height: 28px; padding: 6px; background-clip: content-box; }
+  .ui-sp-swatch::after { inset: 2px; }
+  .ui-sp-range { min-height: 40px; }
+  .sp .ui-btn, .sp .ui-seg__opt, .sp .ui-iconbtn { min-height: 40px; min-width: 40px; }
+  .sp .ui-switch { position: relative; }
+  .sp .ui-switch::after { content: ""; position: absolute; inset: -10px -4px; }
+}
+
+/* Forced colours (Windows high contrast): keep selection, focus and borders visible with system colours */
+@media (forced-colors: active) {
+  .sp__ind { border: 1px solid Highlight; background: transparent; }
+  .sp__ind::before { background: Highlight; }
+  .ui-sp-nav[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .sp-ring__ring { border-color: Highlight; }
+  .ui-sp-swatch { border: 1px solid CanvasText; forced-color-adjust: none; }
+  .ui-sp-swatch[aria-checked="true"]::after { border-color: Highlight; }
+  .sp-thumb { forced-color-adjust: none; } /* the preview must keep the colours of the theme it shows */
+  .sp-saved, .sp-hint { forced-color-adjust: auto; }
+}

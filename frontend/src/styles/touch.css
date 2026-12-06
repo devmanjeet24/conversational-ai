@@ -1,0 +1,18 @@
+/* ==========================================================================
+   TOUCH TARGETS: 40px minimum on phones and other coarse pointers (WCAG 2.5.8 asks 24, Apple/Material ask 44/48).
+   The "html" prefix lifts these above the screen stylesheets, which load later in a lazy chunk.
+   ========================================================================== */
+@media (max-width: 719.98px), (pointer: coarse) {
+  html .ui-iconbtn, html .ui-iconbtn--sm, html .ui-tb-hint-x, html .ui-cmp-send { min-width: 40px; min-height: 40px; }
+  html .ui-btn { min-height: 40px; min-width: 40px; }
+  html .wl-chip, html .tb-title__input { min-height: 40px; }
+  html .ui-seg .ui-seg__opt, html .ui-seg__opt { min-height: 40px; }
+  html .ui-seg { min-height: 44px; }
+  html .sb-row, html .sb-search, html .wl-row { min-height: 44px; }
+  html .sb-row__main { min-height: 44px; }
+  html .ui-mp-tab, html .ui-gr-seg { min-height: 40px; }
+  html .ui-menu__item, html [role="menuitem"], html [role="option"] { min-height: 40px; }
+  html .ui-switch { position: relative; }
+  html .ui-switch::after { content: ""; position: absolute; inset: -10px -4px; } /* the hit area grows, the switch does not */
+  html .ui-check { min-height: 40px; }
+}

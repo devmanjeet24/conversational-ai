@@ -84,6 +84,10 @@ export function Menu({ trigger, items, label, side = "bottom", align = "end", ma
       } else {
         setOpen(false);
         notify.current?.(false);
+        // Safari does not focus a button when it is clicked, so the popover has no "previously focused" element to return to
+        const trg = document.querySelector(`[popovertarget="${CSS.escape(id)}"]`);
+        const a = document.activeElement;
+        if (trg && (!a || a === document.body || pop.contains(a) || a.matches?.('main, [tabindex="-1"]:not(input, textarea, select)'))) trg.focus({ preventScroll: true });
       }
     };
     pop.addEventListener("beforetoggle", onBefore);

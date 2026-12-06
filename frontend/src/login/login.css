@@ -314,7 +314,7 @@
 .pv__node[data-type="3"] { --nc: var(--ent-3); }
 .pv__node[data-type="4"] { --nc: var(--ent-4); }
 .pv__node[data-type="5"] { --nc: var(--ent-5); }
-.pv__node text { font-family: var(--font-mono); font-size: 11px; fill: var(--text-2); }
+.pv__node text { font-family: var(--font-mono); font-size: var(--fs-11); fill: var(--text-2); }
 
 .pv__composer { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-4) var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--control-border); border-radius: var(--r-lg); background: var(--raised); }
 .pv__input { flex: 1; font-size: var(--fs-14); color: var(--muted); }

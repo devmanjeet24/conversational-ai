@@ -151,7 +151,7 @@
 .sum__changed::before { content: ""; position: absolute; inset: 0 -2px; border-radius: 3px; background: var(--accent-soft); animation: sum-hl 2200ms var(--ease-out) forwards; z-index: -1; }
 @keyframes sum-hl { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 .sum__stack { isolation: isolate; }
-.sum__text--ver { font-size: 15px; color: var(--text-2); }
+.sum__text--ver { font-size: var(--fs-14); color: var(--text-2); }
 .ui-mem-disclosure { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--text-2); font: 500 var(--fs-13)/1.4 var(--font-ui); cursor: pointer; }
 .ui-mem-disclosure:hover { color: var(--text); }
 .ui-mem-disclosure .icon { transition: transform 200ms var(--ease-out); transform: rotate(-90deg); }
@@ -194,7 +194,7 @@
 .gr { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
 .gr-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-2); flex: none; }
 .gr-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--control-border); border-radius: var(--r-sm); }
-.ui-gr-seg { height: 22px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font: 500 var(--fs-12)/1 var(--font-ui); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.ui-gr-seg { height: 22px; padding: 0 10px; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--text-2); font: 500 var(--fs-12)/1 var(--font-ui); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
 .ui-gr-seg:hover { background: var(--sunken); }
 .ui-gr-seg[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .gr-tools { display: flex; gap: 2px; }
@@ -229,3 +229,8 @@
 .gr[data-full] .gr-stage { min-height: 0; }
 @media (max-width: 720px) { .gr[data-full] { inset: 0; border-radius: 0; padding-top: calc(var(--space-4) + env(safe-area-inset-top)); } }
 @media (prefers-reduced-motion: reduce) { .gr-sheet { animation: tab-fade var(--dur-fade) linear; } }
+
+.mp-tabs-wrap { position: relative; }
+
+.mem-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) 0; color: var(--muted); font-size: var(--fs-14); }
+.mem-error p { margin: 0; }

@@ -8,7 +8,8 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: "http://localhost:4173",
-    launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
+    browserName: process.env.BROWSER || "chromium", // BROWSER=firefox | webkit to run the suite there
+    launchOptions: process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
   webServer: {
     command: "npm run build && npm run preview -- --port 4173 --strictPort",

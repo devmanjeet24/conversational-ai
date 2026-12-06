@@ -43,7 +43,7 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 .m-bubble {
   max-width: 85%; padding: 10px 14px;
   font-size: var(--fs-16); line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere;
-  background: var(--sunken); border-radius: 16px 16px 6px 16px;
+  background: var(--sunken); border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl);
 }
 .m-turn[data-new] { animation: m-in 240ms var(--ease-out); }
 @keyframes m-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -104,7 +104,7 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 .m-error {
   display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4);
   color: var(--text); background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: var(--r-card);
 }
 .m-error > .icon { flex: none; margin-top: 2px; color: var(--danger); }
 .m-error__text { flex: 1; min-width: 0; }
@@ -169,12 +169,12 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 .md a:hover { text-decoration-thickness: 2px; }
 
 .md :not(pre) > code {
-  padding: 1px 6px; font-family: var(--font-mono); font-size: .9em; background: var(--sunken); border-radius: 6px;
+  padding: 1px 6px; font-family: var(--font-mono); font-size: .9em; background: var(--sunken); border-radius: var(--r-sm);
 }
-.md img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+.md img { display: block; max-width: 100%; height: auto; border-radius: var(--r-md); }
 
 /* Tables: full width, scroll sideways (and up and down for long ones, so the header can stick), hairline rows, no zebra */
-.md-table { overscroll-behavior: contain; max-width: 100%; max-height: min(60vh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.md-table { overscroll-behavior: contain; max-width: 100%; max-height: min(60vh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: var(--r-md); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .md-table table { width: 100%; min-width: max-content; border-collapse: separate; border-spacing: 0; font-size: var(--fs-14); line-height: 1.5; }
 .md-table th, .md-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 .md-table th { position: sticky; top: 0; z-index: 1; font-weight: 600; background: var(--bg); border-bottom-color: var(--border-strong); }
@@ -183,13 +183,13 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 /* ==========================================================================
    CODE BLOCKS
    ========================================================================== */
-.code { --code-lh: 20px; margin: 0; overflow: hidden; background: var(--sunken); border: 1px solid var(--border); border-radius: 12px; }
+.code { --code-lh: 20px; margin: 0; overflow: hidden; background: var(--sunken); border: 1px solid var(--border); border-radius: var(--r-card); }
 .code__head { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 var(--space-2) 0 14px; border-bottom: 1px solid var(--border); }
 .code__lang { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--muted); }
 .code__tools { display: flex; align-items: center; gap: 2px; }
 .code .code__btn {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--space-2);
-  font-family: var(--font-ui); font-size: var(--fs-12); color: var(--muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  font-family: var(--font-ui); font-size: var(--fs-12); color: var(--muted); background: transparent; border: 0; border-radius: var(--r-sm); cursor: pointer;
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .code .code__btn:hover:not(:disabled) { color: var(--text); background: var(--raised); border: 0; }

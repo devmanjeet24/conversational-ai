@@ -728,6 +728,26 @@ There is no `motion` package and no `motion.ts`: the project is plain JS and use
 
 **Status** (`status/`): `NotFound` page for any path except `/`, `ErrorBoundary` (Reload / Back to chats), `NetworkStatus` (offline banner slides down in 200ms plus a toast; "Back online" on return).
 
+## Quality pass: accessibility, performance, responsiveness
+
+**Measured** (login page, Lighthouse mobile preset, simulated slow 4G): performance 99, accessibility 100, best practices 100, LCP 1.97s, FCP 1.35s, CLS 0, TBT 0. In the app at 4x CPU throttle the worst event took 32ms (INP-style check) and CLS stayed 0. axe-core (wcag2a, wcag2aa, wcag21aa, wcag22aa, best-practice) reports 0 violations on login, empty state, palette, chat, the memory tabs and all six settings sections, in light and dark, at 1440 and 390 (`frontend/qa/axe.mjs`).
+
+**Bundles.** The app is split: the login page loads `index` only (65 KB gzip JS, 11 KB gzip CSS; before: 166 KB and 24 KB). `Chat` (86 KB), `SettingsPage`, `CommandPalette`, `ShortcutsDialog`, `GraphCanvas`, `Styleguide` and each Shiki language load on demand. A returning user's `Chat` chunk is requested at once from `main.jsx`. Styles of the signed-in app live in `src/chatStyles.js`, loaded with the Chat chunk.
+
+**Rules added**
+- Touch: 40px minimum targets under 720px and on coarse pointers (`styles/touch.css`, plus a block in `settings.css`). The message box counts as one target (the whole box focuses the textarea).
+- Forced colours: switches, checkboxes, selection pills, tab bar and rings get borders or system colours (`primitives.css`, `settings.css`).
+- Reduced motion: the OS setting now also has a catch-all (1ms animations and transitions, no loops), like the in-app switch.
+- Long lists: above 200 chats the sidebar renders only the rows near the viewport (spacers hold the height). Long messages use `content-visibility`.
+- Tooltips wrap (max 240px) instead of running on one line.
+- Radii use tokens: `--r-xs` 4, `--r-sm` 6, `--r-chip` 8, `--r-md` 10, `--r-card` 12, `--r-lg` 14, `--r-xl` 16, `--r-full`. Font sizes use `--fs-*` only.
+- Focus return: the last pressed control is remembered (Safari does not focus buttons on click), so drawers, dialogs and menus return focus to it.
+- Every data view has an error state (the memory panel shows "Memory could not be loaded" with Try again, and retries by itself when the network returns).
+
+**Browsers.** Chrome, Firefox and WebKit (Playwright builds) run the same suite. Safari-only findings fixed: the chat title did not stay selected after a click, and focus did not return to the opener. Not testable here: real Safari on iOS (keyboard, `visualViewport`, safe areas).
+
+**Tests.** `e2e/visual.spec.js` keeps 20 baselines (login, empty state, chat with markdown and code, memory graph, settings; light and dark; 1440 and 390). Update them on purpose with `npx playwright test visual --update-snapshots`. `e2e/keyboard.spec.js` covers skip link, palette, new chat, send, Stop, panel shortcuts, Esc on the top-most layer, roving arrows, focus ring, 200% zoom with 18px text. `qa/matrix.mjs` screenshots eight viewports in both themes and checks for horizontal overflow.
+
 ## Banned patterns
 
 Purple or blue gradients · gradient text · glassmorphism / backdrop-blur · glow · neon · card inside card · emoji as icons · bento grids · oversized radii (> `--r-lg`) · pill-shaped buttons · more than one accent colour · `transition: all` · hard-coded hex outside `tokens.css` · animating layout properties · shadows on resting surfaces.

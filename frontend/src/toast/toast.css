@@ -14,7 +14,7 @@
   --dir: -1; /* stack direction: older toasts peek out above (desktop) */
   grid-area: 1 / 1; align-self: end; display: flex; align-items: flex-start; gap: var(--space-3); min-height: 48px;
   padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
-  color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop);
+  color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-pop);
   pointer-events: auto; touch-action: pan-y; user-select: none;
   transform-origin: 50% 100%;
   transform: translate(var(--drag, 0px), calc(var(--depth, 0) * var(--dir) * 8px)) scale(calc(1 - var(--depth, 0) * .04));
