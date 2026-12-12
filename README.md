@@ -1,1 +1,124 @@
-# Project Name
+# Conversational AI with Memory
+
+Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur AI chaar tareeke se yaad rakh sakta hai:
+
+| Memory | Kaam |
+|---|---|
+| Buffer | Haal ke messages jaise ke taise |
+| Summary | Puraane messages ka chalta hua summary |
+| Entity | Logon, projects, dates ki facts list |
+| Knowledge graph | Facts ke beech ke rishte, graph mein dikhte hain |
+
+- **Gemini** jawab likhta hai. **Groq** peeche summary aur memory nikalne ka kaam karta hai.
+- Har chat ke liye ek **4,000 token ka budget** hai. Budget bhar jaye to beech ke puraane messages hataye jaate hain.
+- **Personas:** alag alag AI personalities (General Assistant, Code Helper, Business Analyst...).
+
+## Folders
+
+| Folder | Kya hai |
+|---|---|
+| `frontend/` | React + Vite app (jo browser mein dikhti hai) |
+| `backend/` | FastAPI server (login, chats, memory, AI calls) |
+| `backend/tests/` | Backend ke automatic tests |
+| `frontend/e2e/` | Browser tests (Playwright) |
+| `DESIGN.md` | Design ke saare rules (colours, sizes, animations) |
+| `FEATURES.md` | Aage banne wale features ki list |
+
+## Pehli baar setup
+
+1. **Backend keys:** `backend/.env.example` ko copy karke `backend/.env` banao aur ye bharo: `DATABASE_URL` (Postgres/Neon), `GEMINI_API_KEY`, `GROQ_API_KEY`, `JWT_SECRET_KEY` (koi lamba random text), `CORS_ORIGINS`.
+2. **Backend packages:**
+   ```bash
+   python3 -m venv .venv
+   .venv/bin/pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+   ```
+3. **Frontend:**
+   ```bash
+   cd frontend
+   cp .env.example .env.local     # VITE_API_URL=http://localhost:8000
+   npm install
+   ```
+
+## Chalane ka tareeka
+
+Do terminals kholo.
+
+```bash
+# Terminal 1: backend (project ke root folder se)
+.venv/bin/python -m uvicorn backend.app.main:app --port 8000
+
+# Terminal 2: frontend
+cd frontend && npm run dev
+```
+
+- App: http://localhost:5173
+- API ke docs: http://localhost:8000/docs
+- Backend ko pehli baar start hone mein 15 se 20 second lag sakte hain (database se connect hota hai).
+
+## Test kaise karein
+
+### 1. Backend ke tests (sabse tez, 25 second)
+
+```bash
+cd backend && ../.venv/bin/python -m pytest -q
+```
+
+Ye ek alag temporary database aur nakli AI use karte hain. **Aapka asli database nahi chhuate aur AI ka paisa kharch nahi hota.** Kuch bhi fail ho to ye command batayega kaun sa test aur kyu.
+
+### 2. Frontend ke unit tests (1 second)
+
+```bash
+cd frontend && npm test
+```
+
+### 3. Browser tests (lagbhag 3 minute)
+
+Ye asli browser kholte hain aur click karke dekhte hain. **Backend (`:8000`) chalu hona chahiye.**
+
+```bash
+cd frontend
+npx playwright install chromium            # sirf pehli baar
+npx playwright test                        # saare tests
+npx playwright test e2e/settings.spec.js   # sirf ek file
+```
+
+Agar `playwright install` nahi karna, to apna Chrome use karo:
+`CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npx playwright test`
+
+Ye tests apne temporary accounts banate hain aur khatam hone par delete kar dete hain.
+Agar design jaan-boojhkar badla ho aur screenshot tests fail hon, to: `npx playwright test e2e/visual.spec.js --update-snapshots`.
+
+### 4. Production build check
+
+```bash
+cd frontend && npm run build
+```
+
+### 5. Haath se dekhna (5 minute ka checklist)
+
+1. http://localhost:5173 kholo, **Sign up** karo (naya email, 8+ character password).
+2. **Galat password** se 5 baar login try karo. Chhathi baar "Too many attempts" aana chahiye.
+3. Welcome screen par **Knowledge graph** memory chuno, likho: *"My manager Alice leads Project Falcon at Acme."* Jawab aana chahiye.
+4. Right side **Memory panel** kholo: Graph tab mein Alice, Project Falcon, Acme dikhne chahiye.
+5. Dobara poocho: *"Who leads Project Falcon?"* AI ko "Alice" yaad hona chahiye.
+6. **Sirf spaces** (`   `) bhejne ki koshish karo. Send nahi hona chahiye.
+7. Ek chat ke aage `...` se **Rename**, **Pin**, **Archive**, **Delete** try karo (delete ke baad "Undo" aata hai).
+8. **Ctrl+K** dabao, chat dhoondho. **Ctrl+,** dabao, Settings khulni chahiye.
+9. Browser ko **phone size** par karo (DevTools mein 390px): sidebar drawer ban jaana chahiye, buttons aaram se dab jaane chahiye.
+10. **Dark mode** dabao (Settings, Appearance), sab padhne layak rehna chahiye.
+
+## Aam dikkatein
+
+| Dikkat | Wajah aur hal |
+|---|---|
+| Backend start hi nahi ho raha | `backend/.env` mein `DATABASE_URL` galat ya Neon so raha hai. Dobara try karo |
+| Frontend mein "Network error" | Backend chalu nahi hai, ya `CORS_ORIGINS` mein frontend ka address nahi hai |
+| Login par "Too many attempts" | 5 galat password ke baad 15 minute ka lock. Server restart karne se khul jaata hai |
+| AI jawab nahi de raha | `GEMINI_API_KEY` galat ya quota khatam |
+| Browser tests "Executable doesn't exist" | `npx playwright install chromium` chalao |
+
+## Production ke liye dhyaan
+
+- `DEBUG=False` rakho. Tab database na mile to app seedha band ho jaati hai (chupchaap SQLite par nahi jaati), aur sign-up par per-address limit lagti hai.
+- `CORS_ORIGINS` mein sirf apni site ka address daalo, `*` nahi.
+- `JWT_SECRET_KEY` zaroor set karo, warna har restart par sabhi log logout ho jaate hain.

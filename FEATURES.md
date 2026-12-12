@@ -1,0 +1,148 @@
+# FEATURES.md: jo features add karne hain
+
+Ye file batati hai ki project mein aage kaun kaun se naye features aa sakte hain.
+Koi bhi feature tab hi banega jab Manjeet "haan" bole.
+
+## Kaam karne ka tareeka (har feature ke liye same)
+
+1. **Samjhao:** feature kya hai, kaise kaam karega, kyu zaroori hai. Manjeet ko simple bhasha mein bataya jaata hai.
+2. **Permission:** Manjeet "haan" ya "nahi" bolte hain. "Nahi" ka matlab feature skip, aur wo yahin "Skipped" mark ho jaata hai.
+3. **Plan:** kaun si files badlengi, kya naya banega, kya test hoga.
+4. **Banao.**
+5. **Test karo:** automatic tests (backend aur frontend) aur browser mein dekhna.
+6. **Commit karo** (ek feature = ek commit, bina Claude signature ke).
+7. Phir agla feature.
+
+## Status ka matlab
+
+| Status | Matlab |
+|---|---|
+| Waiting | Abhi Manjeet se poochna baaki hai |
+| Approved | Manjeet ne "haan" bola, kaam shuru hone wala hai |
+| In progress | Kaam chal raha hai |
+| Done | Bana, test hua, commit hua |
+| Skipped | Manjeet ne "nahi" bola |
+
+## Project kya hai (chhota sa)
+
+Ye ek **ChatGPT jaisi chat app** hai, par ek khaas baat ke saath: **AI ko yaad rehta hai**.
+Aap AI se baat karte ho, aur wo chaar alag tareeke se yaad rakh sakta hai:
+
+| Memory type | Kaise yaad rakhta hai |
+|---|---|
+| Buffer | Haal ke messages jaise ke taise yaad rakhta hai |
+| Summary | Puraane messages ka chhota summary banata rehta hai |
+| Entity | Logon, projects, dates jaise "facts" ki list banata hai |
+| Knowledge graph | Facts ko jodta hai ("Alice -> manages -> Project Falcon") aur graph mein dikhata hai |
+
+Piche do AI kaam karte hain: **Gemini** jawab likhta hai, aur **Groq** peeche memory nikalne aur summary banane ka kaam karta hai.
+Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
+
+---
+
+## Features
+
+### F1. Chats ke asli links (URLs)
+**Status: Waiting**
+
+- **Kya hai:** Abhi app mein sirf ek hi address hai (`/`). Har chat ka apna address hoga, jaise `/c/abc123`, aur Settings ka `/settings`.
+- **Kyu zaroori:** Abhi page reload karte hi khuli hui chat gayab ho jaati hai. Back button kaam nahi karta, aur chat ka link kisi ko bhej nahi sakte. Ye sabse basic cheez hai jo har chat app mein hoti hai.
+- **Kaise kaam karega:** Chat kholte hi address badal jaayega. Reload karne par wahi chat khulegi. Back/forward buttons chats ke beech chalenge. Galat chat id par "not found" dikhega.
+- **Risk:** Kam. Frontend ka routing badalta hai, backend nahi.
+
+### F2. Messages ke andar search
+**Status: Waiting**
+
+- **Kya hai:** Abhi search sirf chat ke *titles* mein hota hai. Isme aap likhe hue *messages ke andar* bhi dhoondh paoge.
+- **Kyu zaroori:** "Wo recipe kis chat mein thi?" jaisi cheez ke liye chat ka title kaafi nahi hota.
+- **Kaise kaam karega:** Search box (Ctrl+K) mein likho, to matching messages ka snippet dikhega, aur click karte hi us chat mein wahi message khulega.
+
+### F3. Password reset aur email verification
+**Status: Waiting**
+
+- **Kya hai:** "Password bhool gaye?" ka link, email par reset link, aur sign-up par email confirm karna.
+- **Kyu zaroori:** Abhi password bhool gaye to account wapas nahi aa sakta.
+- **Kaise kaam karega:** Backend ek time-limited token banayega aur email bhejega.
+- **Aapse poochna padega:** Email bhejne ke liye ek email service chahiye (jaise Resend ya Gmail SMTP). Iske bina ye feature nahi ban sakta.
+
+### F4. Bheja hua message edit karna aur regenerate ke versions
+**Status: Waiting**
+
+- **Kya hai:** Apna purana message edit karke dobara bhej sakte ho, aur AI ke jawab ke purane versions bhi bache rahenge ("1/2, 2/2").
+- **Kyu zaroori:** Typo ho gaya ya sawaal badalna ho to poori chat dobara nahi karni padegi.
+- **Dhyaan:** Ye sabse bada feature hai, kyunki message tree jaisa ban jaata hai aur memory (entity/graph) ko bhi sambhalna padta hai.
+
+### F5. "AI ne kya yaad rakha" har jawab ke saath
+**Status: Waiting**
+
+- **Kya hai:** Har jawab ke neeche chhota note: "Yaad rakha: Alice, Project Falcon". Click karne par wo fact edit ya delete kar sakte ho.
+- **Kyu zaroori:** Ye project ka sabse khaas hissa hai (memory), par abhi user ko pata hi nahi chalta ki AI ne kya yaad rakha. Isse app alag dikhti hai.
+
+### F6. Asli "hybrid" memory
+**Status: Waiting**
+
+- **Kya hai:** Summary, entities aur graph ko ek saath use karne wala memory type.
+- **Kyu zaroori:** Ye pehle config mein tha par kabhi bana nahi, isliye bug-fix mein hata diya. Isse sabse achha jawab milega kyunki teeno tarah ki yaaddasht ek saath kaam karti hai.
+- **Dhyaan:** Token budget (4000) ko teeno mein baantna padega.
+
+### F7. Usage aur kharche ka view, aur limits
+**Status: Waiting**
+
+- **Kya hai:** Dikhana ki kitne messages aur tokens use hue, aur ek roz/mahine ki limit.
+- **Kyu zaroori:** Gemini aur Groq ki keys aapki hain. Koi bhi user bahut zyada use kare to bill aapko aayega.
+
+### F8. File aur image upload
+**Status: Waiting**
+
+- **Kya hai:** Chat mein photo ya PDF/text file daalna, aur AI usse padhe.
+- **Kyu zaroori:** "Ye PDF summarise karo" jaisa bahut common kaam hai. Entities PDF se bhi nikal sakte hain.
+- **Dhyaan:** File storage aur size limits chahiye.
+
+### F9. Thumbs up/down server par save karna
+**Status: Waiting**
+
+- **Kya hai:** Abhi like/dislike sirf us browser mein save hota hai. Ise database mein save karenge.
+- **Kyu zaroori:** Doosre device par ya browser data saaf karne par ye chala jaata hai, aur aapko feedback kabhi milta nahi.
+
+### F10. Chat ka read-only share link
+**Status: Waiting**
+
+- **Kya hai:** "Share" dabao to ek link bane jisse koi bhi (bina login) chat padh sake, par badal na sake.
+- **Kyu zaroori:** Kisi ko kuch dikhana ho to screenshot nahi lena padega. F1 (URLs) pehle chahiye.
+
+### F11. Voice input aur jawab sunna
+**Status: Waiting**
+
+- **Kya hai:** Mic button se bolkar likhna, aur jawab ko awaaz mein sunna (browser ki apni speech technology se).
+- **Kyu zaroori:** Phone par typing mushkil hoti hai.
+
+### F12. Memory aur graph ka export
+**Status: Waiting**
+
+- **Kya hai:** Abhi sirf chat transcript export hota hai. Entities aur graph ko Markdown ya JSON mein export karna.
+- **Kyu zaroori:** Memory hi is project ki value hai, use bahar nikaal paana chahiye.
+
+### F13. Backend ke liye automatic checks (CI) aur PWA
+**Status: Waiting**
+
+- **Kya hai:** GitHub par har push par saare tests apne aap chalein. Saath mein app ko phone par "install" karne layak banana.
+- **Kyu zaroori:** Tests ab hain, par tabhi kaam aate hain jab har baar chalein.
+
+### F14. Login token ko zyada surakshit jagah rakhna
+**Status: Waiting**
+
+- **Kya hai:** Token ab browser ke localStorage mein hai. Isse httpOnly cookie mein shift karna.
+- **Kyu zaroori:** Agar kabhi XSS bug mila to token chori nahi ho payega.
+- **Dhyaan:** Frontend aur backend dono badalte hain, aur CORS/cookie settings bhi.
+
+### F15. Pehla jawab tez karna
+**Status: Waiting**
+
+- **Kya hai:** Har message se pehle ek chhota AI call "ye kis type ka sawaal hai" check karta hai. Use background mein ya sasta rasta banana.
+- **Kyu zaroori:** Har jawab 1 se 2 second jaldi aa sakta hai.
+
+---
+
+## Ho chuka (bug fixes, features nahi)
+
+Ye pehle ho chuke hain aur sab ka test aur commit hai: chat list ki speed, khaali aur bade messages, 500 errors, memory type validation, login rate limit, CORS, error leak, SQLite fallback, graph ordering, account delete ki speed, `/styleguide` production se hataya, mobile touch size (44px), table aur tabs ka scroll hint, e2e tests ka cleanup.
