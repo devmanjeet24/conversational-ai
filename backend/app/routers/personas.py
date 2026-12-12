@@ -20,9 +20,32 @@ router = APIRouter(
 )
 
 # Persona Seeder: Seeds the database with pre-configured personas from personas.json if the table is empty
+VALID_MEMORY = {"buffer", "summary", "entity", "kg"}
+
+
+# Built-in personas saved by an older version may recommend a memory type that no longer exists ("hybrid"): point them at the one in personas.json
+def repair_builtin_personas(db: Session):
+    broken = db.query(Persona).filter(Persona.is_builtin == True, Persona.default_memory.notin_(VALID_MEMORY)).all()  # noqa: E712
+    if not broken:
+        return
+    json_path = os.path.join(os.path.dirname(__file__), "..", "data", "personas.json")
+    wanted = {}
+    try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            wanted = {item["id"]: item.get("default_memory") for item in json.load(f)}
+    except Exception as e:
+        logger.error(f"Could not read personas.json to repair personas: {e}")
+    for persona in broken:
+        fix = wanted.get(persona.id)
+        persona.default_memory = fix if fix in VALID_MEMORY else "buffer"
+    db.commit()
+    logger.info(f"Repaired the recommended memory of {len(broken)} built-in persona(s).")
+
+
 def seed_default_personas(db: Session):
     count = db.query(Persona).count()
     if count > 0:
+        repair_builtin_personas(db)
         return
 
     json_path = os.path.join(os.path.dirname(__file__), "..", "data", "personas.json")

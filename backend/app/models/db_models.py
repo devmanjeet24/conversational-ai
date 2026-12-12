@@ -34,11 +34,11 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 
-# Memory Technique: Central Orchestrator — stores active memory_type (buffer, summary, entity, kg, hybrid) and auto-switching state
+# Memory Technique: Central Orchestrator — stores active memory_type (buffer, summary, entity, kg) and auto-switching state
 class Conversation(Base):
     """
     Tracks a chat session.
-    Stores the active persona, memory strategy (buffer, summary, entity, kg, hybrid),
+    Stores the active persona, memory strategy (buffer, summary, entity, kg),
     and user customization options.
     """
     __tablename__ = "conversations"
@@ -47,13 +47,12 @@ class Conversation(Base):
     title = Column(String(255), nullable=False, default="New Conversation")
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     persona_id = Column(String(50), ForeignKey("personas.id"), nullable=False, default="general_assistant")
-    memory_type = Column(String(50), nullable=False, default="buffer")  # buffer, summary, entity, kg, hybrid
+    memory_type = Column(String(50), nullable=False, default="buffer")  # buffer, summary, entity, kg
     pre_switch_summary = Column(Text, nullable=True, default=None)  # Stores summary of past messages when user switches memory type mid-conversation
     memory_config = Column(JSON, nullable=True, default=lambda: {
         "summary_interval": 5,
         "max_buffer_size": 20,
-        "max_entity_store_size": 50,
-        "auto_switch_enabled": True
+        "max_entity_store_size": 50
     })
     is_pinned = Column(Boolean, default=False, nullable=False)
     is_archived = Column(Boolean, default=False, nullable=False)

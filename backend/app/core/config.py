@@ -53,6 +53,5 @@ class Settings:
     
     # Memory Thresholds
     DEFAULT_SUMMARY_INTERVAL: int = 5      # Condense every 5 messages
-    AUTO_SWITCH_THRESHOLD: int = 15        # Auto-switch from Buffer to Hybrid after 15 msgs
 
 settings = Settings()

@@ -94,8 +94,7 @@ def create_conversation(
         memory_config=payload.memory_config or {
             "summary_interval": 5,
             "max_buffer_size": 20,
-            "max_entity_store_size": 50,
-            "auto_switch_enabled": True
+            "max_entity_store_size": 50
         }
     )
 

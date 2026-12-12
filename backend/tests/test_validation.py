@@ -58,3 +58,31 @@ def test_entity_and_triple_length_limits(client, user, conv):
     assert client.post(f"{base}/entities", headers=user["headers"], json={"name": "ok", "description": ""}).status_code == 422
     assert client.post(f"{base}/graph", headers=user["headers"], json={"subject": "s" * 151, "predicate": "p", "object": "o"}).status_code == 422
     assert client.post(f"{base}/graph", headers=user["headers"], json={"subject": "s", "predicate": "p", "object": "o"}).status_code == 201
+
+
+def test_new_chats_do_not_carry_the_unused_auto_switch_setting(client, user):
+    c = client.post("/api/conversations", headers=user["headers"], json={}).json()
+    assert "auto_switch_enabled" not in c["memory_config"]
+
+
+def test_every_builtin_persona_recommends_a_real_memory_type(client, user):
+    personas = client.get("/api/personas", headers=user["headers"]).json()
+    assert personas
+    for p in personas:
+        # Picking a persona makes the app create a chat with its recommended memory, so it must be accepted
+        r = client.post("/api/conversations", headers=user["headers"], json={"persona_id": p["id"], "memory_type": p["default_memory"]})
+        assert r.status_code == 201, (p["id"], p["default_memory"])
+
+
+def test_old_builtin_persona_with_hybrid_gets_repaired(client):
+    from backend.app.core.database import SessionLocal
+    from backend.app.models.db_models import Persona
+    from backend.app.routers.personas import repair_builtin_personas
+    db = SessionLocal()
+    try:
+        db.query(Persona).filter(Persona.id == "business_analyst").update({"default_memory": "hybrid"})
+        db.commit()
+        repair_builtin_personas(db)
+        assert db.query(Persona).filter(Persona.id == "business_analyst").one().default_memory == "summary"
+    finally:
+        db.close()
