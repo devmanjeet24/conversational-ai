@@ -2,7 +2,7 @@ import logging
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, func, or_
 
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_user, require_conversation_access
@@ -43,26 +43,30 @@ def list_conversations(
         desc(Conversation.updated_at)
     ).all()
 
-    # Populate message count for each conversation
-    results = []
-    for conv in conversations:
-        conv_dict = {
-            "id": conv.id,
-            "title": conv.title,
-            "persona_id": conv.persona_id,
-            "memory_type": conv.memory_type,
-            "pre_switch_summary": conv.pre_switch_summary,
-            "memory_config": conv.memory_config,
-            "is_pinned": conv.is_pinned,
-            "is_archived": conv.is_archived,
-            "created_at": conv.created_at,
-            "updated_at": conv.updated_at,
-            "message_count": len(conv.messages) if conv.messages else 0
-        }
-        results.append(ConversationResponse(**conv_dict))
-
-    return results
-
+    # Message count for every conversation in ONE grouped query (touching conv.messages would load every message of every chat)
+    ids = [c.id for c in conversations]
+    counts = dict(
+        db.query(Message.conversation_id, func.count(Message.id))
+        .filter(Message.conversation_id.in_(ids))
+        .group_by(Message.conversation_id)
+        .all()
+    ) if ids else {}
+    return [
+        ConversationResponse(
+            id=conv.id,
+            title=conv.title,
+            persona_id=conv.persona_id,
+            memory_type=conv.memory_type,
+            pre_switch_summary=conv.pre_switch_summary,
+            memory_config=conv.memory_config,
+            is_pinned=conv.is_pinned,
+            is_archived=conv.is_archived,
+            created_at=conv.created_at,
+            updated_at=conv.updated_at,
+            message_count=counts.get(conv.id, 0),
+        )
+        for conv in conversations
+    ]
 # Create Conversation: Initializes a new chat session with chosen persona, title, and initial memory strategy
 @router.post("", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
 def create_conversation(
