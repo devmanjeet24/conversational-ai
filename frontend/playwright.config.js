@@ -12,7 +12,7 @@ export default defineConfig({
     launchOptions: process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
   webServer: {
-    command: "npm run build && npm run preview -- --port 4173 --strictPort",
+    command: "VITE_STYLEGUIDE=1 npm run build && npm run preview -- --port 4173 --strictPort",
     url: "http://localhost:4173",
     reuseExistingServer: true,
     timeout: 120_000,
