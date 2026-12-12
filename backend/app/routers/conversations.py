@@ -88,7 +88,7 @@ def create_conversation(
 
     new_conversation = Conversation(
         user_id=user.id,
-        title=payload.title or "New Conversation",
+        title=(payload.title or "").strip() or "New Conversation",
         persona_id=persona_id,
         memory_type=chosen_memory or "buffer",
         memory_config=payload.memory_config or {

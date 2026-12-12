@@ -1,6 +1,19 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, BeforeValidator, Field, field_validator
+from typing import Annotated, Literal, Optional, List, Dict, Any
 from datetime import datetime
+
+# Memory techniques the chat engine really implements. Anything else is rejected instead of silently acting as "buffer".
+MemoryType = Annotated[
+    Literal["buffer", "summary", "entity", "kg"],
+    BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v),
+]
+
+
+def _not_blank(v: str) -> str:
+    if not v.strip():
+        raise ValueError("This field cannot be empty or only spaces.")
+    return v
+
 
 # ----------------- Persona Schemas -----------------
 class PersonaBase(BaseModel):
@@ -12,8 +25,17 @@ class PersonaBase(BaseModel):
     temperature: float = Field(default=0.7, ge=0.0, le=1.0)
     domain: str = Field(default="general", example="general")
 
+# Strict rules apply to what users SEND. PersonaResponse stays loose so older rows can always be read back.
 class PersonaCreate(PersonaBase):
-    id: str = Field(..., example="custom_assistant")
+    id: str = Field(..., pattern=r"^[A-Za-z0-9_-]{1,50}$", example="custom_assistant")
+    name: str = Field(..., min_length=1, max_length=100, example="General Assistant")
+    avatar: str = Field(default="🤖", max_length=50, example="🤖")
+    system_prompt: str = Field(..., min_length=1, max_length=8000, example="You are a helpful AI assistant.")
+    personality: str = Field(default="Helpful, friendly, precise", max_length=255)
+    default_memory: MemoryType = Field(default="buffer", example="buffer")
+    domain: str = Field(default="general", max_length=50, example="general")
+
+    _not_blank = field_validator("name", "system_prompt")(_not_blank)
 
 class PersonaResponse(PersonaBase):
     id: str
@@ -53,18 +75,25 @@ class MessageResponse(BaseModel):
 
 # ----------------- Conversation Schemas -----------------
 class ConversationCreate(BaseModel):
-    title: Optional[str] = Field(default="New Conversation")
-    persona_id: str = Field(default="general_assistant")
-    memory_type: str = Field(default="buffer")  # buffer, summary, entity, kg, hybrid
+    title: Optional[str] = Field(default="New Conversation", max_length=255)
+    persona_id: str = Field(default="general_assistant", max_length=50)
+    memory_type: MemoryType = Field(default="buffer")
     memory_config: Optional[Dict[str, Any]] = None
 
 class ConversationUpdate(BaseModel):
-    title: Optional[str] = None
-    persona_id: Optional[str] = None
-    memory_type: Optional[str] = None
+    title: Optional[str] = Field(default=None, max_length=255)
+    persona_id: Optional[str] = Field(default=None, max_length=50)
+    memory_type: Optional[MemoryType] = None
     is_pinned: Optional[bool] = None
     is_archived: Optional[bool] = None
     memory_config: Optional[Dict[str, Any]] = None
+
+    @field_validator("title")
+    @classmethod
+    def title_not_blank(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("The title cannot be empty.")
+        return v
 
 class ConversationResponse(BaseModel):
     id: str
@@ -89,9 +118,9 @@ class ConversationDetailResponse(ConversationResponse):
 
 # ----------------- Memory Schemas -----------------
 class EntityCreate(BaseModel):
-    name: str = Field(..., example="Gemini 2.0")
-    entity_type: str = Field(default="technology", example="technology")
-    description: str = Field(..., example="High-performance multimodal generative model from Google")
+    name: str = Field(..., min_length=1, max_length=150, example="Gemini 2.0")
+    entity_type: str = Field(default="technology", min_length=1, max_length=50, example="technology")
+    description: str = Field(..., min_length=1, max_length=2000, example="High-performance multimodal generative model from Google")
     is_global: bool = Field(default=False)
 
 class EntityHistoryResponse(BaseModel):
@@ -119,9 +148,9 @@ class EntityResponse(BaseModel):
         from_attributes = True
 
 class KGTripleCreate(BaseModel):
-    subject: str = Field(..., example="Alice")
-    predicate: str = Field(..., example="manages")
-    object: str = Field(..., example="Project Gemini")
+    subject: str = Field(..., min_length=1, max_length=150, example="Alice")
+    predicate: str = Field(..., min_length=1, max_length=100, example="manages")
+    object: str = Field(..., min_length=1, max_length=200, example="Project Gemini")
 
 class KGTripleResponse(BaseModel):
     id: int

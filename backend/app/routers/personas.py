@@ -8,7 +8,7 @@ from sqlalchemy import desc, or_
 
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_user
-from backend.app.models.db_models import Persona, User
+from backend.app.models.db_models import Conversation, Persona, User
 from backend.app.models.schemas import PersonaCreate, PersonaResponse
 
 logger = logging.getLogger(__name__)
@@ -99,16 +99,17 @@ def create_persona(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
-    # Check for duplicate persona ID
-    existing = db.query(Persona).filter(Persona.id == payload.id.strip()).first()
+    # Ids are stored lower-case, so the duplicate check must compare the lower-case id too
+    persona_id = payload.id.strip().lower()
+    existing = db.query(Persona).filter(Persona.id == persona_id).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, 
-            detail=f"Persona with ID '{payload.id}' already exists."
+            detail=f"Persona with ID '{persona_id}' already exists."
         )
 
     new_persona = Persona(
-        id=payload.id.strip().lower(),
+        id=persona_id,
         name=payload.name.strip(),
         avatar=payload.avatar.strip(),
         system_prompt=payload.system_prompt.strip(),
@@ -149,6 +150,14 @@ def delete_persona(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, 
             detail="Built-in personas cannot be deleted."
+        )
+
+    # A persona that chats still use cannot be removed (that would break those chats)
+    in_use = db.query(Conversation).filter(Conversation.persona_id == persona.id).count()
+    if in_use:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"This persona is used by {in_use} chat{'s' if in_use != 1 else ''}. Switch those chats to another persona first."
         )
 
     db.delete(persona)
