@@ -16,11 +16,13 @@ def get_engine():
     so development and testing are never blocked.
     """
     db_url = settings.DATABASE_URL
+    # An explicit SQLite URL (used by the automated tests) is honoured as it is
+    if db_url.startswith("sqlite"):
+        return create_engine(db_url, connect_args={"check_same_thread": False})
     try:
         # Normalize postgresql:// to postgresql+psycopg2:// for psycopg2 driver
         if db_url.startswith("postgresql://"):
             db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
-
         if "postgresql" in db_url:
             # Create PostgreSQL engine with pool_pre_ping to verify connections
             engine = create_engine(
@@ -34,18 +36,20 @@ def get_engine():
             logger.info("Successfully connected to PostgreSQL database.")
             return engine
     except Exception as e:
+        if not settings.DEBUG:
+            # Production: never quietly switch to a throw-away local file. Fail loudly instead.
+            logger.error(f"Could not connect to PostgreSQL: {e}")
+            raise RuntimeError("Database is unreachable and DEBUG is off, so the SQLite fallback is disabled.") from e
         logger.warning(
-            f"Could not connect to PostgreSQL at '{settings.DATABASE_URL}': {e}. "
-            "Falling back to local SQLite database for uninterrupted development."
+            f"Could not connect to PostgreSQL: {e}. "
+            "DEBUG is on, so falling back to a local SQLite database."
         )
-
-    # Fallback to local SQLite if PostgreSQL is offline
+    # Development-only fallback if PostgreSQL is offline
     fallback_url = "sqlite:///./conversational_ai.db"
     return create_engine(
         fallback_url,
         connect_args={"check_same_thread": False}
     )
-
 # Engine & Session Local factory
 engine = get_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

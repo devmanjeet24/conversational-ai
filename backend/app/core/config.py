@@ -17,7 +17,7 @@ class Settings:
     # Server configuration
     HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = int(os.getenv("PORT", "8000"))
-    DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
+    DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "t")
     
     # Database URL: Pure PostgreSQL
     DATABASE_URL: str = os.getenv(

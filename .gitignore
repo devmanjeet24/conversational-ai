@@ -25,3 +25,6 @@ playwright-report/
 qa/shots*/
 test-results/
 playwright-report/
+
+# Test caches
+.pytest_cache/
