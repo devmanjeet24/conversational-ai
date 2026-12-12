@@ -128,7 +128,7 @@
   inset: 0;
 }
 @media (pointer: coarse) {
-  .ui-iconbtn::after { inset: calc((var(--h-32) - var(--h-40)) / 2); }
+  .ui-iconbtn::after { inset: calc((var(--h-32) - var(--h-44)) / 2); }
 }
 .ui-iconbtn:hover:not(:disabled):not(.ui-iconbtn--primary) { color: var(--text); background: var(--sunken); }
 .ui-iconbtn:active:not(:disabled) {
@@ -143,8 +143,8 @@
 .ui-iconbtn--sm { width: var(--h-28); height: var(--h-28); border-radius: var(--r-sm); }
 .ui-iconbtn--lg { width: var(--h-36); height: var(--h-36); }
 @media (pointer: coarse) {
-  .ui-iconbtn--sm::after { inset: calc((var(--h-28) - var(--h-40)) / 2); }
-  .ui-iconbtn--lg::after { inset: calc((var(--h-36) - var(--h-40)) / 2); }
+  .ui-iconbtn--sm::after { inset: calc((var(--h-28) - var(--h-44)) / 2); }
+  .ui-iconbtn--lg::after { inset: calc((var(--h-36) - var(--h-44)) / 2); }
 }
 /* primary: the one filled icon button (send / stop) */
 .ui-iconbtn--primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
@@ -445,7 +445,7 @@
 .ui-seg__opt:hover,
 .ui-seg__opt[aria-checked="true"] { color: var(--text); }
 .ui-seg--sm .ui-seg__opt { min-height: var(--h-28); }
-@media (pointer: coarse) { .ui-seg__opt { min-height: var(--h-40); } }
+@media (pointer: coarse) { .ui-seg__opt { min-height: var(--h-44); } }
 /* Tiny theme previews. A nested data-theme re-scopes the tokens, so each swatch shows its own theme. */
 .ui-seg__swatch { position: relative; flex: none; width: 16px; height: 16px; }
 .ui-seg__tone {
@@ -563,7 +563,7 @@
 .ui-menu__desc { font-size: var(--fs-12); color: var(--muted); }
 .ui-menu__check { flex: none; color: var(--text); }
 .ui-menu .kbd { flex: none; }
-@media (pointer: coarse) { .ui-menu__item { min-height: var(--h-40); } }
+@media (pointer: coarse) { .ui-menu__item { min-height: var(--h-44); } }
 
 /* ---------- Switch: 36x20 track, thumb springs by translateX; the track tone crossfades (opacity layer) ---------- */
 .ui-switch {

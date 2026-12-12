@@ -1,4 +1,4 @@
-// Touch targets on a phone: lists visible interactive elements smaller than 40px (needs backend :8000 and a preview on :4173)
+// Touch targets on a phone: lists visible interactive elements smaller than 44px (needs backend :8000 and a preview on :4173)
 import { chromium } from "playwright";
 const API = "http://localhost:8000", BASE = process.env.BASE || "http://localhost:4173";
 const j = (m, p, tok, body) => fetch(API + p, { method: m, headers: { "content-type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: body && JSON.stringify(body) }).then((r) => r.json());
@@ -15,7 +15,7 @@ const scan = (p) => p.evaluate(() => {
     const lab = el.closest("label"); const lr = lab ? lab.getBoundingClientRect() : r;
     const w = Math.max(r.width, lr.width), h = Math.max(r.height, lr.height);
     if (el.matches("a[href]") && el.closest("p, .md, li, footer, .login__foot")) continue; // inline text links
-    if (w < 40 || h < 40) out.push(`${el.tagName.toLowerCase()}.${(el.className?.baseVal ?? el.className).toString().split(" ").slice(0, 2).join(".")} ${Math.round(w)}x${Math.round(h)} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 22)}"`);
+    if (w < 44 || h < 44) out.push(`${el.tagName.toLowerCase()}.${(el.className?.baseVal ?? el.className).toString().split(" ").slice(0, 2).join(".")} ${Math.round(w)}x${Math.round(h)} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 22)}"`);
   }
   return out;
 });

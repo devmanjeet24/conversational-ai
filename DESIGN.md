@@ -387,7 +387,7 @@ Re-check whenever a colour token changes.
 | Component | API | Notes |
 |---|---|---|
 | `Button` | `variant` primary / secondary / ghost / danger · `size` xs 28 / sm 32 / md 36 (default) / lg 40 · `loading` · `block` | States: hover, active, focus-visible, disabled, loading (`aria-busy`) |
-| `IconButton` | `label` (**required**, the accessible name) · `variant` ghost / primary · `size` sm 28 / md 32 (default) / lg 36 · `outline` · `aria-pressed` | 32px visual, 40px hit area on touch (`pointer: coarse`). Muted by default, `--text` on hover. Press = `scale(.94)` over 80ms. `primary` is the one filled icon button (send / stop) |
+| `IconButton` | `label` (**required**, the accessible name) · `variant` ghost / primary · `size` sm 28 / md 32 (default) / lg 36 · `outline` · `aria-pressed` | 32px visual, 44px hit area on touch (`pointer: coarse`). Muted by default, `--text` on hover. Press = `scale(.94)` over 80ms. `primary` is the one filled icon button (send / stop) |
 | `Icon` | `name` · `size` "dense" 16 / "bar" 18 / number · `strokeWidth` (default 1.5) | The only way to draw an icon. `stop` is always filled. See Icons |
 | `IconSwap` | `names` · `active` · `variant` ("rotate" = 160ms rotate + fade, used by the theme toggle) | Toggling icons: 140ms crossfade + 4px move and a small rotate. Reduced motion: opacity only |
 | `ThemeToggle` | `side` · `align` | Cycles Light -> Dark -> System. Icon Sun / Moon / Monitor, tooltip and label read "Theme: Dark" |

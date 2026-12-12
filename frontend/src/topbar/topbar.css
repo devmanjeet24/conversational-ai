@@ -95,7 +95,7 @@
   .topbar .tb-export { padding-inline: var(--space-2); }
 }
 @media (pointer: coarse) {
-  .topbar .tb-pill { height: var(--h-40); }
+  .topbar .tb-pill { height: var(--h-44); }
 }
 
 /* Memory panel: the same picker, full width (replaces the native select) */

@@ -110,7 +110,7 @@
 }
 .login .login__tab:hover,
 .login .login__tab[aria-selected="true"] { color: var(--text); }
-@media (pointer: coarse) { .login .login__tab { height: var(--h-40); } }
+@media (pointer: coarse) { .login .login__tab { height: var(--h-44); } }
 
 /* ---------- Form fields ---------- */
 .login__row { padding-bottom: var(--space-4); }
@@ -319,3 +319,10 @@
 .pv__composer { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-4) var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--control-border); border-radius: var(--r-lg); background: var(--raised); }
 .pv__input { flex: 1; font-size: var(--fs-14); color: var(--muted); }
 .pv__send { display: grid; place-items: center; width: var(--h-28); height: var(--h-28); border-radius: var(--r-sm); background: var(--accent); color: var(--on-accent); }
+
+/* Touch: 44px fields and a 44px password eye (this stylesheet loads with the login screen; touch.css only loads with the chat) */
+@media (max-width: 719.98px), (pointer: coarse) {
+  .login .ui-input, .login .login__input { min-height: 44px; }
+  .login .login__eye { width: 44px; height: 44px; }
+  .login .login__control .login__input { padding-right: 44px; }
+}

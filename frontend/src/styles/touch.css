@@ -1,18 +1,27 @@
 /* ==========================================================================
-   TOUCH TARGETS: 40px minimum on phones and other coarse pointers (WCAG 2.5.8 asks 24, Apple/Material ask 44/48).
+   TOUCH TARGETS: 44px minimum on phones and other coarse pointers (WCAG 2.5.8 asks 24, Apple asks 44, Material 48).
    The "html" prefix lifts these above the screen stylesheets, which load later in a lazy chunk.
    ========================================================================== */
 @media (max-width: 719.98px), (pointer: coarse) {
-  html .ui-iconbtn, html .ui-iconbtn--sm, html .ui-tb-hint-x, html .ui-cmp-send { min-width: 40px; min-height: 40px; }
-  html .ui-btn { min-height: 40px; min-width: 40px; }
-  html .wl-chip, html .tb-title__input { min-height: 40px; }
-  html .ui-seg .ui-seg__opt, html .ui-seg__opt { min-height: 40px; }
+  html .ui-iconbtn, html .ui-iconbtn--sm, html .ui-tb-hint-x, html .ui-cmp-send { min-width: 44px; min-height: 44px; }
+  html .ui-btn { min-height: 44px; min-width: 44px; }
+  html .wl-chip, html .tb-title__input { min-height: 44px; }
+  html .ui-seg .ui-seg__opt, html .ui-seg__opt { min-height: 44px; }
   html .ui-seg { min-height: 44px; }
   html .sb-row, html .sb-search, html .wl-row { min-height: 44px; }
   html .sb-row__main { min-height: 44px; }
-  html .ui-mp-tab, html .ui-gr-seg { min-height: 40px; }
-  html .ui-menu__item, html [role="menuitem"], html [role="option"] { min-height: 40px; }
+  html .ui-mp-tab, html .ui-gr-seg { min-height: 44px; }
+  html .ui-menu__item, html [role="menuitem"], html [role="option"] { min-height: 44px; }
   html .ui-switch { position: relative; }
   html .ui-switch::after { content: ""; position: absolute; inset: -10px -4px; } /* the hit area grows, the switch does not */
-  html .ui-check { min-height: 40px; }
+  html .ui-check { min-height: 44px; }
+  /* The code block's Copy / Wrap buttons are small on purpose (28px); only their hit area grows, the header does not */
+  html .code .code__btn { position: relative; }
+  html .code .code__btn::after { content: ""; position: absolute; inset: -8px -4px; }
+  html .ui-input { min-height: 44px; }
+  /* Small chips and filters in the memory panel: the hit area grows, the chip does not */
+  html .ui-mem-chip, html .ui-mem-filter { position: relative; }
+  html .ui-mem-chip::after { content: ""; position: absolute; inset: -8px -2px; }
+  html .ui-mem-filter::after { content: ""; position: absolute; inset: -10px -2px; }
+  html .ui-gr-seg { min-width: 44px; }
 }
