@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -26,8 +26,18 @@ class PersonaResponse(PersonaBase):
 
 
 # ----------------- Message Schemas -----------------
+MAX_MESSAGE_CHARS = 32_000  # about 8,000 tokens, the most the message box lets anyone send
+
+
 class MessageCreate(BaseModel):
-    content: str = Field(..., min_length=1, example="Hello, tell me about our project plans.")
+    content: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS, example="Hello, tell me about our project plans.")
+
+    @field_validator("content")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Message cannot be empty or only spaces.")
+        return v
 
 class MessageResponse(BaseModel):
     id: str
