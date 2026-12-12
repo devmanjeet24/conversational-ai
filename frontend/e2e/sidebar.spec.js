@@ -126,3 +126,8 @@ test("account menu opens upward and holds Settings, Theme, shortcuts, Log out", 
   const up = await page.evaluate(() => document.querySelector('[role="menu"][aria-label="Account"]').getBoundingClientRect().bottom <= document.querySelector(".sb-user").getBoundingClientRect().top + 1);
   expect(up).toBe(true);
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

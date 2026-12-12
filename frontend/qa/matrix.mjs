@@ -50,3 +50,6 @@ for (const [name, w, h] of VPS) for (const theme of ["light", "dark"]) {
 }
 await b.close();
 console.log(bad.length ? "PROBLEMS:\n" + bad.join("\n") : "no overflow, no page errors");
+
+// Remove the throw-away QA account created above
+await j("DELETE", "/api/auth/me?confirm=DELETE", tok);

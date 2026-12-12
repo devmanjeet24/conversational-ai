@@ -66,3 +66,8 @@ test("390px: single column, no horizontal scroll", async ({ page }) => {
   await expect(page.locator(".mem-cards")).toHaveCSS("grid-template-columns", /^\d+(\.\d+)?px$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

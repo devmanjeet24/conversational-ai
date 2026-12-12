@@ -145,3 +145,8 @@ test("200% zoom (720px wide) and the 18px text size keep every screen free of ho
     expect(await fits()).toBe(true);
   }
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

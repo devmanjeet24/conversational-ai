@@ -96,3 +96,8 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
     });
   });
 }
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

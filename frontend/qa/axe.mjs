@@ -39,3 +39,6 @@ const seen = new Map();
 for (const o of out) { const k = o.id + "|" + o.sample; if (!seen.has(k)) seen.set(k, { ...o, screens: [o.screen] }); else seen.get(k).screens.push(o.screen); }
 for (const o of seen.values()) console.log(`${o.why}\n[${o.impact}] ${o.id} x${o.n} @ ${o.screens.length} screens (${o.screens.slice(0, 3).join("; ")})\n   ${o.sample}\n   ${o.html}`);
 console.log("TOTAL distinct:", seen.size);
+
+// Remove the throw-away QA account created above
+await j("DELETE", "/api/auth/me?confirm=DELETE", tok);

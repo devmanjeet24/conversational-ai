@@ -57,3 +57,8 @@ test("document title follows the open chat", async ({ page, request }) => {
   await page.locator(".sb-row", { hasText: "Title follows me" }).locator(".sb-row__main").click();
   await expect(page).toHaveTitle("Title follows me - Conversational AI");
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

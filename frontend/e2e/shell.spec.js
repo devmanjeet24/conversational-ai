@@ -71,3 +71,8 @@ test("mid width: memory is a sheet, Ctrl+. opens it, the scrim closes it", async
   await page.mouse.click(120, 500);
   await expect(page.locator(".panel--memory")).toBeHidden();
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

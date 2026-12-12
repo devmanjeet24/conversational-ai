@@ -26,3 +26,6 @@ const worst = (a) => a.sort((x, y) => y.d - x.d).slice(0, 4).map((e) => `${Math.
 console.log("CLS (whole session incl. login and app):", (await p.evaluate(() => window.__cls)).toFixed(4));
 console.log("login worst:", worst(login), "\napp worst:", worst(app), "\nevents:", login.length, app.length);
 await b.close();
+
+// Remove the throw-away QA account created above
+await j("DELETE", "/api/auth/me?confirm=DELETE", tok);

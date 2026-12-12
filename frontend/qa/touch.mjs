@@ -29,3 +29,6 @@ await p.keyboard.press("Control+,"); await p.waitForSelector(".sp"); await p.wai
 for (const n of ["Profile", "Appearance", "Memory defaults", "Personas", "Data and privacy", "Shortcuts"]) { await p.locator(".sp__nav").getByRole("button", { name: n }).click(); await p.waitForTimeout(300); res["settings:" + n] = await scan(p); }
 for (const [k, v] of Object.entries(res)) { console.log(`\n== ${k} (${v.length})`); for (const x of [...new Set(v)]) console.log("  " + x); }
 await b.close();
+
+// Remove the throw-away QA account created above
+await j("DELETE", "/api/auth/me?confirm=DELETE", tok);

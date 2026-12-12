@@ -110,3 +110,8 @@ test("under 900px the two pills merge into one Chat settings button", async ({ p
   const menu = page.getByRole("menu", { name: "Chat settings" });
   await expect(menu.getByRole("menuitemradio")).toHaveCount(9);
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

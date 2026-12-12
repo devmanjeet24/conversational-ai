@@ -370,3 +370,8 @@ test("memory type chip opens the picker", async ({ page }) => {
   await expect(page.getByRole("listbox", { name: "Memory type" })).toBeVisible();
   await page.keyboard.press("Escape");
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

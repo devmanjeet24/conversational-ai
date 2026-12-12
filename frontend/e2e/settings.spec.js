@@ -204,3 +204,8 @@ test("skeleton: none for a fast load, shown after 150ms for a slow one, then kep
   await expect(page.locator(".sk-row").first()).toHaveCSS("height", "36px");
   await expect(page.locator(".sb-row").first()).toBeVisible({ timeout: 3000 });
 });
+
+// This file registers a new account for EVERY test (beforeEach), so each one is removed after its own test
+test.afterEach(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});

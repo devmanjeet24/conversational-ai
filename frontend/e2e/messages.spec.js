@@ -137,3 +137,8 @@ test("reduced motion: no thinking-dot loop, no chunk fade", async ({ page }) => 
   expect(dur.think).toBe("none");
   expect(dur.tk).toBe("none");
 });
+
+// Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database
+test.afterAll(async ({ request }) => {
+  if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});
