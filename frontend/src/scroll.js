@@ -3,6 +3,36 @@ import { useEffect } from "react";
 // Scroll-linked behaviours shared by the sidebar, the memory panel and the message list.
 // Native scrolling only: nothing here moves the scroll position or hijacks wheel / touch.
 
+// ---- Sideways edge fades: sets data-fade-x="left | right | both | none" on a horizontal scroller (a wide table, a tab strip),
+// so the reader can see there is more to scroll to. Only a direction that has more content gets a fade.
+export function useEdgeFadeX(ref, deps = []) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let raf = 0;
+    const run = () => {
+      raf = 0;
+      const left = el.scrollLeft > 2;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      el.dataset.fadeX = left && right ? "both" : left ? "left" : right ? "right" : "none";
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    run();
+    el.addEventListener("scroll", on, { passive: true });
+    const ro = new ResizeObserver(on);
+    ro.observe(el);
+    [...el.children].forEach((c) => ro.observe(c));
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("scroll", on);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, ...deps]);
+}
+
 // ---- Edge fades: sets data-fade="top | bottom | both | none" on the scroller, only for a direction that has more content.
 export function useEdgeFade(ref, deps = []) {
   useEffect(() => {

@@ -179,6 +179,10 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 .md-table th, .md-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 .md-table th { position: sticky; top: 0; z-index: 1; font-weight: 600; background: var(--bg); border-bottom-color: var(--border-strong); }
 .md-table tr:last-child td { border-bottom: 0; }
+/* Sideways edge fade (useEdgeFadeX sets data-fade-x): only on the side that has more to scroll to; a functional mask, not decoration */
+.md-table[data-fade-x="right"] { -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.md-table[data-fade-x="left"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px); mask-image: linear-gradient(to right, transparent, black 28px); }
+.md-table[data-fade-x="both"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); }
 
 /* ==========================================================================
    CODE BLOCKS

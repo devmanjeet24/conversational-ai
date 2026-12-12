@@ -39,6 +39,9 @@
   .sp__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .sp__nav { flex-direction: row; gap: var(--space-1); padding: var(--space-2) var(--gutter); border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .ui-sp-nav { flex: none; }
+  .sp__nav[data-fade-x="right"] { -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+  .sp__nav[data-fade-x="left"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px); mask-image: linear-gradient(to right, transparent, black 28px); }
+  .sp__nav[data-fade-x="both"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); }
   .ui-sp-nav svg { display: none; }
   .sp__ind::before { display: none; }
   .sp__ind { background: var(--accent-soft); }

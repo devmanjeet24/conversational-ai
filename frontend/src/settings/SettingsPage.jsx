@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, IconButton } from "../ui";
 import { useFocusTrap } from "../shell/hooks.js";
 import { prefersReducedMotion } from "../motion.js";
+import { useEdgeFadeX } from "../scroll.js";
 import ProfileSection from "./ProfileSection.jsx";
 import AppearanceSection from "./AppearanceSection.jsx";
 import DataSection from "./DataSection.jsx";
@@ -25,6 +26,7 @@ export default function SettingsPage({ open, onClose, personas, mod, keys, onCha
   const [section, setSection] = useState("profile");
   const root = useRef(null);
   const nav = useRef(null);
+  useEdgeFadeX(nav); // phones: the section tabs scroll sideways, the fade shows there are more
   const ind = useRef(null);
   const [indReady, setIndReady] = useState(false);
 

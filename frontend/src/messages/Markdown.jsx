@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeSanitize from "rehype-sanitize";
@@ -8,6 +8,7 @@ import rehypeStream from "./rehypeStream.js";
 import rehypeEntities from "./rehypeEntities.js";
 import { memoryStore, useMemoryStore } from "../memory/store.js";
 import { repairMarkdown, splitBlocks } from "./repair.js";
+import { useEdgeFadeX } from "../scroll.js";
 
 // Markdown for chat replies. react-markdown (no raw HTML) + GFM tables / task lists + rehype-sanitize on top.
 // While a reply streams the text is closed off first (repair.js), finished blocks are rendered once and kept
@@ -15,14 +16,21 @@ import { repairMarkdown, splitBlocks } from "./repair.js";
 
 const textOf = (n) => (n.type === "text" ? n.value : (n.children || []).map(textOf).join(""));
 
+// A table that is wider than the column scrolls sideways; the edge that has more content fades so that is visible.
+function ScrollTable({ children }) {
+  const ref = useRef(null);
+  useEdgeFadeX(ref);
+  return (
+    <div className="md-table" ref={ref} tabIndex={0} role="region" aria-label="Table">
+      <table>{children}</table>
+    </div>
+  );
+}
+
 const components = {
   a: ({ node, ...p }) => <a {...p} target="_blank" rel="noopener noreferrer" />,
   img: ({ node, alt, ...p }) => <img alt={alt || ""} loading="lazy" decoding="async" {...p} />,
-  table: ({ node, children }) => (
-    <div className="md-table" tabIndex={0} role="region" aria-label="Table">
-      <table>{children}</table>
-    </div>
-  ),
+  table: ({ node, children }) => <ScrollTable>{children}</ScrollTable>,
   pre: ({ node }) => {
     const code = node.children?.find((c) => c.tagName === "code");
     const cls = code?.properties?.className;
