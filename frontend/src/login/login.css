@@ -113,6 +113,14 @@
 @media (pointer: coarse) { .login .login__tab { height: var(--h-44); } }
 
 /* ---------- Form fields ---------- */
+.login__forgot { margin: var(--space-2) 0 0; font-size: var(--fs-13); text-align: right; }
+.login .login__link { display: inline-flex; align-items: center; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); border-radius: var(--r-sm); }
+.login .login__link:hover { color: var(--text); text-decoration-color: currentColor; }
+.login .login__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) { .login .login__link { min-height: var(--h-44); } }
+.login__note { margin: 0 0 var(--space-5); font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
+.login__back { margin: var(--space-5) 0 0; font-size: var(--fs-14); }
+
 .login__row { padding-bottom: var(--space-4); }
 .login__input { border-radius: var(--r-md); }
 .login .ui-input:focus-visible {

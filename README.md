@@ -103,9 +103,10 @@ cd frontend && npm run build
 5. Dobara poocho: *"Who leads Project Falcon?"* AI ko "Alice" yaad hona chahiye.
 6. **Sirf spaces** (`   `) bhejne ki koshish karo. Send nahi hona chahiye.
 7. Ek chat ke aage `...` se **Rename**, **Pin**, **Archive**, **Delete** try karo (delete ke baad "Undo" aata hai).
-8. **Ctrl+K** dabao, chat dhoondho. **Ctrl+,** dabao, Settings khulni chahiye.
+8. **Ctrl+K** dabao, chat ka naam ya kisi message ka shabd dhoondho ("Messages" section mein snippet aayega, click par wahi message khulega). **Ctrl+,** dabao, Settings khulni chahiye.
 9. Browser ko **phone size** par karo (DevTools mein 390px): sidebar drawer ban jaana chahiye, buttons aaram se dab jaane chahiye.
 10. **Dark mode** dabao (Settings, Appearance), sab padhne layak rehna chahiye.
+11. Logout karke login page par **Forgot password?** dabao, email daalo. Backend wale terminal mein reset link print hoga. Use kholo, naya password do, phir naye password se login karo (link dobara kholne par "invalid or expired" aana chahiye).
 
 ## Aam dikkatein
 

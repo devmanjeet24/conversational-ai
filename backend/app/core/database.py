@@ -84,6 +84,7 @@ _ADDED_COLUMNS = [
     ("entities", "user_id", "VARCHAR(36)", True),
     ("personas", "owner_id", "VARCHAR(36)", True),
     ("users", "avatar_data", "TEXT", False),
+    ("users", "token_version", "INTEGER NOT NULL DEFAULT 0", False),
 ]
 
 def _add_missing_columns():

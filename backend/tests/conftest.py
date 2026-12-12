@@ -13,6 +13,8 @@ os.environ["JWT_SECRET_KEY"] = "test-secret-key-test-secret-key-test-secret"
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["GROQ_API_KEY"] = ""
 os.environ["DEBUG"] = "True"
+os.environ["EMAIL_BACKEND"] = "memory"
+os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 
 import pytest  # noqa: E402
@@ -54,7 +56,11 @@ def conv(client, user):
 
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
-    from backend.app.core.rate_limit import login_limiter, register_limiter
+    from backend.app.core.mailer import outbox
+    from backend.app.core.rate_limit import forgot_limiter, login_limiter, register_limiter, reset_limiter
     login_limiter.clear()
     register_limiter.clear()
+    forgot_limiter.clear()
+    reset_limiter.clear()
+    outbox.clear()
     yield

@@ -31,6 +31,22 @@ class User(Base):
     google_sub = Column(String(64), nullable=True, unique=True, index=True)
     avatar_url = Column(String(500), nullable=True)  # Google profile photo URL
     avatar_data = Column(Text, nullable=True)  # uploaded photo as a data URL (wins over avatar_url)
+    # Goes up by one when the password is reset. Every login token carries the number it was issued with, so all
+    # sessions opened before the reset stop working.
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+
+
+# Auth: a one-time link token (for now: password reset). Only the SHA-256 of the token is stored, never the token itself.
+class AuthToken(Base):
+    __tablename__ = "auth_tokens"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    purpose = Column(String(20), nullable=False)  # "reset"
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 

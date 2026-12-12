@@ -40,6 +40,8 @@ export const api = {
   // auth
   register: (email, password, name) => request("/api/auth/register", { method: "POST", body: { email, password, name }, auth: false }),
   login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password }, auth: false }),
+  forgotPassword: (email) => request("/api/auth/forgot-password", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (token, password) => request("/api/auth/reset-password", { method: "POST", body: { token, password }, auth: false }),
   google: (credential) => request("/api/auth/google", { method: "POST", body: { credential }, auth: false }),
   me: () => request("/api/auth/me"),
   updateProfile: (name) => request("/api/auth/me", { method: "PATCH", body: { name } }),

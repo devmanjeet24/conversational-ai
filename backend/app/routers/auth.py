@@ -1,5 +1,8 @@
+import hashlib
 import logging
 import re
+import secrets
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -7,15 +10,17 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.core.rate_limit import client_ip, login_limiter, register_limiter
+from backend.app.core.mailer import send_email
+from backend.app.core.rate_limit import client_ip, forgot_limiter, login_limiter, register_limiter, reset_limiter
 from backend.app.core.security import (
     create_access_token, get_current_user, hash_password, verify_password
 )
 from backend.app.models.db_models import (
-    Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
+    AuthToken, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
 )
 from backend.app.models.schemas import (
-    AvatarRequest, GoogleLoginRequest, LoginRequest, RegisterRequest, TokenResponse, UpdateProfileRequest, UserResponse
+    AvatarRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, NoticeResponse, RegisterRequest,
+    ResetPasswordRequest, TokenResponse, UpdateProfileRequest, UserResponse
 )
 
 logger = logging.getLogger(__name__)
@@ -34,7 +39,7 @@ def _user_response(user: User) -> UserResponse:
     )
 
 def _token_response(user: User) -> TokenResponse:
-    return TokenResponse(access_token=create_access_token(user.id), user=_user_response(user))
+    return TokenResponse(access_token=create_access_token(user.id, user.token_version or 0), user=_user_response(user))
 
 
 # Register: creates an email + password account and logs the user in
@@ -87,6 +92,78 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         )
     login_limiter.reset(key)
     return _token_response(user)
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def _aware(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)  # SQLite hands back naive datetimes
+
+
+FORGOT_REPLY = "If an account exists for that email, we have sent a link to reset the password. It works for {minutes} minutes."
+
+
+# Forgot password: emails a one-time link. The answer is the same whether or not the email has an account (nobody can use this
+# to find out who is registered).
+@router.post("/forgot-password", response_model=NoticeResponse)
+def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    if settings.FORGOT_RATE_LIMIT > 0:
+        key = f"forgot:{client_ip(request)}"
+        forgot_limiter.check(key)
+        forgot_limiter.fail(key)  # every request counts, so nobody can flood an inbox
+    reply = NoticeResponse(message=FORGOT_REPLY.format(minutes=settings.RESET_TOKEN_MINUTES))
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return reply
+    now = datetime.now(timezone.utc)
+    # Only the newest link works: older unused ones are cancelled
+    db.query(AuthToken).filter(
+        AuthToken.user_id == user.id, AuthToken.purpose == "reset", AuthToken.used_at.is_(None)
+    ).update({AuthToken.used_at: now}, synchronize_session=False)
+    token = secrets.token_urlsafe(32)
+    db.add(AuthToken(
+        user_id=user.id, purpose="reset", token_hash=_hash_token(token),
+        expires_at=now + timedelta(minutes=settings.RESET_TOKEN_MINUTES),
+    ))
+    db.commit()
+    try:
+        send_email(
+            user.email,
+            "Reset your password",
+            f"Hi {user.name or 'there'},\n\nSomeone asked to reset the password of this account. If it was you, open this link "
+            f"(valid for {settings.RESET_TOKEN_MINUTES} minutes, works once):\n\n"
+            f"{settings.FRONTEND_URL}/reset-password?token={token}\n\nIf it was not you, ignore this email: nothing changes.",
+        )
+    except Exception:
+        logger.exception("Could not send the password reset email")  # the answer stays the same
+    return reply
+
+
+# Reset password: swaps the password for a valid link token, then signs out every session opened before.
+@router.post("/reset-password", response_model=NoticeResponse)
+def reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    key = f"reset:{client_ip(request)}"
+    reset_limiter.check(key)
+    now = datetime.now(timezone.utc)
+    row = db.query(AuthToken).filter(
+        AuthToken.token_hash == _hash_token(payload.token.strip()), AuthToken.purpose == "reset"
+    ).first()
+    user = db.query(User).filter(User.id == row.user_id).first() if row else None
+    if not row or not user or row.used_at is not None or _aware(row.expires_at) <= now:
+        reset_limiter.fail(key)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link is invalid or has expired. Please ask for a new one.",
+        )
+    user.password_hash = hash_password(payload.password)
+    user.token_version = (user.token_version or 0) + 1
+    db.query(AuthToken).filter(
+        AuthToken.user_id == user.id, AuthToken.purpose == "reset", AuthToken.used_at.is_(None)
+    ).update({AuthToken.used_at: now}, synchronize_session=False)
+    db.commit()
+    return NoticeResponse(message="Your password was changed. Log in with the new password.")
 
 
 # Google Sign-In / Sign-Up: verifies the Google ID token, then creates or links the account
@@ -196,6 +273,7 @@ def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Ses
     db.query(Message).filter(Message.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(Conversation).filter(Conversation.user_id == user.id).delete(synchronize_session=False)
     db.query(Persona).filter(Persona.owner_id == user.id).delete(synchronize_session=False)
+    db.query(AuthToken).filter(AuthToken.user_id == user.id).delete(synchronize_session=False)
     db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
     db.commit()
     return {"status": "deleted"}

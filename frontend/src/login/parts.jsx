@@ -44,7 +44,7 @@ export function FieldMessage({ id, tone = "error", icon = "alert", children }) {
 }
 
 // Password control with a show/hide eye (icon crossfade) and a caps-lock hint.
-export function PasswordInput({ id, value, onChange, autoComplete, placeholder, invalid, describedBy, onCapsChange, inputRef }) {
+export function PasswordInput({ id, value, onChange, autoComplete, placeholder, invalid, describedBy, onCapsChange, inputRef, autoFocus }) {
   const [shown, setShown] = useState(false);
   const caps = useRef(false);
   const track = (e) => {
@@ -73,6 +73,7 @@ export function PasswordInput({ id, value, onChange, autoComplete, placeholder, 
         autoComplete={autoComplete}
         autoCapitalize="none"
         spellCheck={false}
+        autoFocus={autoFocus}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
       />

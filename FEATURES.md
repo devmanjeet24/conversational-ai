@@ -65,13 +65,26 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
   4. Enter ya click karo: chat khulega, message beech mein scroll hoga aur thodi der halka highlight rahega.
 - **Dhyan dene wali baatein:** Sirf aapke apne chats mein search hota hai. Kam se kam 2 akshar chahiye. Ek query mein saare shabd message mein hone chahiye (koi bhi order). `%` aur `_` jaise symbols normal text ki tarah dhundhe jaate hain. Max 20 results (palette mein 8). Bahut zyada messages (lakhon) hone par baad mein trigram index chahiye ho sakta hai.
 
-### F3. Password reset aur email verification
-**Status: Waiting**
+### F3. Password reset ("Forgot password?")
+**Status: Done** (local dev mode: email asli mein nahi jaata, link server console mein print hota hai)
 
 - **Kya hai:** "Password bhool gaye?" ka link, email par reset link, aur sign-up par email confirm karna.
 - **Kyu zaroori:** Abhi password bhool gaye to account wapas nahi aa sakta.
 - **Kaise kaam karega:** Backend ek time-limited token banayega aur email bhejega.
 - **Aapse poochna padega:** Email bhejne ke liye ek email service chahiye (jaise Resend ya Gmail SMTP). Iske bina ye feature nahi ban sakta.
+- **Kaise test karein:**
+  1. Login page par password ke neeche **Forgot password?** par click karo, email daalo.
+  2. Jis terminal mein backend chal raha hai wahan `[email not sent: EMAIL_BACKEND=console]` ke neeche link milega. Use browser mein kholo.
+  3. Naya password do (2 baar), **Change password** dabao, phir **Log in**.
+  4. Wahi link dobara khologe to "invalid or expired" aayega (link sirf ek baar chalta hai, 30 minute mein expire).
+- **Suraksha ke faisle:** Jawab same rehta hai chahe email registered ho ya nahi (koi pata nahi laga sakta kaun registered hai). DB mein token ka sirf hash rehta hai. Naya link maangne par purana cancel. Reset ke baad purane saare login sessions sign-out. Forgot par 5 request/ghanta/address, galat token par 10 / 15 min. Production (DEBUG=False) mein link console mein print nahi hota.
+- **Abhi nahi hai:** Asli email bhejna. `backend/app/core/mailer.py` mein SMTP/Resend jodna hoga (tab ye feature asli users ke liye kaam karega).
+
+### F3b. Email verification (sign-up par email confirm)
+**Status: Waiting** (F3 ke asli email provider ke baad hi mayne rakhta hai)
+
+- **Kya hai:** Sign-up par email par confirm link, taaki koi doosre ka email daal kar account na bana sake.
+- **Kyu baad mein:** Bina asli email bheje ye sirf dikhawa hota. Jab mailer mein real provider jud jaye, tab banayenge.
 
 ### F4. Bheja hua message edit karna aur regenerate ke versions
 **Status: Waiting**

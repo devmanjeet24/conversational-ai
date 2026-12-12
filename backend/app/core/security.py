@@ -40,21 +40,25 @@ def verify_password(password: str, password_hash: Optional[str]) -> bool:
 
 
 # JWT: signed access token carrying the user id in the "sub" claim
-def create_access_token(user_id: str) -> str:
+def create_access_token(user_id: str, token_version: int = 0) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
+        "tv": token_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, _SECRET, algorithm=settings.JWT_ALGORITHM)
 
-def decode_access_token(token: str) -> Optional[str]:
+def decode_access_claims(token: str) -> Optional[dict]:
     try:
-        payload = jwt.decode(token, _SECRET, algorithms=[settings.JWT_ALGORITHM])
-        return payload.get("sub")
+        return jwt.decode(token, _SECRET, algorithms=[settings.JWT_ALGORITHM])
     except jwt.PyJWTError:
         return None
+
+def decode_access_token(token: str) -> Optional[str]:
+    claims = decode_access_claims(token)
+    return claims.get("sub") if claims else None
 
 
 # Dependency: resolves the logged-in user from the Authorization header, or raises 401
@@ -69,11 +73,12 @@ def get_current_user(
     )
     if not credentials:
         raise unauthorized
-    user_id = decode_access_token(credentials.credentials)
-    if not user_id:
+    claims = decode_access_claims(credentials.credentials)
+    if not claims or not claims.get("sub"):
         raise unauthorized
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
+    user = db.query(User).filter(User.id == claims["sub"]).first()
+    # A token from before the last password reset no longer works (tokens without the claim count as version 0)
+    if not user or claims.get("tv", 0) != (user.token_version or 0):
         raise unauthorized
     return user
 

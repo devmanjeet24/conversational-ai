@@ -59,4 +59,7 @@ from backend.app.core.config import settings  # noqa: E402
 
 # 5 wrong passwords per address + email per 15 minutes; REGISTER_RATE_LIMIT new accounts per address per hour
 login_limiter = FailureLimiter(max_failures=5, window_seconds=15 * 60)
+# Password reset: every "forgot password" request counts (per address); wrong reset tokens are limited like wrong passwords
+forgot_limiter = FailureLimiter(max_failures=max(1, settings.FORGOT_RATE_LIMIT), window_seconds=60 * 60)
+reset_limiter = FailureLimiter(max_failures=10, window_seconds=15 * 60)
 register_limiter = FailureLimiter(max_failures=max(1, settings.REGISTER_RATE_LIMIT), window_seconds=60 * 60)

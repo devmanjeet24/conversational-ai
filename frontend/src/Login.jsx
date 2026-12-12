@@ -3,7 +3,7 @@ import { useAuth } from "./auth.jsx";
 import { Lockup } from "./brand/Logo.jsx";
 import { prefersReducedMotion } from "./motion.js";
 import { Collapse, Field, FieldMessage, GoogleSignIn, PasswordInput, StrengthMeter, SubmitButton, googleEnabled } from "./login/parts.jsx";
-import PreviewPanel from "./login/PreviewPanel.jsx";
+import LoginAside from "./login/Aside.jsx";
 import { MIN_PASSWORD_LENGTH, scorePassword } from "./login/passwordStrength.js";
 import { useMediaQuery } from "./login/hooks.js";
 
@@ -207,6 +207,11 @@ export default function Login() {
                       onCapsChange={setCaps}
                       inputRef={passRef}
                     />
+                    {!isSignup && (
+                      <p className="login__forgot">
+                        <a className="login__link" href="/forgot-password">Forgot password?</a>
+                      </p>
+                    )}
                     <FieldMessage id={id("caps")} tone="hint" icon="capsLock">{caps ? "Caps Lock is on" : null}</FieldMessage>
                     <FieldMessage id={id("password-err")} tone="error">{errors.password}</FieldMessage>
                     <Collapse open={isSignup}>
@@ -239,18 +244,7 @@ export default function Login() {
         </footer>
       </section>
 
-      {wide && (
-        <aside className="login__preview">
-          <svg className="login__noise" aria-hidden="true" focusable="false">
-            <filter id="login-noise" x="0" y="0" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
-              <feColorMatrix type="saturate" values="0" />
-            </filter>
-            <rect width="100%" height="100%" filter="url(#login-noise)" />
-          </svg>
-          <PreviewPanel />
-        </aside>
-      )}
+      {wide && <LoginAside />}
     </div>
   );
 }

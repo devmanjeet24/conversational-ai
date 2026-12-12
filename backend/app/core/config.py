@@ -36,6 +36,16 @@ class Settings:
     # New accounts allowed per address per hour (0 = no limit). Off while DEBUG is on so local tests can create many users.
     REGISTER_RATE_LIMIT: int = int(os.getenv("REGISTER_RATE_LIMIT_PER_HOUR", "0" if DEBUG else "20"))
 
+    # Password reset: how the reset email is delivered and where its link points.
+    #   EMAIL_BACKEND=console  (default) no email is sent; with DEBUG on, the message (with the link) is printed in the server console
+    #   EMAIL_BACKEND=memory   tests only: messages are kept in a list
+    # A real provider (SMTP, Resend, ...) plugs in at core/mailer.py.
+    EMAIL_BACKEND: str = os.getenv("EMAIL_BACKEND", "console").lower()
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    RESET_TOKEN_MINUTES: int = int(os.getenv("RESET_TOKEN_MINUTES", "30"))
+    # "Forgot password" requests allowed per address per hour (0 = no limit). Off while DEBUG is on.
+    FORGOT_RATE_LIMIT: int = int(os.getenv("FORGOT_RATE_LIMIT_PER_HOUR", "0" if DEBUG else "5"))
+
     # Auth: JWT signing + Google Sign-In
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM: str = "HS256"

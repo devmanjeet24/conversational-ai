@@ -10,6 +10,7 @@ const ShellSkeleton = lazy(() => import("./shell/ShellSkeleton.jsx"));
 import { useSkeleton } from "./hooks.js";
 import { NotFound } from "./status/StatusPage.jsx";
 import { parseRoute } from "./route.js";
+import Recover from "./Recover.jsx";
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -17,7 +18,10 @@ export default function App() {
   // Temporary design-system page (no login needed)
   if (SHOW_STYLEGUIDE && window.location.pathname.replace(/\/$/, "") === "/styleguide") return <Suspense fallback={null}><Styleguide /></Suspense>;
   // Only "/", "/c/<id>" and "/settings" (and the dev-only styleguide above) exist; any other path is a 404
-  if (parseRoute(window.location.pathname).kind === "notfound") return <NotFound />;
+  const route = parseRoute(window.location.pathname);
+  if (route.kind === "notfound") return <NotFound />;
+  // Password recovery is for people who cannot log in, so it shows whether or not a session exists
+  if (route.kind === "forgot" || route.kind === "reset") return <Recover mode={route.kind} />;
   if (showShellSkel) return <Suspense fallback={null}><ShellSkeleton /></Suspense>;
   if (loading) return null;
   return user ? <Suspense fallback={null}><Chat /></Suspense> : <Login />;

@@ -8,6 +8,11 @@ describe("parseRoute", () => {
     expect(parseRoute("/settings")).toEqual({ kind: "settings" });
     expect(parseRoute("/c/3f2a9c1e-77aa-4b1d-9e0e-1c2d3e4f5a6b")).toEqual({ kind: "chat", id: "3f2a9c1e-77aa-4b1d-9e0e-1c2d3e4f5a6b" });
   });
+  it("knows the password recovery screens", () => {
+    expect(parseRoute("/forgot-password")).toEqual({ kind: "forgot" });
+    expect(parseRoute("/reset-password/")).toEqual({ kind: "reset" });
+    expect(parseRoute("/reset-password/x").kind).toBe("notfound");
+  });
   it("ignores a trailing slash", () => {
     expect(parseRoute("/settings/")).toEqual({ kind: "settings" });
     expect(parseRoute("/c/abc/")).toEqual({ kind: "chat", id: "abc" });
