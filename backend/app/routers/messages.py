@@ -21,6 +21,10 @@ router = APIRouter(
     dependencies=[Depends(require_conversation_access)]  # login + ownership check on every route
 )
 
+GENERIC_STREAM_ERROR = "The assistant could not answer right now. Please try again in a moment."
+GENERIC_MEMORY_ERROR = "Your message was answered, but the memory could not be updated."
+
+
 # When the reader stops the reply (Stop button / closed tab) keep what was said: save the user message and the partial reply.
 # The memory update (summary / entities / triples) is skipped for a turn that was cut short.
 def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str) -> None:
@@ -64,8 +68,9 @@ async def stream_chat_turn(
         save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens))
         raise
     except Exception as e:
-        logger.error(f"Streaming error for conversation {conversation_id}: {e}")
-        yield f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n"
+        # The real error (it can name the provider, a key or a URL) goes to the server log only
+        logger.exception(f"Streaming error for conversation {conversation_id}: {e}")
+        yield f"data: {json.dumps({'type': 'error', 'error': GENERIC_STREAM_ERROR})}\n\n"
         return
 
     # Step 4: After streaming finishes, save the dialogue turn and trigger background memory extraction
@@ -80,8 +85,8 @@ async def stream_chat_turn(
         )
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"
     except Exception as e:
-        logger.error(f"Post-turn memory update failed for conversation {conversation_id}: {e}")
-        yield f"data: {json.dumps({'type': 'done', 'error': str(e)})}\n\n"
+        logger.exception(f"Post-turn memory update failed for conversation {conversation_id}: {e}")
+        yield f"data: {json.dumps({'type': 'done', 'error': GENERIC_MEMORY_ERROR})}\n\n"
     finally:
         bg_db.close()
 
