@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayGroup, groupConversations, groupLabelOf, matchRanges, parseDate, splitByRanges, timeLabel } from "./grouping.js";
+import { dayGroup, groupConversations, groupLabelOf, matchRanges, parseDate, softRanges, splitByRanges, timeLabel } from "./grouping.js";
 import { toneIndex } from "../ui/avatarTone.js";
 
 // Wednesday 2026-12-09, 15:00 local
@@ -96,5 +96,17 @@ describe("toneIndex", () => {
   it("spreads different names over several tones", () => {
     const tones = new Set(["Priya", "Rohan", "Ananya", "Vikram", "Meera", "Arjun", "Sara", "Dev"].map(toneIndex));
     expect(tones.size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+describe("softRanges", () => {
+  it("marks every word that is present and ignores the ones that are not", () => {
+    expect(softRanges("Alice leads Project Falcon", "falcon alice banana")).toEqual([[0, 5], [20, 26]]);
+  });
+  it("is case-insensitive, merges overlaps and never returns null", () => {
+    expect(softRanges("aaaa", "aa a")).toEqual([[0, 4]]);
+    expect(softRanges("nothing here", "zzz")).toEqual([]);
+    expect(softRanges("text", "")).toEqual([]);
   });
 });

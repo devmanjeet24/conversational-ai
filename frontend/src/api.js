@@ -55,6 +55,7 @@ export const api = {
     request(`/api/conversations?archived=${archived}${search ? `&search=${encodeURIComponent(search)}` : ""}`),
   createConversation: (payload) => request("/api/conversations", { method: "POST", body: payload }),
   getConversation: (id) => request(`/api/conversations/${id}`),
+  searchMessages: (q) => request(`/api/search?q=${encodeURIComponent(q)}&limit=20`),
   updateConversation: (id, payload) => request(`/api/conversations/${id}`, { method: "PATCH", body: payload }),
   deleteConversation: (id) => request(`/api/conversations/${id}`, { method: "DELETE" }),
   togglePin: (id) => request(`/api/conversations/${id}/pin`, { method: "POST" }),

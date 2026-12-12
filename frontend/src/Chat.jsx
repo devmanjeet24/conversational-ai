@@ -532,6 +532,45 @@ export default function Chat() {
     const [live, archived] = await Promise.all([api.conversations(false, q), api.conversations(true, q)]);
     return [...live, ...archived].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
   }, []);
+
+  // A message found by the palette: open its chat, then scroll to the message and wash it with a soft highlight
+  const pendingFocus = useRef(null);
+  const focusMessage = (id) => {
+    const el = messagesRef.current?.querySelector(`[data-message-id="${CSS.escape(id)}"]`);
+    if (!el) return false;
+    el.setAttribute("data-found", "");
+    setTimeout(() => el.removeAttribute("data-found"), 2800);
+    // Older turns are laid out lazily (content-visibility), so their real height only appears once they are near. Scrolling
+    // moves things, so align again on the next frames until the message stops shifting.
+    let last = null;
+    let tries = 0;
+    const align = () => {
+      el.scrollIntoView({ block: "center" });
+      const top = el.getBoundingClientRect().top;
+      if (top !== last && tries++ < 8) {
+        last = top;
+        requestAnimationFrame(align);
+      }
+    };
+    align();
+    return true;
+  };
+  const openMessage = async (hit) => {
+    if (hit.conversation_id === activeId && active) {
+      requestAnimationFrame(() => focusMessage(hit.message_id)); // already open: just go to it
+      return;
+    }
+    pendingFocus.current = hit.message_id;
+    await selectConversation(hit.conversation_id);
+  };
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id || (phase !== "in" && phase !== "idle") || !messages.length) return;
+    pendingFocus.current = null;
+    // two frames: let the chat paint and the list settle its own scroll first, then move to the message
+    requestAnimationFrame(() => requestAnimationFrame(() => focusMessage(id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, phase]);
   const openPalette = () => {
     shell.closeOverlays();
     setPaletteOpen(true);
@@ -787,7 +826,9 @@ export default function Chat() {
         onClose={() => setPaletteOpen(false)}
         recent={conversations.filter((c) => !c.is_archived)}
         searchChats={searchChats}
+        searchMessages={api.searchMessages}
         onOpenChat={selectConversation}
+        onOpenMessage={openMessage}
         actions={[
           { id: "new", label: "New chat", icon: "plus", shortcut: keys.newChat, run: newChat },
           { id: "theme", label: "Toggle theme", icon: "sun", run: () => cycleTheme() },

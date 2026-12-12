@@ -35,6 +35,10 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
 /* One centred column: 28px between turns, 12px between the parts of a turn */
 .m-col { display: flex; flex-direction: column; gap: 28px; max-width: 720px; margin: 0 auto; }
 .m-turn { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* A message opened from search: a soft accent wash behind it that fades out (opacity only) */
+.m-turn[data-found] { position: relative; isolation: isolate; }
+.m-turn[data-found]::before { content: ""; position: absolute; inset: -10px -14px; z-index: -1; border-radius: var(--r-md); background: var(--accent-soft); pointer-events: none; animation: m-found 2.6s ease-out forwards; }
+@keyframes m-found { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 /* Long chats: turns far from the end are not laid out until they scroll near */
 .m-turn:nth-last-child(n + 8) { content-visibility: auto; contain-intrinsic-size: auto 160px; }
 

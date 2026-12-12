@@ -53,11 +53,17 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Test:** `frontend/e2e/routing.spec.js` (11 browser tests) aur `frontend/src/route.test.js` (5 unit tests).
 
 ### F2. Messages ke andar search
-**Status: Waiting**
+**Status: Done**
 
 - **Kya hai:** Abhi search sirf chat ke *titles* mein hota hai. Isme aap likhe hue *messages ke andar* bhi dhoondh paoge.
 - **Kyu zaroori:** "Wo recipe kis chat mein thi?" jaisi cheez ke liye chat ka title kaafi nahi hota.
 - **Kaise kaam karega:** Search box (Ctrl+K) mein likho, to matching messages ka snippet dikhega, aur click karte hi us chat mein wahi message khulega.
+- **Kaise test karein:**
+  1. Kisi chat mein koi khaas shabd likho (jaise "falcon"), jawab aane do.
+  2. `Ctrl+K` (Mac par `Cmd+K`) dabao aur wahi shabd type karo.
+  3. "Messages" section mein snippet dikhega, matching shabd highlighted, aur dayein side chat ka naam.
+  4. Enter ya click karo: chat khulega, message beech mein scroll hoga aur thodi der halka highlight rahega.
+- **Dhyan dene wali baatein:** Sirf aapke apne chats mein search hota hai. Kam se kam 2 akshar chahiye. Ek query mein saare shabd message mein hone chahiye (koi bhi order). `%` aur `_` jaise symbols normal text ki tarah dhundhe jaate hain. Max 20 results (palette mein 8). Bahut zyada messages (lakhon) hone par baad mein trigram index chahiye ho sakta hai.
 
 ### F3. Password reset aur email verification
 **Status: Waiting**

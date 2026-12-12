@@ -314,6 +314,13 @@
 .pal__icon { display: inline-flex; flex: none; width: 18px; justify-content: center; color: var(--muted); }
 .pal__label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pal__sub { flex: none; font-size: var(--fs-12); color: var(--muted); }
+.pal__sub--chat { max-width: 38%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Phones: a message result takes two lines for the text (so the matched words are not cut off) and the chat name goes under it */
+@media (max-width: 719.98px) {
+  .pal__item--msg { flex-wrap: wrap; row-gap: 2px; padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .pal__item--msg .pal__label { flex: 1 1 calc(100% - 18px - var(--space-3)); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .pal__item--msg .pal__sub--chat { flex: 1 0 100%; max-width: 100%; padding-left: calc(18px + var(--space-3)); }
+}
 .pal__check { flex: none; color: var(--text); }
 .pal-mark { color: inherit; background: var(--accent-soft); border-radius: 2px; }
 .pal__empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); color: var(--muted); font-size: var(--fs-14); }

@@ -81,6 +81,23 @@ export function matchRanges(text, query) {
   return merged;
 }
 
+// Like matchRanges, but never null: highlights whichever words of `query` occur in `text` (used for message snippets,
+// which are a short piece of a longer message and may hold only some of the words).
+export function softRanges(text, query) {
+  const words = (query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = text.toLowerCase();
+  const ranges = [];
+  for (const w of words) for (let i = hay.indexOf(w); i !== -1; i = hay.indexOf(w, i + w.length)) ranges.push([i, i + w.length]);
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
+  return merged;
+}
+
 // [{ text, match }] pieces for rendering highlights
 export function splitByRanges(text, ranges) {
   if (!ranges?.length) return [{ text, match: false }];

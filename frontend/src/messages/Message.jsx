@@ -68,7 +68,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
 
   if (user) {
     return (
-      <article className="m-turn m-turn--user" aria-label="You said" data-new={isNew || undefined}>
+      <article className="m-turn m-turn--user" aria-label="You said" data-message-id={message.id} data-new={isNew || undefined}>
         <div className="m-bubble">{message.content}</div>
         <div className="m-actions m-actions--user">
           <CopyButton getText={() => message.content} align="end" />
@@ -83,7 +83,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
   }
 
   return (
-    <article className="m-turn m-turn--ai" aria-label={`${name} replied`} data-latest={latest || undefined} data-streaming={streaming || undefined}>
+    <article className="m-turn m-turn--ai" aria-label={`${name} replied`} data-message-id={message.id} data-latest={latest || undefined} data-streaming={streaming || undefined}>
       <header className="m-head">
         <AiAvatar name={persona?.name} size={20} tone />
         <span className="m-name">{name}</span>

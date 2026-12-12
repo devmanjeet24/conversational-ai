@@ -13,7 +13,8 @@ from backend.app.routers import (
     conversations_router,
     messages_router,
     memory_router,
-    personas_router
+    personas_router,
+    search_router
 )
 
 # Configure logging
@@ -72,6 +73,7 @@ app.include_router(conversations_router)
 app.include_router(messages_router)
 app.include_router(memory_router)
 app.include_router(personas_router)
+app.include_router(search_router)
 
 # Root Endpoint: Returns high-level API metadata, documentation URLs, and supported memory strategies
 @app.get("/", tags=["System"])

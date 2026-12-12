@@ -110,7 +110,7 @@ test("palette: Ctrl+K, search, Enter opens the chat, Esc closes", async ({ page 
   await expect(d).toBeVisible();
   await expect(d.getByRole("combobox")).toBeFocused(); // the input mounts a moment after the dialog opens
   await page.keyboard.type("zzzqq");
-  await expect(d.getByText("No chats match your search")).toBeVisible();
+  await expect(d.getByText("No chats or messages match your search")).toBeVisible();
   await d.getByRole("button", { name: "Clear" }).click();
   await expect(d.getByRole("combobox")).toHaveValue("");
   await page.keyboard.press("Escape");
