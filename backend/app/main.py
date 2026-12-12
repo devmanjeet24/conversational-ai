@@ -54,6 +54,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+if "*" in settings.CORS_ORIGINS and not settings.DEBUG:
+    logger.warning("CORS_ORIGINS is '*': every website may call this API. Set it to your frontend URL.")
+
 # CORS Configuration: Enables secure cross-origin requests for the React frontend application
 app.add_middleware(
     CORSMiddleware,

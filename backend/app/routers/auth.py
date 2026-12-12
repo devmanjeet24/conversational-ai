@@ -1,10 +1,11 @@
 import logging
 import re
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
+from backend.app.core.rate_limit import client_ip, login_limiter, register_limiter
 from backend.app.core.security import (
     create_access_token, get_current_user, hash_password, verify_password
 )
@@ -34,7 +35,11 @@ def _token_response(user: User) -> TokenResponse:
 
 # Register: creates an email + password account and logs the user in
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    if settings.REGISTER_RATE_LIMIT > 0:
+        ip_key = f"register:{client_ip(request)}"
+        register_limiter.check(ip_key)
+        register_limiter.fail(ip_key)  # every sign-up counts, so one address cannot mass-create accounts
     email = payload.email.strip().lower()
     existing = db.query(User).filter(User.email == email).first()
     if existing:
@@ -56,15 +61,19 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 # Login: verifies email + password and returns a JWT access token
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
+    key = f"login:{client_ip(request)}:{email}"
+    login_limiter.check(key)  # 429 once too many wrong passwords were tried for this email from this address
     user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(payload.password, user.password_hash):
+        login_limiter.fail(key)
         # Same message for unknown email and wrong password (does not reveal which emails exist)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
         )
+    login_limiter.reset(key)
     return _token_response(user)
 
 

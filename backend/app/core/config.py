@@ -33,15 +33,21 @@ class Settings:
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
     GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     
+    # New accounts allowed per address per hour (0 = no limit). Off while DEBUG is on so local tests can create many users.
+    REGISTER_RATE_LIMIT: int = int(os.getenv("REGISTER_RATE_LIMIT_PER_HOUR", "0" if DEBUG else "20"))
+
     # Auth: JWT signing + Google Sign-In
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
 
-    # CORS: comma-separated list of allowed frontend origins ("*" = allow all)
+    # CORS: comma-separated list of allowed frontend origins. The default allows only the local dev frontends;
+    # set CORS_ORIGINS to your real site (e.g. https://app.example.com) in production. "*" allows every website.
     CORS_ORIGINS: list = [
-        o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
+        o.strip() for o in os.getenv(
+            "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173"
+        ).split(",") if o.strip()
     ]
 
     # Context Window Budget Allocation (Total: 4,000 tokens)

@@ -50,3 +50,11 @@ def conv(client, user):
     r = client.post("/api/conversations", headers=user["headers"], json={"title": "t"})
     assert r.status_code == 201, r.text
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    from backend.app.core.rate_limit import login_limiter, register_limiter
+    login_limiter.clear()
+    register_limiter.clear()
+    yield
