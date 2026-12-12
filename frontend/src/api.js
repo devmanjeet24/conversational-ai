@@ -29,7 +29,9 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
     } catch {
       /* ignore non-JSON error bodies */
     }
-    throw new Error(detail);
+    const err = new Error(detail);
+    err.status = res.status;
+    throw err;
   }
   return res.json();
 }

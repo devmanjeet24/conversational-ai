@@ -9,14 +9,15 @@ const Styleguide = SHOW_STYLEGUIDE ? lazy(() => import("./Styleguide.jsx")) : nu
 const ShellSkeleton = lazy(() => import("./shell/ShellSkeleton.jsx"));
 import { useSkeleton } from "./hooks.js";
 import { NotFound } from "./status/StatusPage.jsx";
+import { parseRoute } from "./route.js";
 
 export default function App() {
   const { user, loading } = useAuth();
   const showShellSkel = useSkeleton(loading); // fast session restore shows nothing; slow shows the shell skeleton for >= 300ms
   // Temporary design-system page (no login needed)
   if (SHOW_STYLEGUIDE && window.location.pathname.replace(/\/$/, "") === "/styleguide") return <Suspense fallback={null}><Styleguide /></Suspense>;
-  // Only "/" (and the dev-only styleguide above) exist; any other path is a 404
-  if (window.location.pathname.replace(/\/$/, "") !== "") return <NotFound />;
+  // Only "/", "/c/<id>" and "/settings" (and the dev-only styleguide above) exist; any other path is a 404
+  if (parseRoute(window.location.pathname).kind === "notfound") return <NotFound />;
   if (showShellSkel) return <Suspense fallback={null}><ShellSkeleton /></Suspense>;
   if (loading) return null;
   return user ? <Suspense fallback={null}><Chat /></Suspense> : <Login />;

@@ -10,6 +10,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     setToken(null);
+    // The next person to sign in must not land on the previous person's chat address
+    if (window.location.pathname !== "/") window.history.replaceState(null, "", "/");
     setUser(null);
   }, []);
 

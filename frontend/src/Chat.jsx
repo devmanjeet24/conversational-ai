@@ -21,6 +21,7 @@ import MessageList from "./messages/MessageList.jsx";
 import Composer from "./composer/Composer.jsx";
 import Welcome from "./welcome/Welcome.jsx";
 import { readDraft, writeDraft } from "./composer/helpers.js";
+import { parseRoute, pathFor } from "./route.js";
 const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
 const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
 import TopBar from "./topbar/TopBar.jsx";
@@ -197,6 +198,13 @@ export default function Chat() {
     } catch (e) {
       ready = true;
       if (seq !== switchSeq.current) return;
+      if (e.status === 404) {
+        // An old or mistyped link, or a chat that was deleted: go back to the welcome screen and say so
+        closeChat();
+        toast.error("Chat not found", { description: "That link may be old, or the chat was deleted." });
+        setPhase("idle");
+        return;
+      }
       setError(e.message);
       setPhase("idle");
     }
@@ -379,6 +387,7 @@ export default function Chat() {
   };
 
   const closeChat = () => {
+    replaceNext.current = true; // leaving a chat that is gone (deleted, archived, not found): the address is replaced, not stacked
     abortRef.current?.abort();
     switchSeq.current++;
     setActiveId(null);
@@ -536,6 +545,66 @@ export default function Chat() {
   }, [phase]);
 
   const showMsgSkel = useSkeleton(!active || phase === "loading", { min: 0 }); // the 300ms hold is applied where the data arrives (selectConversation)
+  // ---- The address follows the screen (see route.js): /c/<id> for a chat, /settings for Settings, / for the welcome screen.
+  // Reload and shared links open the right screen, and the browser's back / forward buttons move between them.
+  const bootRoute = useRef(parseRoute(window.location.pathname)); // what the page was opened on, until the state has caught up
+  const replaceNext = useRef(false);
+  const latest = useRef({});
+  latest.current = { activeId, settingsOpen, selectConversation, closeChat };
+
+  useEffect(() => {
+    const r = bootRoute.current;
+    if (r.kind === "chat") selectConversation(r.id);
+    else if (r.kind === "settings") setSettingsOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const want = pathFor({ settingsOpen, chatId: activeId });
+    const boot = bootRoute.current;
+    if (boot) {
+      // Opened on a link: wait until the state has caught up with that address, so the first render cannot overwrite it
+      const opened = pathFor({ settingsOpen: boot.kind === "settings", chatId: boot.kind === "chat" ? boot.id : null });
+      if (want !== opened) return;
+      bootRoute.current = null;
+    }
+    const cur = window.location.pathname;
+    const replace = replaceNext.current;
+    replaceNext.current = false;
+    if (cur === want) return;
+    const hist = window.history;
+    if (cur === "/settings" && !settingsOpen) {
+      // Settings was closed. If it was opened from the screen we are returning to, step back so Back does not reopen it.
+      if (hist.state?.fromApp && hist.state.from === want) hist.back();
+      else hist.replaceState(null, "", want);
+    } else if (settingsOpen) {
+      hist.pushState({ fromApp: true, from: cur }, "", want);
+    } else if (replace) {
+      hist.replaceState(null, "", want);
+    } else {
+      hist.pushState(null, "", want);
+    }
+  }, [activeId, settingsOpen]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const r = parseRoute(window.location.pathname);
+      const { activeId: openId, selectConversation: select, closeChat: close } = latest.current;
+      if (r.kind === "settings") {
+        setSettingsOpen(true);
+        return;
+      }
+      setSettingsOpen(false);
+      if (r.kind === "chat") {
+        if (r.id !== openId) select(r.id);
+      } else if (r.kind === "home" && openId) {
+        close();
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   const hasChat = !!activeId;
   const mod = isMac() ? "⌘" : "Ctrl+";
   const keys = { newChat: isMac() ? "⇧⌘O" : "Ctrl+Shift+O", search: `${mod}K` };

@@ -43,12 +43,14 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 ## Features
 
 ### F1. Chats ke asli links (URLs)
-**Status: Waiting**
+**Status: Done**
 
 - **Kya hai:** Abhi app mein sirf ek hi address hai (`/`). Har chat ka apna address hoga, jaise `/c/abc123`, aur Settings ka `/settings`.
 - **Kyu zaroori:** Abhi page reload karte hi khuli hui chat gayab ho jaati hai. Back button kaam nahi karta, aur chat ka link kisi ko bhej nahi sakte. Ye sabse basic cheez hai jo har chat app mein hoti hai.
 - **Kaise kaam karega:** Chat kholte hi address badal jaayega. Reload karne par wahi chat khulegi. Back/forward buttons chats ke beech chalenge. Galat chat id par "not found" dikhega.
 - **Risk:** Kam. Frontend ka routing badalta hai, backend nahi.
+- **Ab kaise kaam karta hai:** `/` welcome screen, `/c/<id>` chat, `/settings` Settings. Reload par wahi screen khulti hai, back/forward chalte hain, aur galat ya doosre ke chat ka link "Chat not found" dikhakar `/` par le jaata hai. Logged-out user chat link kholta hai to login aata hai aur login ke baad wahi chat khulti hai.
+- **Test:** `frontend/e2e/routing.spec.js` (11 browser tests) aur `frontend/src/route.test.js` (5 unit tests).
 
 ### F2. Messages ke andar search
 **Status: Waiting**
