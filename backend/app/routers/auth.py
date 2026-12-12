@@ -1,6 +1,7 @@
 import logging
 import re
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -9,7 +10,9 @@ from backend.app.core.rate_limit import client_ip, login_limiter, register_limit
 from backend.app.core.security import (
     create_access_token, get_current_user, hash_password, verify_password
 )
-from backend.app.models.db_models import Conversation, Entity, Persona, User
+from backend.app.models.db_models import (
+    Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
+)
 from backend.app.models.schemas import (
     AvatarRequest, GoogleLoginRequest, LoginRequest, RegisterRequest, TokenResponse, UpdateProfileRequest, UserResponse
 )
@@ -173,14 +176,17 @@ def clear_avatar(user: User = Depends(get_current_user), db: Session = Depends(g
 def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if confirm != "DELETE":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Send confirm=DELETE to delete the account.")
-    for conv in db.query(Conversation).filter(Conversation.user_id == user.id).all():
-        db.delete(conv)
-    db.flush()
-    for ent in db.query(Entity).filter(Entity.user_id == user.id).all():
-        db.delete(ent)
-    for persona in db.query(Persona).filter(Persona.owner_id == user.id).all():
-        db.delete(persona)
-    db.flush()
-    db.delete(user)
+    # Bulk deletes, children first (a handful of statements instead of loading and deleting every row one by one).
+    # Written out explicitly so it does not depend on database-level cascades, which older databases may not have.
+    chat_ids = select(Conversation.id).where(Conversation.user_id == user.id)
+    entity_ids = select(Entity.id).where(or_(Entity.user_id == user.id, Entity.conversation_id.in_(chat_ids)))
+    db.query(EntityHistory).filter(EntityHistory.entity_id.in_(entity_ids)).delete(synchronize_session=False)
+    db.query(Entity).filter(or_(Entity.user_id == user.id, Entity.conversation_id.in_(chat_ids))).delete(synchronize_session=False)
+    db.query(KGTriple).filter(KGTriple.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
+    db.query(ConversationSummary).filter(ConversationSummary.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
+    db.query(Message).filter(Message.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
+    db.query(Conversation).filter(Conversation.user_id == user.id).delete(synchronize_session=False)
+    db.query(Persona).filter(Persona.owner_id == user.id).delete(synchronize_session=False)
+    db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
     db.commit()
     return {"status": "deleted"}
