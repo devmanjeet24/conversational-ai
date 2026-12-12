@@ -148,9 +148,10 @@ def get_graph_data(
             detail=f"Conversation '{conversation_id}' not found."
         )
 
+    # Explicit order: without ORDER BY the database may return rows in any order, so the graph list would shuffle
     triples = db.query(KGTriple).filter(
         KGTriple.conversation_id == conversation_id
-    ).all()
+    ).order_by(KGTriple.id.asc()).all()
 
     nodes_map = {}
     links = []
