@@ -86,6 +86,7 @@ test("typing while listening takes over from the microphone", async ({ page }) =
   await open(page);
   await page.getByRole("button", { name: "Voice typing" }).click();
   await page.evaluate(() => window.__rec[0].say(["hello"]));
+  await expect(page.locator("#message-input")).toHaveValue("hello"); // let the box show it before typing (under load React lags a moment)
   await page.locator("#message-input").pressSequentially(" typed");
   expect(await page.evaluate(() => window.__rec[0].aborted)).toBe(true);
   await page.evaluate(() => window.__rec[0].say(["hello and a late word"]));
