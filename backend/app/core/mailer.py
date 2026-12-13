@@ -71,6 +71,15 @@ def warn_if_not_ready() -> None:
         logger.warning("FRONTEND_URL is %s: reset links in emails would point at localhost. Set it to your real site.", settings.FRONTEND_URL)
 
 
+def _ssl_context() -> ssl.SSLContext:
+    """Trusted certificates: certifi's list when installed (some Python installs, e.g. python.org on macOS, ship none)."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def _send_resend(msg: Email) -> None:
     payload = json.dumps({"from": settings.EMAIL_FROM, "to": [msg.to], "subject": msg.subject, "text": msg.body}).encode()
     req = urllib.request.Request(
@@ -84,7 +93,7 @@ def _send_resend(msg: Email) -> None:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT_SECONDS) as resp:
+        with urllib.request.urlopen(req, timeout=settings.EMAIL_TIMEOUT_SECONDS, context=_ssl_context()) as resp:
             if resp.status >= 300:
                 raise RuntimeError(f"Resend answered HTTP {resp.status}")
     except urllib.error.HTTPError as e:
@@ -99,7 +108,7 @@ def _send_smtp(msg: Email) -> None:
     m["Subject"] = msg.subject
     m.set_content(msg.body)
     host, port, timeout = settings.SMTP_HOST, settings.SMTP_PORT, settings.EMAIL_TIMEOUT_SECONDS
-    ctx = ssl.create_default_context()
+    ctx = _ssl_context()
     if settings.SMTP_SECURITY == "ssl":
         server = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ctx)
     else:

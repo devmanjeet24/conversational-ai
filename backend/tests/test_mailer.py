@@ -23,7 +23,7 @@ def test_resend_posts_the_message_with_the_key_and_a_user_agent(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): return False
 
-    def fake_urlopen(req, timeout):
+    def fake_urlopen(req, timeout, context=None):
         seen.update(url=req.full_url, headers=dict(req.header_items()), body=json.loads(req.data), timeout=timeout)
         return Resp()
 
@@ -39,7 +39,7 @@ def test_resend_posts_the_message_with_the_key_and_a_user_agent(monkeypatch):
 def test_resend_refusal_raises_with_the_reason_and_without_the_key(monkeypatch):
     _use(monkeypatch, EMAIL_BACKEND="resend", RESEND_API_KEY="re_secret", EMAIL_FROM="a@example.com")
 
-    def refuse(req, timeout):
+    def refuse(req, timeout, context=None):
         raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(b'{"message":"The example.com domain is not verified."}'))
 
     monkeypatch.setattr(mailer.urllib.request, "urlopen", refuse)
