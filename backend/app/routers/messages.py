@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from datetime import datetime, timezone
 from typing import List, AsyncIterator, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -12,6 +13,7 @@ from backend.app.models.db_models import Conversation, Message
 from backend.app.models.schemas import MessageCreate, MessageResponse
 from backend.app.chains.sequential import execute_sequential_chain, post_turn_update
 from backend.app.core.context_manager import count_tokens
+from backend.app.memory.rewind import rewind_from
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +120,25 @@ async def send_message(
             "X-Accel-Buffering": "no"
         }
     )
+
+# Rewind: deletes this message and everything after it (and what the memory learned from them). Powers "edit message" and "regenerate".
+@router.delete("/{conversation_id}/messages/from/{message_id}")
+def delete_from_message(
+    conversation_id: str,
+    message_id: str,
+    db: Session = Depends(get_db)
+):
+    result = rewind_from(db, conversation_id, message_id)
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Message not found in this conversation."
+        )
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if conv:
+        conv.updated_at = datetime.now(timezone.utc)
+        db.commit()
+    return result
 
 # List Messages: Retrieves all messages for a conversation ordered chronologically
 @router.get("/{conversation_id}/messages", response_model=List[MessageResponse])

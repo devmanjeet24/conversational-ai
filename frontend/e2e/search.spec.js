@@ -11,7 +11,7 @@ const msg = (i, content) => ({ id: `m-${i}`, conversation_id: convId, role: i % 
 const hit = (i, snippet) => ({ message_id: `m-${i}`, conversation_id: convId, conversation_title: "Falcon chat", is_archived: false, role: "user", snippet, created_at: NOW });
 
 test.beforeAll(async ({ request }) => {
-  const r = await request.post(`${API}/api/auth/register`, { data: { email: `e2e-search-${Date.now()}@example.com`, password: "E2eSearch#2026", name: "E2E Search" } });
+  const r = await request.post(`${API}/api/auth/register`, { data: { email: `e2e-search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`, password: "E2eSearch#2026", name: "E2E Search" } });
   token = (await r.json()).access_token;
   const c = await request.post(`${API}/api/conversations`, { headers: { Authorization: `Bearer ${token}` }, data: { title: "Falcon chat" } });
   convId = (await c.json()).id;

@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { AiAvatar, Icon, IconButton, IconSwap, Menu, Tooltip } from "../ui";
+import { AiAvatar, Button, Icon, IconButton, IconSwap, Menu, Tooltip } from "../ui";
 import { parseDate } from "../sidebar/grouping.js";
 import { copyText } from "./clipboard.js";
 import { useFeedback } from "./feedback.js";
@@ -35,6 +35,57 @@ function CopyButton({ getText, label = "Copy", align = "center" }) {
   );
 }
 
+const MAX_EDIT_CHARS = 32000; // the server's limit for one message
+
+// A sent message turned into a small editor. Ctrl/Cmd+Enter sends, Esc cancels.
+function EditBox({ initial, onCancel, onSave }) {
+  const [text, setText] = useState(initial);
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  // Grow with the text (up to the CSS max-height)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+  const clean = text.trim();
+  const canSave = !!clean && clean !== initial.trim() && clean.length <= MAX_EDIT_CHARS;
+  const save = () => canSave && onSave(clean);
+  return (
+    <div className="m-edit">
+      <textarea
+        ref={ref}
+        className="m-edit__input"
+        aria-label="Edit your message"
+        value={text}
+        rows={1}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onCancel();
+          } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            save();
+          }
+        }}
+      />
+      <p className="m-edit__hint">This replaces everything after this message. What the memory learned from those messages is taken back.</p>
+      <div className="m-edit__bar">
+        <Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button size="sm" disabled={!canSave} onClick={save}>Save and send</Button>
+      </div>
+    </div>
+  );
+}
+
 function Thumb({ kind, value, onToggle }) {
   const on = value === kind;
   const [pop, setPop] = useState(0);
@@ -58,8 +109,9 @@ function Thumb({ kind, value, onToggle }) {
   );
 }
 
-function Message({ message, persona, latest = false, live = false, settling = false, fresh = false, marks, dot, onRegenerate, onEdit, isNew = false }) {
+function Message({ message, persona, latest = false, live = false, settling = false, fresh = false, marks, dot, onRegenerate, onEdit, isNew = false, onEditSave }) {
   const bodyRef = useRef(null);
+  const [editing, setEditing] = useState(false);
   const [feedback, setFeedback] = useFeedback(message.id);
   const user = message.role === "user";
   const name = persona?.name || "Assistant";
@@ -67,13 +119,29 @@ function Message({ message, persona, latest = false, live = false, settling = fa
   const thinking = live && !message.content;
 
   if (user) {
+    // A saved message is edited in place (and replaces what came after it); one that failed to send goes back into the message box
+    const inPlace = !!onEditSave && typeof message.id === "string" && !/^(tmp|local)-|^failed$/.test(message.id);
+    if (editing && inPlace) {
+      return (
+        <article className="m-turn m-turn--user m-turn--editing" aria-label="Editing your message" data-message-id={message.id}>
+          <EditBox
+            initial={message.content}
+            onCancel={() => setEditing(false)}
+            onSave={(text) => {
+              setEditing(false);
+              onEditSave(message, text);
+            }}
+          />
+        </article>
+      );
+    }
     return (
       <article className="m-turn m-turn--user" aria-label="You said" data-message-id={message.id} data-new={isNew || undefined}>
         <div className="m-bubble">{message.content}</div>
         <div className="m-actions m-actions--user">
           <CopyButton getText={() => message.content} align="end" />
-          <Tooltip content="Edit in the message box" side="bottom" align="end">
-            <IconButton size="sm" label="Edit message" onClick={() => onEdit?.(message.content)}>
+          <Tooltip content={inPlace ? "Edit message" : "Edit in the message box"} side="bottom" align="end">
+            <IconButton size="sm" label="Edit message" onClick={() => (inPlace ? setEditing(true) : onEdit?.(message.content))}>
               <Icon name="edit" />
             </IconButton>
           </Tooltip>

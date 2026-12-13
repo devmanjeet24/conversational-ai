@@ -66,7 +66,7 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Dhyan dene wali baatein:** Sirf aapke apne chats mein search hota hai. Kam se kam 2 akshar chahiye. Ek query mein saare shabd message mein hone chahiye (koi bhi order). `%` aur `_` jaise symbols normal text ki tarah dhundhe jaate hain. Max 20 results (palette mein 8). Bahut zyada messages (lakhon) hone par baad mein trigram index chahiye ho sakta hai.
 
 ### F3. Password reset ("Forgot password?")
-**Status: Done** (local dev mode: email asli mein nahi jaata, link server console mein print hota hai)
+**Status: Done** (local dev mein link server console mein print hota hai; asli email Resend/SMTP se jaata hai, dekho `backend/.env.example`)
 
 - **Kya hai:** "Password bhool gaye?" ka link, email par reset link, aur sign-up par email confirm karna.
 - **Kyu zaroori:** Abhi password bhool gaye to account wapas nahi aa sakta.
@@ -86,12 +86,23 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Kya hai:** Sign-up par email par confirm link, taaki koi doosre ka email daal kar account na bana sake.
 - **Kyu baad mein:** Bina asli email bheje ye sirf dikhawa hota. Jab mailer mein real provider jud jaye, tab banayenge.
 
-### F4. Bheja hua message edit karna aur regenerate ke versions
-**Status: Waiting**
+### F4. Bheja hua message edit karna aur regenerate (simple version)
+**Status: Done** (purane versions "1/2, 2/2" wala poora tree nahi banaya, wo Skipped hai)
 
-- **Kya hai:** Apna purana message edit karke dobara bhej sakte ho, aur AI ke jawab ke purane versions bhi bache rahenge ("1/2, 2/2").
-- **Kyu zaroori:** Typo ho gaya ya sawaal badalna ho to poori chat dobara nahi karni padegi.
-- **Dhyaan:** Ye sabse bada feature hai, kyunki message tree jaisa ban jaata hai aur memory (entity/graph) ko bhi sambhalna padta hai.
+- **Kya hai:** Apne bheje hue message par Edit dabao, wahi text badlo aur "Save and send" karo. Us message ke baad ki baatein hat jaati hain aur naye sawaal ka jawab aata hai. Regenerate ab sawaal ko dobara jod'ta nahi, purane jawab ki jagah naya jawab rakhta hai.
+- **Kyu zaroori:** Typo ya sawaal badalne par poori chat dobara nahi karni padti, aur Regenerate se chat mein sawaal 2 baar nahi dikhta.
+- **Memory ka kya hota hai (important):** Jo messages hatte hain unse memory ne jo seekha tha wo wapas liya jaata hai.
+  - Knowledge graph: unhi messages se bane triples delete.
+  - Entities: har entity us version par wapas jaati hai jo bache hue messages se bana tha. Sirf hatay gaye messages se bani entity delete.
+  - Summary: agar summary hatay gaye messages ko cover karti thi to delete (agli baar normal rule se phir ban jaati hai). Purani summary (cut se pehle ki) rehti hai.
+  - Limit: jab memory type badla tha tab bani "pre-switch summary" aur entity ke *global* (cross-chat) copies ko ye nahi chhoota.
+- **Kaise test karein:**
+  1. Kisi chat mein 2-3 sawaal-jawab karo.
+  2. Beech ke sawaal ke upar mouse le jao, pencil (Edit) dabao. Text ek box ban jaata hai, Ctrl/Cmd+Enter se bhejo, Esc se cancel.
+  3. Us sawaal ke baad ke sab messages hat jaate hain aur naya jawab aata hai.
+  4. Aakhri jawab ke neeche Regenerate (ghoomta teer) dabao: sawaal dobara nahi dikhta, sirf jawab badalta hai.
+  5. Knowledge graph memory mein ye try karo to Memory panel mein hataye gaye messages ke triples bhi gayab ho jaate hain.
+- **Backend:** `DELETE /api/conversations/{id}/messages/from/{message_id}` (sirf apni chat par chalta hai).
 
 ### F5. "AI ne kya yaad rakha" har jawab ke saath
 **Status: Waiting**

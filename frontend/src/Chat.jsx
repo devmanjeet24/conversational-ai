@@ -229,7 +229,8 @@ export default function Chat() {
   };
 
   // cid: the chat to send to (the welcome screen creates it first, so the state is not updated yet)
-  const sendContent = async (content, cid = activeId) => {
+  // opts.rewindFrom: id of a saved message to replace: it and everything after it are deleted first (edit / regenerate)
+  const sendContent = async (content, cid = activeId, opts = {}) => {
     if (!content || streaming || !cid) return;
 
     const seq = switchSeq.current;
@@ -240,6 +241,22 @@ export default function Chat() {
     setSettling(false);
     setStreamText("");
     setStreamMarks([]);
+    if (opts.rewindFrom) {
+      try {
+        await api.rewindFrom(cid, opts.rewindFrom);
+      } catch (e) {
+        if (mine()) {
+          setStreaming(false);
+          setError(e.status === 404 ? "That message is already gone. Reload the chat and try again." : e.message);
+        }
+        return;
+      }
+      if (!mine()) return;
+      setMessages((ms) => {
+        const i = ms.findIndex((m) => m.id === opts.rewindFrom);
+        return i < 0 ? ms : ms.slice(0, i);
+      });
+    }
     setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "user", content }]);
     listRef.current?.scrollToBottom("smooth"); // sending is a request to see the answer
 
@@ -360,7 +377,12 @@ export default function Chat() {
   };
 
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
-  const regenerate = () => lastUser && sendContent(lastUser.content); // sends the same prompt again as a new turn (the backend cannot drop a single message)
+  // A message the server has saved (not the optimistic copy of one that is still being sent or that failed)
+  const isSaved = (m) => !!m && typeof m.id === "string" && !/^(tmp|local)-|^failed$|^stream$/.test(m.id);
+  // Regenerate replaces the last turn: the question and its reply are deleted, then the question is asked again
+  const regenerate = () => lastUser && sendContent(lastUser.content, activeId, isSaved(lastUser) ? { rewindFrom: lastUser.id } : {});
+  // Edit a sent message: it and everything after it are replaced by the new text and the reply to it
+  const editSaved = (message, text) => sendContent(text, activeId, { rewindFrom: message.id });
   const editMessage = (text) => {
     updateInput(text);
     requestAnimationFrame(() => {
@@ -773,6 +795,7 @@ export default function Chat() {
                       onRetry={() => turnError && sendContent(turnError.content)}
                       onRegenerate={regenerate}
                       onEdit={editMessage}
+                      onEditSave={editSaved}
                     />
                   )}
                 </div>

@@ -49,6 +49,15 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
   font-size: var(--fs-16); line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--sunken); border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl);
 }
+/* Editing a sent message: the bubble becomes a box as wide as the column */
+.m-turn--editing { align-items: stretch; }
+.m-edit { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--raised); border: 1px solid var(--control-border); border-radius: var(--r-xl); }
+.m-edit:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+/* The box around it shows the focus ring: the field itself stays flat (these beat the global textarea styles) */
+.m-edit .m-edit__input, .m-edit .m-edit__input:focus, .m-edit .m-edit__input:focus-visible { background: transparent; border: 0; border-radius: 0; box-shadow: none; outline: none; padding: 0; }
+.m-edit__input { width: 100%; min-height: 28px; max-height: 40vh; resize: none; padding: 0; font: inherit; font-size: var(--fs-16); line-height: 1.55; color: var(--text); background: transparent; border: 0; outline: none; }
+.m-edit__hint { margin: 0; font-size: var(--fs-12); color: var(--muted); }
+.m-edit__bar { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .m-turn[data-new] { animation: m-in 240ms var(--ease-out); }
 @keyframes m-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 

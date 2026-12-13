@@ -9,7 +9,7 @@ import { useRowReveal } from "../scroll.js";
 const LEAVE_MS = 200; // the trailing dot scales out in 160ms
 
 const MessageList = forwardRef(function MessageList(
-  { scrollRef, onScroll, messages, persona, streaming, settling, streamText, marks, dot, turnError, onRetry, onRegenerate, onEdit },
+  { scrollRef, onScroll, messages, persona, streaming, settling, streamText, marks, dot, turnError, onRetry, onRegenerate, onEdit, onEditSave },
   ref
 ) {
   const contentRef = useRef(null);
@@ -69,6 +69,7 @@ const MessageList = forwardRef(function MessageList(
               fresh={leaving && i === lastAi}
               onRegenerate={streaming ? undefined : onRegenerate}
               onEdit={onEdit}
+              onEditSave={streaming ? undefined : onEditSave}
             />
           ))}
           {streaming && (
