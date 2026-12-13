@@ -66,6 +66,7 @@ export default function Chat() {
     setError("");
   }, [error, toast]);
   const [memoryKey, setMemoryKey] = useState(0);
+  const [learned, setLearned] = useState({}); // user message id -> what the memory picked up from it
   const [switching, setSwitching] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -351,6 +352,39 @@ export default function Chat() {
     setStreamText("");
     setMemoryKey((k) => k + 1);
     loadConversations();
+  };
+
+  // What the memory learned, per user message: loaded when a chat opens and again after every turn
+  useEffect(() => {
+    setLearned({});
+    if (!activeId) return undefined;
+    let on = true;
+    api
+      .learned(activeId)
+      .then((items) => {
+        if (!on) return;
+        const by = {};
+        for (const it of items) (by[it.message_id] ||= []).push(it);
+        setLearned(by);
+      })
+      .catch(() => {}); // the chips are an extra: a failure just shows none
+    return () => {
+      on = false;
+    };
+  }, [activeId, memoryKey]);
+
+  // Take one remembered item back. It disappears at once; if the server refuses, it comes back with the reason.
+  const forget = async (item) => {
+    if (!activeId) return;
+    const drop = (list) => list.filter((x) => !(x.kind === item.kind && x.id === item.id));
+    setLearned((l) => ({ ...l, [item.message_id]: drop(l[item.message_id] || []) }));
+    try {
+      await (item.kind === "fact" ? api.forgetFact(activeId, item.id) : api.forgetEntity(activeId, item.id));
+      toast.success("Forgotten", { description: item.text });
+    } catch (e) {
+      toast.error("Could not forget it", { description: e.message });
+    }
+    setMemoryKey((k) => k + 1); // refreshes the chips and the Memory panel with what the server really has
   };
 
   const stop = () => abortRef.current?.abort();
@@ -796,6 +830,8 @@ export default function Chat() {
                       onRegenerate={regenerate}
                       onEdit={editMessage}
                       onEditSave={editSaved}
+                      learned={learned}
+                      onForget={forget}
                     />
                   )}
                 </div>

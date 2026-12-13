@@ -71,6 +71,10 @@ export const api = {
   graph: (id) => request(`/api/conversations/${id}/memory/graph`),
   summary: (id) => request(`/api/conversations/${id}/memory/summary`),
   buffer: (id) => request(`/api/conversations/${id}/memory/buffer`),
+  // What the memory learned from each user message (shown under the replies), and taking one item back
+  learned: (id) => request(`/api/conversations/${id}/memory/learned`),
+  forgetFact: (id, tripleId) => request(`/api/conversations/${id}/memory/graph/${tripleId}`, { method: "DELETE" }),
+  forgetEntity: (id, historyId) => request(`/api/conversations/${id}/memory/learned/entity/${historyId}`, { method: "DELETE" }),
   tokens: (id) => request(`/api/conversations/${id}/memory/tokens`),
 };
 

@@ -49,6 +49,18 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
   font-size: var(--fs-16); line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--sunken); border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl);
 }
+/* "Remembered" chips under a reply: what the memory picked up from the message above it */
+.m-learned { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-12); color: var(--muted); }
+.m-learned__label { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-1); }
+.m-learned__chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; height: var(--h-28); padding: 0 var(--space-2); gap: var(--space-1); color: var(--text-2); background: var(--sunken); border-radius: var(--r-chip); }
+.m-learned__text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.m-learned__note { font-style: normal; color: var(--muted); }
+/* .m-learned in front: these buttons must beat the old global `button:not([class*="ui-"])` look (padding, border, fill) */
+.m-learned .m-learned__x, .m-learned .m-learned__more { box-sizing: border-box; min-height: 0; border: 0; background: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0; font: inherit; color: var(--muted); background: transparent; border: 0; border-radius: var(--r-sm); cursor: pointer; }
+.m-learned .m-learned__x { width: 16px; height: 16px; padding: 0; flex: none; }
+.m-learned .m-learned__x:hover, .m-learned .m-learned__more:hover { color: var(--text); border: 0; }
+.m-learned__x:focus-visible, .m-learned__more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.m-learned .m-learned__more { height: var(--h-28); padding: 0 var(--space-1); font-size: var(--fs-12); }
 /* Editing a sent message: the bubble becomes a box as wide as the column */
 .m-turn--editing { align-items: stretch; }
 .m-edit { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--raised); border: 1px solid var(--control-border); border-radius: var(--r-xl); }

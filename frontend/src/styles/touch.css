@@ -19,6 +19,9 @@
   html .code .code__btn { position: relative; }
   html .code .code__btn::after { content: ""; position: absolute; inset: -8px -4px; }
   html .ui-input { min-height: 44px; }
+  /* "Remembered" chips: the X and "+N more" are small to look at, 44px to tap (the hit area grows, the look does not) */
+  html .m-learned__x, html .m-learned__more { position: relative; }
+  html .m-learned__x::after, html .m-learned__more::after { content: ""; position: absolute; inset: -14px -10px; }
   /* Small chips and filters in the memory panel: the hit area grows, the chip does not */
   html .ui-mem-chip, html .ui-mem-filter { position: relative; }
   html .ui-mem-chip::after { content: ""; position: absolute; inset: -8px -2px; }

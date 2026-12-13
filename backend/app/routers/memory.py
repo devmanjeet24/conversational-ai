@@ -16,6 +16,7 @@ from backend.app.models.schemas import (
 from backend.app.core.context_manager import context_manager, count_tokens
 from backend.app.chains.router import route_intent, assemble_system_prompt
 from backend.app.memory.manager import memory_manager
+from backend.app.memory.learned import forget_entity_version, learned_items
 from backend.app.llm.client import llm_client
 
 logger = logging.getLogger(__name__)
@@ -134,6 +135,17 @@ def delete_entity(
     db.delete(entity)
     db.commit()
     return {"status": "deleted", "entity_id": entity_id}
+
+# Learned: what the memory picked up from each user message (shown under the replies) ...
+@router.get("/learned", response_model=List[Dict[str, Any]])
+def list_learned(conversation_id: str, db: Session = Depends(get_db)):
+    return learned_items(db, conversation_id)
+
+# ... and taking one entity item back (a graph fact is removed with DELETE /graph/{triple_id})
+@router.delete("/learned/entity/{history_id}", status_code=status.HTTP_200_OK)
+def forget_learned_entity(conversation_id: str, history_id: int, db: Session = Depends(get_db)):
+    forget_entity_version(db, conversation_id, history_id)
+    return {"status": "forgotten", "history_id": history_id}
 
 # Get Graph Data: Formats relationship triples into nodes and links format for react-force-graph visualization
 @router.get("/graph", response_model=GraphResponse)

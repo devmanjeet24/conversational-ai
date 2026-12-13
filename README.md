@@ -108,6 +108,7 @@ cd frontend && npm run build
 10. **Dark mode** dabao (Settings, Appearance), sab padhne layak rehna chahiye.
 11. Logout karke login page par **Forgot password?** dabao, email daalo. Backend wale terminal mein reset link print hoga. Use kholo, naya password do, phir naye password se login karo (link dobara kholne par "invalid or expired" aana chahiye).
 12. Kisi purane sawaal par **Edit** (pencil) dabao, text badlo, **Save and send**. Uske baad ke messages hat jaate hain aur naya jawab aata hai. Aakhri jawab par **Regenerate** dabao: sawaal dobara nahi dikhna chahiye.
+13. **Knowledge graph** memory wali chat mein fact likho (jaise item 3). Jawab ke neeche **Remembered** chips aate hain. Kisi chip ke **x** se wo yaad hata do, Memory panel se bhi gayab ho jaana chahiye.
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

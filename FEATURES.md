@@ -105,10 +105,19 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Backend:** `DELETE /api/conversations/{id}/messages/from/{message_id}` (sirf apni chat par chalta hai).
 
 ### F5. "AI ne kya yaad rakha" har jawab ke saath
-**Status: Waiting**
+**Status: Done** (sirf dekhna aur hatana. Fact ka text edit karna nahi banaya: Memory panel bhi abhi sirf dekhne ke liye hai)
 
-- **Kya hai:** Har jawab ke neeche chhota note: "Yaad rakha: Alice, Project Falcon". Click karne par wo fact edit ya delete kar sakte ho.
-- **Kyu zaroori:** Ye project ka sabse khaas hissa hai (memory), par abhi user ko pata hi nahi chalta ki AI ne kya yaad rakha. Isse app alag dikhti hai.
+- **Kya hai:** Har jawab ke neeche chhoti chips: `Remembered  Alice leads Falcon x   Acme Corp x`. Ye wo cheezein hain jo memory ne *us se pehle wale aapke message* se seekhi.
+- **Kyu zaroori:** Memory is project ka sabse khaas hissa hai, par pehle user ko pata hi nahi chalta tha ki AI ne kya yaad rakha. Ab galat yaad hua ho to turant x se hata sakte ho.
+- **Kaise kaam karta hai:** Memory ki har cheez (graph fact, entity version) ko pata hai ki wo kis message se bani. Backend `GET /api/conversations/{id}/memory/learned` se ye list deta hai, isliye reload ke baad bhi chips wapas dikhte hain.
+- **Kya dikhta hai:** Knowledge graph chat mein facts ("Alice works at Acme"). Entity chat mein naye entities ("Alice") aur updates ("Alice updated"). Buffer / Summary chat mein kuch nahi nikalta, isliye chips nahi aate. 6 se zyada ho to "+N more".
+- **x ke rules:** Fact hamesha hat sakta hai. Naya entity hat sakta hai (poora entity delete hota hai). Ek "updated" tabhi hat sakta hai jab uske upar aur update na ho (tab entity pichle version par wapas jaati hai). Warna x nahi dikhta, kyunki baad ke versions usi par bane hote hain.
+- **Kaise test karein:**
+  1. Naya chat banao, memory type **Knowledge graph** ya **Entity** chuno.
+  2. Likho: *"My manager Alice Johnson leads Project Falcon at Acme Corp."*
+  3. Jawab ke neeche **Remembered** chips aate hain. Reload karo, wahi chips wapas aate hain.
+  4. Kisi chip ke x par click karo: chip hat jaata hai, "Forgotten" toast aata hai, aur Memory panel (right side) se bhi wo cheez gayab ho jaati hai.
+- **Abhi nahi hai:** "Is jawab mein memory ka kaunsa hissa *use hua*" (alag, bada kaam). Chip ka text edit karna.
 
 ### F6. Asli "hybrid" memory
 **Status: Waiting**

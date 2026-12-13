@@ -86,6 +86,41 @@ function EditBox({ initial, onCancel, onSave }) {
   );
 }
 
+const LEARNED_SHOWN = 6; // more than this folds into "+N more"
+
+// What the memory picked up from the message above this reply. Each chip can be taken back with its X.
+function Learned({ items, onForget }) {
+  const [all, setAll] = useState(false);
+  const list = all ? items : items.slice(0, LEARNED_SHOWN);
+  const hidden = items.length - list.length;
+  return (
+    <div className="m-learned" role="group" aria-label="Remembered from your message">
+      <span className="m-learned__label">
+        <Icon name="layers" size={14} />
+        Remembered
+      </span>
+      {list.map((it) => (
+        <span className="m-learned__chip" key={`${it.kind}-${it.id}`} data-kind={it.kind}>
+          <span className="m-learned__text">
+            {it.text}
+            {it.note === "updated" && <em className="m-learned__note"> updated</em>}
+          </span>
+          {it.removable && (
+            <button type="button" className="m-learned__x" aria-label={`Forget: ${it.text}${it.note === "updated" ? " (update)" : ""}`} onClick={() => onForget?.(it)}>
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </span>
+      ))}
+      {hidden > 0 && (
+        <button type="button" className="m-learned__more" onClick={() => setAll(true)}>
+          +{hidden} more
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Thumb({ kind, value, onToggle }) {
   const on = value === kind;
   const [pop, setPop] = useState(0);
@@ -109,7 +144,7 @@ function Thumb({ kind, value, onToggle }) {
   );
 }
 
-function Message({ message, persona, latest = false, live = false, settling = false, fresh = false, marks, dot, onRegenerate, onEdit, isNew = false, onEditSave }) {
+function Message({ message, persona, latest = false, live = false, settling = false, fresh = false, marks, dot, onRegenerate, onEdit, isNew = false, onEditSave, learned, onForget }) {
   const bodyRef = useRef(null);
   const [editing, setEditing] = useState(false);
   const [feedback, setFeedback] = useFeedback(message.id);
@@ -163,6 +198,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
           <Markdown text={message.content} streaming={streaming} fresh={fresh} marks={marks} dot={dot} />
         </div>
       ) : null}
+      {!streaming && learned?.length > 0 && <Learned items={learned} onForget={onForget} />}
       {!streaming && message.content && (
         <div className="m-actions">
           <CopyButton getText={() => message.content} />
