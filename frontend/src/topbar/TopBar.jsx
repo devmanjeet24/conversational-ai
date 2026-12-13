@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AiAvatar, Icon, IconButton, Menu, Tooltip } from "../ui";
 import { MEMORY_NOTE, MEMORY_TYPES, memoryItems as buildMemoryItems } from "../memoryTypes.js";
-import { EXPORT_FORMATS } from "./exportChat.js";
+import { EXPORT_FORMATS, MEMORY_EXPORTS } from "./exportChat.js";
 import TitleEditor from "./TitleEditor.jsx";
 import { Skeleton } from "../shell/Skeleton.jsx";
 
@@ -122,7 +122,12 @@ export default function TopBar({
             <Menu
               label="Export"
               align="end"
-              items={EXPORT_FORMATS.map((f) => ({ id: f.id, label: f.label, icon: f.icon, onSelect: () => onExport(f.id) }))}
+              items={[
+                ...EXPORT_FORMATS.map((f) => ({ id: f.id, label: f.label, icon: f.icon, onSelect: () => onExport(f.id) })),
+                { type: "separator" },
+                { type: "label", label: "What the memory learned" },
+                ...MEMORY_EXPORTS.map((f) => ({ id: f.id, label: f.label, icon: f.icon, onSelect: () => onExport(f.id) })),
+              ]}
               trigger={(p) => (
                 <button {...p} type="button" className="ui-btn ui-btn--ghost ui-btn--sm tb-export" aria-label="Export chat">
                   <Icon name="export" />

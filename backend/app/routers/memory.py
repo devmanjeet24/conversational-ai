@@ -27,6 +27,42 @@ router = APIRouter(
     dependencies=[Depends(require_conversation_access)]  # login + ownership check on every route
 )
 
+# Export: this chat's memory on its own, in a clean shape (entities with how each one changed, facts, summaries). Only what belongs to
+# this chat: the person's cross-chat ("global") entities are not part of it.
+@router.get("/export", response_model=Dict[str, Any])
+def export_memory(
+    conversation_id: str,
+    db: Session = Depends(get_db)
+):
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if not conv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Conversation '{conversation_id}' not found.")
+    entities = db.query(Entity).filter(Entity.conversation_id == conversation_id).order_by(Entity.id.asc()).all()
+    triples = db.query(KGTriple).filter(KGTriple.conversation_id == conversation_id).order_by(KGTriple.id.asc()).all()
+    summary = db.query(ConversationSummary).filter(ConversationSummary.conversation_id == conversation_id).first()
+    iso = lambda d: d.isoformat() if d else None  # noqa: E731
+    return {
+        "chat": {"id": conv.id, "title": conv.title, "memory_type": conv.memory_type},
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "summary": {
+            "running": summary.summary_text if summary else None,
+            "before_memory_switch": conv.pre_switch_summary,
+        },
+        "entities": [
+            {
+                "name": e.name,
+                "type": e.entity_type,
+                "description": e.description,
+                "mentions": e.message_count,
+                "last_updated": iso(e.last_updated),
+                "versions": [{"version": h.version, "description": h.description_snapshot, "learned_at": iso(h.created_at)} for h in sorted(e.history, key=lambda h: h.version)],
+            }
+            for e in entities
+        ],
+        "facts": [{"subject": t.subject, "relation": t.predicate, "object": t.object, "learned_at": iso(t.created_at)} for t in triples],
+    }
+
+
 # List Entities: Retrieves all tracked named entities and their full version evolution timelines (v1 -> v2)
 @router.get("/entities", response_model=List[EntityResponse])
 def get_entities(

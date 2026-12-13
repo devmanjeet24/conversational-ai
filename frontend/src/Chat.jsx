@@ -28,7 +28,7 @@ const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
 const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
 import TopBar from "./topbar/TopBar.jsx";
 import MemoryPanel from "./memory/MemoryPanel.jsx";
-import { EXPORT_FORMATS, download, fileName, render } from "./topbar/exportChat.js";
+import { EXPORT_FORMATS, MEMORY_EXPORTS, download, fileName, render, renderMemory } from "./topbar/exportChat.js";
 
 export default function Chat() {
   const { user, logout } = useAuth();
@@ -591,6 +591,14 @@ export default function Chat() {
 
   const exportChat = async (id = activeId, title = active?.title, format = "json") => {
     try {
+      const m = MEMORY_EXPORTS.find((x) => x.id === format);
+      if (m) {
+        const text = renderMemory(await api.exportMemory(id), m.id);
+        if (text === null) return toast.info("Nothing to export yet", { description: "This chat's memory has no " + (m.id === "mem-entities" ? "entities" : m.id === "mem-facts" ? "facts" : "memory") + " so far." });
+        const name = fileName(title, m.ext);
+        download(name, text, m.mime);
+        return toast.success(`Exported ${name}`);
+      }
       const f = EXPORT_FORMATS.find((x) => x.id === format) || EXPORT_FORMATS[1];
       const data = await api.exportConversation(id);
       const name = fileName(title, f.ext);

@@ -88,7 +88,7 @@ test("memory type: five rows with notes, toast on confirm", async ({ page }) => 
 test("export: Markdown, JSON, Plain text, with a toast naming the file", async ({ page }) => {
   await page.getByRole("button", { name: "Export chat" }).click();
   const menu = page.getByRole("menu", { name: "Export" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Markdown", "JSON", "Plain text"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Markdown", "JSON", "Plain text", "Memory (JSON)", "Entities (CSV)", "Facts (CSV)"]);
   const [dl] = await Promise.all([page.waitForEvent("download"), menu.getByRole("menuitem", { name: "Markdown" }).click()]);
   expect(dl.suggestedFilename()).toBe("Trip_notes.md");
   await expect(page.locator(".toast")).toContainText("Exported Trip_notes.md");

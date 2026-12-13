@@ -184,10 +184,11 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Limit:** Boli hui bhasha browser ki language hai (`navigator.language`); alag bhasha chunne ka setting abhi nahi hai.
 
 ### F12. Memory aur graph ka export
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Abhi sirf chat transcript export hota hai. Entities aur graph ko Markdown ya JSON mein export karna.
-- **Kyu zaroori:** Memory hi is project ki value hai, use bahar nikaal paana chahiye.
+- **Kya hai:** Topbar ke Export menu mein ek naya hissa "What the memory learned": **Memory (JSON)** (summary + entities unke versions ke saath + facts), **Entities (CSV)** aur **Facts (CSV)** (Excel/Sheets mein khulte hain). Naya server route `GET /api/conversations/{id}/memory/export` (sirf us chat ki memory, dusre ka nahi).
+- **Safety:** CSV mein jo cell `=`, `+`, `-`, `@` se shuru ho use aage `'` laga dete hain, taaki Excel use formula ki tarah chala na de (AI ne baatcheet se jo likha wo kuch bhi ho sakta hai). Hindi naam sahi dikhein isliye file UTF-8 BOM ke saath.
+- **Khaali memory:** Agar chat ki memory mein kuch nahi hai to khaali file nahi banti, "Nothing to export yet" toast aata hai.
 
 ### F13. Backend ke liye automatic checks (CI) aur PWA
 **Status: Waiting**

@@ -87,6 +87,7 @@ export const api = {
   deleteConversation: (id) => request(`/api/conversations/${id}`, { method: "DELETE" }),
   togglePin: (id) => request(`/api/conversations/${id}/pin`, { method: "POST" }),
   toggleArchive: (id) => request(`/api/conversations/${id}/archive`, { method: "POST" }),
+  exportMemory: (id) => request(`/api/conversations/${id}/memory/export`),
   exportConversation: (id) => request(`/api/conversations/${id}/export`),
 
   // memory
