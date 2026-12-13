@@ -17,7 +17,7 @@ def test_blank_title_on_rename_is_rejected(client, user, conv):
     assert client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"title": "   "}).status_code == 422
 
 
-@pytest.mark.parametrize("bad", ["banana", "hybrid", ""])
+@pytest.mark.parametrize("bad", ["banana", "mixed", ""])
 def test_unknown_memory_type_is_rejected(client, user, conv, bad):
     assert client.post("/api/conversations", headers=user["headers"], json={"memory_type": bad}).status_code == 422
     assert client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"memory_type": bad}).status_code == 422
@@ -74,13 +74,13 @@ def test_every_builtin_persona_recommends_a_real_memory_type(client, user):
         assert r.status_code == 201, (p["id"], p["default_memory"])
 
 
-def test_old_builtin_persona_with_hybrid_gets_repaired(client):
+def test_old_builtin_persona_with_an_unknown_memory_type_gets_repaired(client):
     from backend.app.core.database import SessionLocal
     from backend.app.models.db_models import Persona
     from backend.app.routers.personas import repair_builtin_personas
     db = SessionLocal()
     try:
-        db.query(Persona).filter(Persona.id == "business_analyst").update({"default_memory": "hybrid"})
+        db.query(Persona).filter(Persona.id == "business_analyst").update({"default_memory": "mixed"})
         db.commit()
         repair_builtin_personas(db)
         assert db.query(Persona).filter(Persona.id == "business_analyst").one().default_memory == "summary"

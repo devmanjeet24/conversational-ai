@@ -48,6 +48,8 @@ export function limitNote(memoryType) {
       return "Older messages are left out when the limit is reached, but facts about people, projects and tools stay in memory.";
     case "kg":
       return "Older messages are left out when the limit is reached, but the relationships stay in the knowledge graph.";
+    case "hybrid":
+      return "Older messages are left out when the limit is reached, but the summary, the facts and the relationships stay in memory.";
     default:
       return "Older messages from the middle of the chat are left out when the limit is reached.";
   }

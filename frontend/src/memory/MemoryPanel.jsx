@@ -14,13 +14,13 @@ import GraphTab from "./GraphTab.jsx";
 
 const TAB_ORDER = ["entities", "graph", "summary", "buffer"];
 // Which tab each memory type actually fills
-const USED_BY = { entity: "entities", kg: "graph", summary: "summary", buffer: "buffer" };
+const USED_BY = { entity: ["entities"], kg: ["graph"], summary: ["summary"], buffer: ["buffer"], hybrid: ["entities", "graph", "summary"] };
 
 // The right-hand Memory panel: Entities / Graph / Summary (and the Buffer window for Buffer memory).
 export default function MemoryPanel({ conversationId, refreshKey, memoryType, onMemoryType, memoryBusy, onClose, visible = true }) {
   const typeLabel = (MEMORY_TYPES.find((m) => m.id === memoryType) || MEMORY_TYPES[0]).label;
   const tabs = memoryType === "buffer" ? TAB_ORDER : TAB_ORDER.filter((t) => t !== "buffer");
-  const home = USED_BY[memoryType] || "entities";
+  const home = (USED_BY[memoryType] || ["entities"])[0];
 
   const [tab, setTab] = useState(home);
   const [dir, setDir] = useState(0);
@@ -52,7 +52,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   // a different chat or memory type starts on the tab that type fills
   useEffect(() => {
     setDir(0);
-    setTab(USED_BY[memoryType] || "entities");
+    setTab((USED_BY[memoryType] || ["entities"])[0]);
   }, [conversationId, memoryType]);
 
   // a different chat: forget everything about the last one
@@ -203,7 +203,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       <div className="mp-tabs-wrap">
       <div className="mp-tabs" role="tablist" aria-label="Memory views" ref={listRef} onKeyDown={onTabKey}>
         {tabs.map((t) => {
-          const dimmed = t !== "buffer" ? USED_BY[memoryType] !== t : false;
+          const dimmed = t !== "buffer" ? !(USED_BY[memoryType] || []).includes(t) : false;
           const show = (e) => dimmed && setHint({ tab: t, x: e.currentTarget.offsetLeft + e.currentTarget.offsetWidth / 2 });
           return (
             <button

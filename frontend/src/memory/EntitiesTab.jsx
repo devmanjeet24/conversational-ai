@@ -51,7 +51,7 @@ export default function EntitiesTab({ entities, loaded, memoryType }) {
   if (loaded && entities.length === 0)
     return (
       <p className="mem-empty">
-        No entities yet.{memoryType === "entity" ? " Chat about people, places, projects or tools and they will appear here." : " Switch to Entity memory and chat about people, places, projects or tools."}
+        No entities yet.{memoryType === "entity" || memoryType === "hybrid" ? " Chat about people, places, projects or tools and they will appear here." : " Switch to Entity or Hybrid memory and chat about people, places, projects or tools."}
       </p>
     );
 

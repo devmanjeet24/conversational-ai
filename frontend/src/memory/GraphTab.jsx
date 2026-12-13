@@ -170,7 +170,7 @@ export default function GraphTab({ graph, entities, loaded, memoryType, visible 
     return (
       <div className="gr-empty">
         <Ghost />
-        <p className="mem-empty">Entities and relations will appear as you chat.{memoryType !== "kg" ? " Relations are collected by Knowledge graph memory." : ""}</p>
+        <p className="mem-empty">Entities and relations will appear as you chat.{memoryType !== "kg" && memoryType !== "hybrid" ? " Relations are collected by Knowledge graph or Hybrid memory." : ""}</p>
       </div>
     );
   if (!loaded) return <Pending />;

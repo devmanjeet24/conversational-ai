@@ -34,7 +34,7 @@ export default function SummaryTab({ summary, loaded, memoryType, history }) {
   }, [summary?.pre_switch_summary, history, now]);
 
   if (loaded && !text && earlier.length === 0)
-    return <p className="mem-empty">No summary yet.{memoryType === "summary" ? " It appears after a few messages." : " Switch to Summary memory and it appears after a few messages."}</p>;
+    return <p className="mem-empty">No summary yet.{memoryType === "summary" || memoryType === "hybrid" ? " It appears after a few messages." : " Switch to Summary or Hybrid memory and it appears after a few messages."}</p>;
 
   const sentences = splitSentences(shown.cur);
   return (

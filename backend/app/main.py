@@ -89,7 +89,8 @@ def root_endpoint():
             "buffer",
             "summary",
             "entity",
-            "kg"
+            "kg",
+            "hybrid"
         ],
         "models": {
             "primary_chat": settings.GEMINI_MODEL,

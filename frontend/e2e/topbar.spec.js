@@ -75,10 +75,10 @@ test("persona listbox: roles, typeahead, Esc returns focus, selecting saves", as
   await expect.poll(async () => (await (await request.get(`${API}/api/conversations?archived=false`, { headers: auth() })).json())[0].persona_id).toBe("study_buddy");
 });
 
-test("memory type: four rows with notes, toast on confirm", async ({ page }) => {
+test("memory type: five rows with notes, toast on confirm", async ({ page }) => {
   await bar(page).getByRole("button", { name: /^Memory type:/ }).click();
   const list = page.getByRole("listbox", { name: "Memory type" });
-  await expect(list.getByRole("option")).toHaveCount(4);
+  await expect(list.getByRole("option")).toHaveCount(5); // Buffer, Summary, Entity, Knowledge graph, Hybrid
   await expect(list).toContainText("Applies from your next message.");
   await list.getByRole("option", { name: /^Entity/ }).click();
   await expect(page.locator(".toast")).toContainText("Memory type: Entity");
@@ -108,7 +108,7 @@ test("under 900px the two pills merge into one Chat settings button", async ({ p
   await expect(page.locator(".tb-pill--persona")).toBeHidden();
   await page.getByRole("button", { name: "Chat settings" }).click();
   const menu = page.getByRole("menu", { name: "Chat settings" });
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(9);
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(10); // the personas + the five memory types
 });
 
 // Remove the throw-away account this file registered (and its chats), so test runs do not pile up users in the database

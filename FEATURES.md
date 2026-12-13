@@ -119,12 +119,22 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
   4. Kisi chip ke x par click karo: chip hat jaata hai, "Forgotten" toast aata hai, aur Memory panel (right side) se bhi wo cheez gayab ho jaati hai.
 - **Abhi nahi hai:** "Is jawab mein memory ka kaunsa hissa *use hua*" (alag, bada kaam). Chip ka text edit karna.
 
-### F6. Asli "hybrid" memory
-**Status: Waiting**
+### F6. Asli "Hybrid" memory
+**Status: Done**
 
-- **Kya hai:** Summary, entities aur graph ko ek saath use karne wala memory type.
-- **Kyu zaroori:** Ye pehle config mein tha par kabhi bana nahi, isliye bug-fix mein hata diya. Isse sabse achha jawab milega kyunki teeno tarah ki yaaddasht ek saath kaam karti hai.
-- **Dhyaan:** Token budget (4000) ko teeno mein baantna padega.
+- **Kya hai:** Naya memory type **Hybrid**: Summary + Entity + Knowledge graph teeno ek hi chat mein saath chalte hain. Welcome screen par paanchva card, top bar ke memory picker aur Ctrl+K mein bhi milta hai. Persona ka default memory bhi Hybrid ho sakta hai.
+- **Kyu zaroori:** Pehle config mein "hybrid" likha tha par bana nahi tha (bug-fix mein hataya tha). Ab lambi chat mein "pehle kya hua" (summary), "kaun kaun hai" (entity) aur "kaun kisse juda hai" (graph) teeno AI ko milte hain.
+- **Kaise kaam karta hai:**
+  - **Padhna:** Teeno apna block likhte hain. Memory budget (1000 token) mein 30% summary, 35% entity, 35% graph. Jis block ko kam chahiye wo bacha hua hissa dusron ko de deta hai. Phir bhi lamba ho to summary ke sabse purane vakya aur list ki aakhri lines hat jaati hain. Total budget kabhi cross nahi hota.
+  - **Likhna:** Ek hi extraction call entity aur graph dono ke liye kaafi hai, isliye Hybrid mein har message par Entity ya Graph jitni hi Groq calls lagti hain. Summary apne normal niyam se (har 5 messages) ban'ti hai.
+  - **Failure:** Ek hissa fail ho to baaki chalte hain. Agar facts (entity aur graph dono) store hi na ho paaye to jawab ke baad "memory update nahi hua" ka message aata hai, jaise baaki types mein.
+  - F5 ke "Remembered" chips Hybrid chat mein entity aur facts dono dikhate hain.
+- **Kaise test karein:**
+  1. Naya chat shuru karte waqt **Hybrid** card chuno, ya chat ke top bar se memory type Hybrid karo (sirf naye messages par lagta hai).
+  2. 3-4 message likho (jaise item 3 README mein), kam se kam 3 turn.
+  3. Memory panel mein Entities, Graph aur Summary teeno bhare hone chahiye (Summary 5 messages ke baad).
+  4. Poochho: *"Who leads Project Falcon and what stack does it use?"* Jawab memory ke facts par based hona chahiye.
+- **Purani chats:** Kuch nahi badalta. Hybrid sirf naye chat par ya memory switch karne par lagta hai.
 
 ### F7. Usage aur kharche ka view, aur limits
 **Status: Waiting**

@@ -1,6 +1,6 @@
 # Conversational AI with Memory
 
-Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur AI chaar tareeke se yaad rakh sakta hai:
+Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur AI paanch tareeke se yaad rakh sakta hai:
 
 | Memory | Kaam |
 |---|---|
@@ -8,6 +8,7 @@ Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur
 | Summary | Puraane messages ka chalta hua summary |
 | Entity | Logon, projects, dates ki facts list |
 | Knowledge graph | Facts ke beech ke rishte, graph mein dikhte hain |
+| Hybrid | Summary + Entity + Knowledge graph teeno ek saath (memory ka budget teeno mein bant'ta hai) |
 
 - **Gemini** jawab likhta hai. **Groq** peeche summary aur memory nikalne ka kaam karta hai.
 - Har chat ke liye ek **4,000 token ka budget** hai. Budget bhar jaye to beech ke puraane messages hataye jaate hain.
@@ -109,6 +110,7 @@ cd frontend && npm run build
 11. Logout karke login page par **Forgot password?** dabao, email daalo. Backend wale terminal mein reset link print hoga. Use kholo, naya password do, phir naye password se login karo (link dobara kholne par "invalid or expired" aana chahiye).
 12. Kisi purane sawaal par **Edit** (pencil) dabao, text badlo, **Save and send**. Uske baad ke messages hat jaate hain aur naya jawab aata hai. Aakhri jawab par **Regenerate** dabao: sawaal dobara nahi dikhna chahiye.
 13. **Knowledge graph** memory wali chat mein fact likho (jaise item 3). Jawab ke neeche **Remembered** chips aate hain. Kisi chip ke **x** se wo yaad hata do, Memory panel se bhi gayab ho jaana chahiye.
+14. Naya chat shuru karte waqt **Hybrid** card chuno (sabse neeche, poori chaudai ka). Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

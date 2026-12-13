@@ -40,6 +40,8 @@
 .mem-card__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mem-card__txt strong { font-size: var(--fs-14); font-weight: 500; color: var(--text); }
 .mem-card__txt .muted { font-size: var(--fs-13); line-height: 1.45; text-wrap: pretty; }
+/* Hybrid is the fifth card: it takes the whole last row (picture beside the text) */
+.mem-card[data-id="hybrid"] { grid-column: 1 / -1; flex-direction: row; align-items: center; }
 .mem-card .art { flex: none; color: var(--text-2); }
 @media (max-width: 599.98px) {
   .mem-cards { grid-template-columns: 1fr; }

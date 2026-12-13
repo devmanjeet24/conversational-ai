@@ -4,6 +4,7 @@ export const MEMORY_TYPES = [
   { id: "summary", label: "Summary", icon: "alignLeft", hint: "Shortens older messages into a running summary" },
   { id: "entity", label: "Entity", icon: "users", hint: "Remembers the people, places and projects you mention" },
   { id: "kg", label: "Knowledge graph", icon: "share", hint: "Links facts together as relationships" },
+  { id: "hybrid", label: "Hybrid", icon: "fit", hint: "Summary, entities and relationships working together" },
 ];
 
 export const MEMORY_NOTE = "Applies from your next message.";

@@ -6,6 +6,7 @@ from backend.app.memory.buffer import BufferMemory
 from backend.app.memory.summary import SummaryMemory
 from backend.app.memory.entity import EntityMemory
 from backend.app.memory.knowledge_graph import KGMemory
+from backend.app.memory.hybrid import HybridMemory
 from backend.app.models.db_models import Conversation, Message
 from backend.app.llm.client import llm_client
 
@@ -20,6 +21,7 @@ class MemoryManager:
     - SummaryMemory
     - EntityMemory
     - KGMemory
+    - HybridMemory (summary + entity + knowledge graph together)
     """
 
     # Constructor: Initializes the memory factory dictionary with instances of all 4 core memory techniques
@@ -30,6 +32,8 @@ class MemoryManager:
             "entity": EntityMemory(),
             "kg": KGMemory()
         }
+        # Hybrid runs the summary, entity and graph memories above together
+        self._instances["hybrid"] = HybridMemory(self._instances["summary"], self._instances["entity"], self._instances["kg"])
 
     # Strategy Resolver: Resolves and returns the matching memory class based on conversation.memory_type (defaults to Buffer)
     def get_memory_strategy(self, memory_type: str) -> BaseMemory:

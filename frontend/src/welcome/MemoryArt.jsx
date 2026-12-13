@@ -50,6 +50,19 @@ export default function MemoryArt({ id }) {
           </g>
         </>
       )}
+      {id === "hybrid" && (
+        <>
+          <line className="art-acc" x1="8" y1="12" x2="48" y2="12" />
+          <line x1="8" y1="19" x2="36" y2="19" />
+          <g>
+            <rect x="8" y="26" width="28" height="10" rx="5" />
+            <circle cx="14" cy="31" r="1.5" fill="currentColor" stroke="none" />
+          </g>
+          <line x1="14" y1="47" x2="42" y2="47" />
+          <circle cx="14" cy="47" r="3.5" />
+          <circle className="art-acc" cx="42" cy="47" r="3.5" />
+        </>
+      )}
       {id === "kg" && (
         <>
           {EDGES.map((e, i) => (

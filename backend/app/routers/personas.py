@@ -20,10 +20,10 @@ router = APIRouter(
 )
 
 # Persona Seeder: Seeds the database with pre-configured personas from personas.json if the table is empty
-VALID_MEMORY = {"buffer", "summary", "entity", "kg"}
+VALID_MEMORY = {"buffer", "summary", "entity", "kg", "hybrid"}
 
 
-# Built-in personas saved by an older version may recommend a memory type that no longer exists ("hybrid"): point them at the one in personas.json
+# Built-in personas saved by an older version may recommend a memory type that does not exist: point them at the one in personas.json
 def repair_builtin_personas(db: Session):
     broken = db.query(Persona).filter(Persona.is_builtin == True, Persona.default_memory.notin_(VALID_MEMORY)).all()  # noqa: E712
     if not broken:

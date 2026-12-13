@@ -4,7 +4,7 @@ from datetime import datetime
 
 # Memory techniques the chat engine really implements. Anything else is rejected instead of silently acting as "buffer".
 MemoryType = Annotated[
-    Literal["buffer", "summary", "entity", "kg"],
+    Literal["buffer", "summary", "entity", "kg", "hybrid"],
     BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v),
 ]
 
