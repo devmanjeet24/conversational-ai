@@ -107,6 +107,7 @@ cd frontend && npm run build
 9. Browser ko **phone size** par karo (DevTools mein 390px): sidebar drawer ban jaana chahiye, buttons aaram se dab jaane chahiye.
 10. **Dark mode** dabao (Settings, Appearance), sab padhne layak rehna chahiye.
 11. Logout karke login page par **Forgot password?** dabao, email daalo. Backend wale terminal mein reset link print hoga. Use kholo, naya password do, phir naye password se login karo (link dobara kholne par "invalid or expired" aana chahiye).
+    (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein
 

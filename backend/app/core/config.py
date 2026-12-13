@@ -38,9 +38,18 @@ class Settings:
 
     # Password reset: how the reset email is delivered and where its link points.
     #   EMAIL_BACKEND=console  (default) no email is sent; with DEBUG on, the message (with the link) is printed in the server console
+    #   EMAIL_BACKEND=resend   real email through Resend's HTTPS API (needs RESEND_API_KEY and EMAIL_FROM). Works on hosts that block SMTP.
+    #   EMAIL_BACKEND=smtp     real email through any SMTP server (needs SMTP_HOST, EMAIL_FROM, usually SMTP_USER and SMTP_PASSWORD)
     #   EMAIL_BACKEND=memory   tests only: messages are kept in a list
-    # A real provider (SMTP, Resend, ...) plugs in at core/mailer.py.
     EMAIL_BACKEND: str = os.getenv("EMAIL_BACKEND", "console").lower()
+    EMAIL_FROM: str = os.getenv("EMAIL_FROM", "")  # e.g. "Conversational AI <no-reply@yourdomain.com>"
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "")
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_SECURITY: str = os.getenv("SMTP_SECURITY", "starttls").lower()  # starttls (port 587) | ssl (port 465) | none
+    EMAIL_TIMEOUT_SECONDS: int = int(os.getenv("EMAIL_TIMEOUT_SECONDS", "10"))
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
     RESET_TOKEN_MINUTES: int = int(os.getenv("RESET_TOKEN_MINUTES", "30"))
     # "Forgot password" requests allowed per address per hour (0 = no limit). Off while DEBUG is on.

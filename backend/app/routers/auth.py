@@ -2,14 +2,15 @@ import hashlib
 import logging
 import re
 import secrets
+import threading
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import SessionLocal, get_db
 from backend.app.core.mailer import send_email
 from backend.app.core.rate_limit import client_ip, forgot_limiter, login_limiter, register_limiter, reset_limiter
 from backend.app.core.security import (
@@ -104,41 +105,63 @@ def _aware(dt: datetime) -> datetime:
 FORGOT_REPLY = "If an account exists for that email, we have sent a link to reset the password. It works for {minutes} minutes."
 
 
+_issue_lock = threading.Lock()  # background jobs run in parallel; one at a time keeps "only the newest link works" true
+
+
+def _issue_reset_link(email: str) -> None:
+    """Background job of /forgot-password: for a registered email, cancel older links, store a new one (hash only) and send it."""
+    try:
+        with _issue_lock, SessionLocal() as db:
+            user = db.query(User).filter(User.email == email).first()
+            if not user:
+                return
+            now = datetime.now(timezone.utc)
+            # Only the newest link works: older unused ones are cancelled
+            db.query(AuthToken).filter(
+                AuthToken.user_id == user.id, AuthToken.purpose == "reset", AuthToken.used_at.is_(None)
+            ).update({AuthToken.used_at: now}, synchronize_session=False)
+            token = secrets.token_urlsafe(32)
+            db.add(AuthToken(
+                user_id=user.id, purpose="reset", token_hash=_hash_token(token),
+                expires_at=now + timedelta(minutes=settings.RESET_TOKEN_MINUTES),
+            ))
+            db.commit()
+            to, name = user.email, user.name
+    except Exception:
+        logger.exception("Could not create the password reset link")
+        return
+    _send_reset_email(to, name, f"{settings.FRONTEND_URL}/reset-password?token={token}")
+
+
+def _send_reset_email(to: str, name: str, link: str) -> None:
+    try:
+        send_email(
+            to,
+            "Reset your password",
+            f"Hi {name or 'there'},\n\nSomeone asked to reset the password of this account. If it was you, open this link "
+            f"(valid for {settings.RESET_TOKEN_MINUTES} minutes, works once):\n\n"
+            f"{link}\n\nIf it was not you, ignore this email: nothing changes.",
+        )
+    except Exception:
+        logger.exception("Could not send the password reset email")  # the user is told the same thing either way
+
+
 # Forgot password: emails a one-time link. The answer is the same whether or not the email has an account (nobody can use this
 # to find out who is registered).
 @router.post("/forgot-password", response_model=NoticeResponse)
-def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
-    if settings.FORGOT_RATE_LIMIT > 0:
-        key = f"forgot:{client_ip(request)}"
-        forgot_limiter.check(key)
-        forgot_limiter.fail(key)  # every request counts, so nobody can flood an inbox
-    reply = NoticeResponse(message=FORGOT_REPLY.format(minutes=settings.RESET_TOKEN_MINUTES))
+def forgot_password(payload: ForgotPasswordRequest, request: Request, background: BackgroundTasks):
     email = payload.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
-    if not user:
-        return reply
-    now = datetime.now(timezone.utc)
-    # Only the newest link works: older unused ones are cancelled
-    db.query(AuthToken).filter(
-        AuthToken.user_id == user.id, AuthToken.purpose == "reset", AuthToken.used_at.is_(None)
-    ).update({AuthToken.used_at: now}, synchronize_session=False)
-    token = secrets.token_urlsafe(32)
-    db.add(AuthToken(
-        user_id=user.id, purpose="reset", token_hash=_hash_token(token),
-        expires_at=now + timedelta(minutes=settings.RESET_TOKEN_MINUTES),
-    ))
-    db.commit()
-    try:
-        send_email(
-            user.email,
-            "Reset your password",
-            f"Hi {user.name or 'there'},\n\nSomeone asked to reset the password of this account. If it was you, open this link "
-            f"(valid for {settings.RESET_TOKEN_MINUTES} minutes, works once):\n\n"
-            f"{settings.FRONTEND_URL}/reset-password?token={token}\n\nIf it was not you, ignore this email: nothing changes.",
-        )
-    except Exception:
-        logger.exception("Could not send the password reset email")  # the answer stays the same
-    return reply
+    if settings.FORGOT_RATE_LIMIT > 0:
+        # Per address (one visitor cannot spam) and per email (many addresses cannot flood one inbox). Every request counts,
+        # known account or not, so the limit tells nobody who is registered.
+        for key in (f"forgot:{client_ip(request)}", f"forgot-email:{email}"):
+            forgot_limiter.check(key)
+        for key in (f"forgot:{client_ip(request)}", f"forgot-email:{email}"):
+            forgot_limiter.fail(key)
+    # Everything that differs between a known and an unknown email (database work, the email itself) happens after the answer is
+    # sent. Otherwise a known account would answer slower, and that difference shows who is registered.
+    background.add_task(_issue_reset_link, email)
+    return NoticeResponse(message=FORGOT_REPLY.format(minutes=settings.RESET_TOKEN_MINUTES))
 
 
 # Reset password: swaps the password for a valid link token, then signs out every session opened before.

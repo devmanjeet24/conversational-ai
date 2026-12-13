@@ -27,6 +27,8 @@ logger = logging.getLogger("conversational_ai")
 # Application Lifespan: Handles database initialization and default persona seeding on startup
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from backend.app.core.mailer import warn_if_not_ready
+    warn_if_not_ready()
     logger.info("Initializing database schema...")
     init_db()
 
