@@ -17,7 +17,7 @@ from backend.app.core.security import (
     create_access_token, get_current_user, hash_password, verify_password
 )
 from backend.app.models.db_models import (
-    AuthToken, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
+    AuthToken, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
 )
 from backend.app.models.schemas import (
     AvatarRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, NoticeResponse, RegisterRequest,
@@ -297,6 +297,7 @@ def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Ses
     db.query(Conversation).filter(Conversation.user_id == user.id).delete(synchronize_session=False)
     db.query(Persona).filter(Persona.owner_id == user.id).delete(synchronize_session=False)
     db.query(AuthToken).filter(AuthToken.user_id == user.id).delete(synchronize_session=False)
+    db.query(UsageEvent).filter(UsageEvent.user_id == user.id).delete(synchronize_session=False)
     db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
     db.commit()
     return {"status": "deleted"}

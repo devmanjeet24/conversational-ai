@@ -137,10 +137,12 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Purani chats:** Kuch nahi badalta. Hybrid sirf naye chat par ya memory switch karne par lagta hai.
 
 ### F7. Usage aur kharche ka view, aur limits
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Dikhana ki kitne messages aur tokens use hue, aur ek roz/mahine ki limit.
+- **Kya hai:** Settings mein naya **Usage** section: pichhle 24 ghante ke messages ("170 of 200" bar ke saath), is mahine ke messages, tokens aur andaazan kharcha, aur pichhle 14 din ka bar chart. Har account ki roz ki message limit (default 200, `.env` mein `DAILY_MESSAGE_LIMIT`, 0 = koi limit nahi). 80% par ek baar notice, limit poori hone par saaf message ("next one is free in about 3 hours") aur 429.
 - **Kyu zaroori:** Gemini aur Groq ki keys aapki hain. Koi bhi user bahut zyada use kare to bill aapko aayega.
+- **Kaise kaam karta hai:** Har AI call (chat, memory extraction, summary, intent) ke tokens `usage_events` table mein likhe jaate hain. Provider ne jo count bataya wahi liya jaata hai, na bataye to app khud ginti hai aur "estimate" maani jaati hai. Limit "pichhle 24 ghante" wali hai (raat 12 baje reset nahi), account ki hai (IP ki nahi), aur chat delete karne se wapas nahi milti. Fail hui ya bina jawab wali turn gini nahi jaati.
+- **Kharche ka hisaab:** Prices `.env` mein (`GEMINI_PRICE_INPUT_PER_M` etc., dollar per 10 lakh tokens). Ye andaza hai, asli bill provider ke dashboard par.
 
 ### F8. File aur image upload
 **Status: Waiting**

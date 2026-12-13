@@ -57,6 +57,8 @@ export const api = {
     request(`/api/conversations?archived=${archived}${search ? `&search=${encodeURIComponent(search)}` : ""}`),
   createConversation: (payload) => request("/api/conversations", { method: "POST", body: payload }),
   getConversation: (id) => request(`/api/conversations/${id}`),
+  // Messages, tokens and estimated cost, and where the daily limit stands (days are the reader's local days)
+  usage: () => request(`/api/usage?tz=${new Date().getTimezoneOffset()}`),
   // Delete this message and everything after it (edit / regenerate)
   rewindFrom: (cid, mid) => request(`/api/conversations/${cid}/messages/from/${mid}`, { method: "DELETE" }),
   searchMessages: (q) => request(`/api/search?q=${encodeURIComponent(q)}&limit=20`),

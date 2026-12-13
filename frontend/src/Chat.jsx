@@ -352,6 +352,23 @@ export default function Chat() {
     setStreamText("");
     setMemoryKey((k) => k + 1);
     loadConversations();
+    warnAboutLimit();
+  };
+
+  // Tell the user once per level (80% used, all used) per browser session how close they are to the daily message limit
+  const warnAboutLimit = async () => {
+    try {
+      const { limit } = await api.usage();
+      if (!limit.limit) return;
+      const level = limit.reached ? "reached" : limit.used / limit.limit >= 0.8 ? "near" : null;
+      if (!level || sessionStorage.getItem("cai_limit_warned") === level) return;
+      sessionStorage.setItem("cai_limit_warned", level);
+      toast.info(level === "reached" ? "Daily message limit reached" : "Close to the daily message limit", {
+        description: level === "reached" ? `You have used all ${limit.limit} messages for the last 24 hours. See Settings, Usage.` : `${limit.used} of ${limit.limit} messages used in the last 24 hours.`,
+      });
+    } catch {
+      /* the notice is an extra */
+    }
   };
 
   // What the memory learned, per user message: loaded when a chat opens and again after every turn

@@ -4,6 +4,7 @@ from backend.app.routers.messages import router as messages_router
 from backend.app.routers.memory import router as memory_router
 from backend.app.routers.personas import router as personas_router
 from backend.app.routers.search import router as search_router
+from backend.app.routers.usage import router as usage_router
 
 __all__ = [
     "auth_router",
@@ -11,5 +12,6 @@ __all__ = [
     "messages_router",
     "memory_router",
     "personas_router",
-    "search_router"
+    "search_router",
+    "usage_router"
 ]

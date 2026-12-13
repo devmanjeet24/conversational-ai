@@ -111,6 +111,7 @@ cd frontend && npm run build
 12. Kisi purane sawaal par **Edit** (pencil) dabao, text badlo, **Save and send**. Uske baad ke messages hat jaate hain aur naya jawab aata hai. Aakhri jawab par **Regenerate** dabao: sawaal dobara nahi dikhna chahiye.
 13. **Knowledge graph** memory wali chat mein fact likho (jaise item 3). Jawab ke neeche **Remembered** chips aate hain. Kisi chip ke **x** se wo yaad hata do, Memory panel se bhi gayab ho jaana chahiye.
 14. Naya chat shuru karte waqt **Hybrid** card chuno (sabse neeche, poori chaudai ka). Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
+15. Settings, **Usage** kholo: "Messages in the last 24 hours" bar, is mahine ka total aur 14 din ka chart dikhna chahiye. Limit test karne ke liye backend ke `.env` mein `DAILY_MESSAGE_LIMIT=2` rakho, server restart karo, 3 messages bhejo: teesra "all 2 messages allowed in 24 hours" ke saath rukna chahiye.
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

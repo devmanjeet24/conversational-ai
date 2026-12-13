@@ -2,14 +2,15 @@ import asyncio
 import json
 import logging
 from datetime import datetime, timezone
-from typing import List, AsyncIterator, Dict, Any
+from typing import List, AsyncIterator, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db, SessionLocal
-from backend.app.core.security import require_conversation_access
-from backend.app.models.db_models import Conversation, Message
+from backend.app.core.security import get_current_user, require_conversation_access
+from backend.app.core.usage import limit_status, record_message, set_usage_context, wait_text
+from backend.app.models.db_models import Conversation, Message, User
 from backend.app.models.schemas import MessageCreate, MessageResponse
 from backend.app.chains.sequential import execute_sequential_chain, post_turn_update
 from backend.app.core.context_manager import count_tokens
@@ -48,8 +49,11 @@ def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str)
 async def stream_chat_turn(
     conversation_id: str, 
     user_query: str, 
-    db: Session
+    db: Session,
+    user_id: Optional[str] = None
 ) -> AsyncIterator[str]:
+    if user_id:
+        set_usage_context(user_id, conversation_id)  # every AI call of this turn is written down for this user
     # Step 1: Execute the sequential LCEL chain to obtain the token stream and turn metadata
     token_stream, metadata = await execute_sequential_chain(
         conversation_id=conversation_id,
@@ -67,6 +71,8 @@ async def stream_chat_turn(
             accumulated_tokens.append(token_chunk)
             yield f"data: {json.dumps({'type': 'token', 'token': token_chunk})}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
+        if accumulated_tokens:
+            record_message()  # a reply that was cut short still counts
         save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens))
         raise
     except Exception as e:
@@ -76,6 +82,7 @@ async def stream_chat_turn(
         return
 
     # Step 4: After streaming finishes, save the dialogue turn and trigger background memory extraction
+    record_message()  # one more answered message (what the daily limit counts)
     assistant_full_reply = "".join(accumulated_tokens)
     bg_db = SessionLocal()
     try:
@@ -97,7 +104,8 @@ async def stream_chat_turn(
 async def send_message(
     conversation_id: str,
     payload: MessageCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
 ):
     conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
     if not conv:
@@ -106,12 +114,22 @@ async def send_message(
             detail=f"Conversation '{conversation_id}' not found."
         )
 
+    # Daily limit: this many messages in any 24 hours per account
+    lim = limit_status(db, user.id)
+    if lim["reached"]:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"You have used all {lim['limit']} messages allowed in 24 hours. The next one is free in {wait_text(lim['frees_in_seconds'])}.",
+            headers={"Retry-After": str(max(1, lim["frees_in_seconds"]))},
+        )
+
     # Return persistent Server-Sent Events (SSE) stream
     return StreamingResponse(
         stream_chat_turn(
             conversation_id=conversation_id,
             user_query=payload.content,
-            db=db
+            db=db,
+            user_id=user.id
         ),
         media_type="text/event-stream",
         headers={

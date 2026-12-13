@@ -6,6 +6,7 @@ import { useEdgeFadeX } from "../scroll.js";
 import ProfileSection from "./ProfileSection.jsx";
 import AppearanceSection from "./AppearanceSection.jsx";
 import DataSection from "./DataSection.jsx";
+import UsageSection from "./UsageSection.jsx";
 import { MemoryDefaultsSection, PersonasSection, ShortcutsSection } from "./OtherSections.jsx";
 import "./settings.css";
 
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: "palette" },
   { id: "memory", label: "Memory defaults", icon: "layers" },
   { id: "personas", label: "Personas", icon: "users" },
+  { id: "usage", label: "Usage", icon: "fileText" },
   { id: "data", label: "Data and privacy", icon: "shield" },
   { id: "shortcuts", label: "Shortcuts", icon: "keyboard" },
 ];
@@ -124,6 +126,7 @@ export default function SettingsPage({ open, onClose, personas, mod, keys, onCha
             {section === "appearance" && <AppearanceSection />}
             {section === "memory" && <MemoryDefaultsSection personas={personas} />}
             {section === "personas" && <PersonasSection personas={personas} />}
+            {section === "usage" && <UsageSection />}
             {section === "data" && <DataSection onChatsChanged={onChatsChanged} />}
             {section === "shortcuts" && <ShortcutsSection mod={mod} keys={keys} />}
           </div>

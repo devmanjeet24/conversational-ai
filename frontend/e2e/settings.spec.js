@@ -52,10 +52,10 @@ test("opens from the account menu and with Ctrl+, ; Esc and the back button clos
   await expect(page.locator(".sp")).toHaveCount(0);
 });
 
-test("nav: six sections, the accent marker slides, arrows move between them", async ({ page }) => {
+test("nav: seven sections, the accent marker slides, arrows move between them", async ({ page }) => {
   await openSettings(page);
   const items = page.locator(".sp__nav .ui-sp-nav");
-  await expect(items).toHaveCount(6);
+  await expect(items).toHaveCount(7);
   const y0 = await page.locator(".sp__ind").evaluate((e) => e.style.transform);
   await goto(page, "Appearance");
   await expect.poll(() => page.locator(".sp__ind").evaluate((e) => e.style.transform)).not.toBe(y0);

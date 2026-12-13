@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import (
     Column, String, Text, Integer, Float, Boolean, 
-    DateTime, ForeignKey, JSON
+    DateTime, ForeignKey, JSON, Index
 )
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
@@ -34,6 +34,24 @@ class User(Base):
     # Goes up by one when the password is reset. Every login token carries the number it was issued with, so all
     # sessions opened before the reset stop working.
     token_version = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+
+
+# Usage: one row per AI call (kind chat / extract / summary / intent, with its tokens) and one per answered message (kind
+# "message", no tokens: it is what the daily limit counts). Kept after a chat is deleted, so deleting chats cannot reset the limit.
+class UsageEvent(Base):
+    __tablename__ = "usage_events"
+    __table_args__ = (Index("ix_usage_user_time", "user_id", "created_at"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    conversation_id = Column(String(36), nullable=True)
+    kind = Column(String(20), nullable=False)
+    provider = Column(String(20), nullable=False, default="")  # gemini | groq
+    model = Column(String(80), nullable=False, default="")
+    input_tokens = Column(Integer, nullable=False, default=0)
+    output_tokens = Column(Integer, nullable=False, default=0)
+    estimated = Column(Boolean, nullable=False, default=False)  # True when the provider gave no count and the app counted
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 

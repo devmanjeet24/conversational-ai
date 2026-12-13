@@ -5,6 +5,8 @@ import asyncio
 from typing import AsyncIterator, List, Dict, Any, Optional
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 from backend.app.core.config import settings
+from backend.app.core.usage import record_usage, tokens_of
+from backend.app.core.context_manager import count_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +95,17 @@ class LLMClient:
             return "".join(parts)
         return ""
 
+    # Usage: which provider / model the utility LLM is right now (Groq, or Gemini when there is no Groq key)
+    def _utility_identity(self):
+        return ("groq", settings.GROQ_MODEL) if settings.GROQ_API_KEY else ("gemini", settings.GEMINI_MODEL)
+
+    # Usage: write down one finished utility call (extraction, summary, intent)
+    def _record_utility(self, kind: str, prompt: str, res) -> None:
+        text = res.content if hasattr(res, "content") and isinstance(res.content, str) else str(res)
+        provider, model = self._utility_identity()
+        tin, tout, estimated = tokens_of(res, prompt, text)
+        record_usage(kind, provider, model, tin, tout, estimated)
+
     # Real-Time Chat: Asynchronously streams token chunks via Server-Sent Events (SSE)
     async def astream_chat(
         self, 
@@ -107,11 +120,17 @@ class LLMClient:
             max_attempts = 2
             for attempt in range(1, max_attempts + 1):
                 started = False
+                tin = tout = 0  # Gemini reports its token counts piece by piece while streaming: they add up
+                said: List[str] = []
                 try:
                     async for chunk in llm.astream(messages):
+                        meta = getattr(chunk, "usage_metadata", None) or {}
+                        tin += int(meta.get("input_tokens") or 0)
+                        tout += int(meta.get("output_tokens") or 0)
                         text = self._chunk_text(chunk)
                         if text:
                             started = True
+                            said.append(text)
                             yield text
                     return
                 except Exception as e:
@@ -119,6 +138,13 @@ class LLMClient:
                     if started or attempt == max_attempts:
                         raise
                     await asyncio.sleep(1.5)
+                finally:
+                    if started:  # a reply that began is paid for, even if it was cut short (Stop, closed tab, error)
+                        estimated = not (tin or tout)
+                        if estimated:
+                            tin = sum(count_tokens(str(getattr(m, "content", ""))) for m in messages)
+                            tout = count_tokens("".join(said))
+                        record_usage("chat", "gemini", settings.GEMINI_MODEL, tin, tout, estimated)
             return
 
         # Development Fallback Streamer (runs when GEMINI_API_KEY is not yet supplied)
@@ -173,6 +199,7 @@ Output strictly in valid JSON format with this exact structure:
                     llm.ainvoke([HumanMessage(content=prompt)]),
                     timeout=25.0
                 )
+                self._record_utility("extract", prompt, res)
                 content = res.content if hasattr(res, "content") else str(res)
                 # Strip markdown code fences if present
                 clean_json = re.sub(r"^```json\s*|\s*```$", "", content.strip(), flags=re.MULTILINE)
@@ -224,6 +251,7 @@ Provide only the updated condensed summary paragraph:
                     self._utility_llm.ainvoke([HumanMessage(content=prompt)]),
                     timeout=25.0
                 )
+                self._record_utility("summary", prompt, res)
                 return res.content.strip() if hasattr(res, "content") else str(res).strip()
             except Exception as e:
                 logger.error(f"Summarization error: {e}")
@@ -249,6 +277,7 @@ Respond with ONLY the category name.
                     self._utility_llm.ainvoke([HumanMessage(content=prompt)]),
                     timeout=25.0
                 )
+                self._record_utility("intent", prompt, res)
                 intent = res.content.strip().lower().replace("'", "").replace('"', '')
                 for category in ["factual_recall", "analysis", "instruction", "small_talk"]:
                     if category in intent:

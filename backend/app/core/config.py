@@ -55,6 +55,15 @@ class Settings:
     # "Forgot password" requests allowed per address per hour (0 = no limit). Off while DEBUG is on.
     FORGOT_RATE_LIMIT: int = int(os.getenv("FORGOT_RATE_LIMIT_PER_HOUR", "0" if DEBUG else "5"))
 
+    # Usage: how many chat messages one account may send in any 24 hours (0 = no limit)
+    DAILY_MESSAGE_LIMIT: int = int(os.getenv("DAILY_MESSAGE_LIMIT", "200"))
+    # What the AI providers charge, in US dollars per 1 million tokens. Used only for the cost ESTIMATE on the Usage page:
+    # set these to the real rates of the models you use (see your Google AI / Groq pricing pages).
+    GEMINI_PRICE_INPUT: float = float(os.getenv("GEMINI_PRICE_INPUT_PER_M", "0.30"))
+    GEMINI_PRICE_OUTPUT: float = float(os.getenv("GEMINI_PRICE_OUTPUT_PER_M", "2.50"))
+    GROQ_PRICE_INPUT: float = float(os.getenv("GROQ_PRICE_INPUT_PER_M", "0.075"))
+    GROQ_PRICE_OUTPUT: float = float(os.getenv("GROQ_PRICE_OUTPUT_PER_M", "0.30"))
+
     # Auth: JWT signing + Google Sign-In
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM: str = "HS256"
