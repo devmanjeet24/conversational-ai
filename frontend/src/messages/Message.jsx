@@ -6,6 +6,7 @@ import { useFeedback } from "./feedback.js";
 import Markdown from "./Markdown.jsx";
 import Attachments from "./Attachments.jsx";
 import { useToast } from "../toast/ToastProvider.jsx";
+import { readAloudSupported, speakableText, useReadAloud } from "../voice/speech.js";
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const clock = (m) => {
@@ -123,6 +124,18 @@ function Learned({ items, onForget }) {
   );
 }
 
+// Reads the reply out loud (and stops). Not shown in browsers that cannot speak.
+function ReadAloud({ id, getBody }) {
+  const [reading, toggle] = useReadAloud(id, () => speakableText(getBody()));
+  return (
+    <Tooltip content={reading ? "Stop reading" : "Read aloud"} side="bottom">
+      <IconButton size="sm" label={reading ? "Stop reading" : "Read aloud"} aria-pressed={reading} onClick={toggle}>
+        <IconSwap names={["volume", "stop"]} active={reading ? "stop" : "volume"} />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 function Thumb({ kind, value, onToggle, disabled }) {
   const on = value === kind;
   const [pop, setPop] = useState(0);
@@ -214,6 +227,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
               </IconButton>
             </Tooltip>
           )}
+          {readAloudSupported() && <ReadAloud id={message.id} getBody={() => bodyRef.current} />}
           <Thumb kind="up" value={feedback} onToggle={setFeedback} disabled={!rateable} />
           <Thumb kind="down" value={feedback} onToggle={setFeedback} disabled={!rateable} />
           <Menu

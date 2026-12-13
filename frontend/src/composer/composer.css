@@ -149,3 +149,9 @@
 .cmp__problem { margin: 0 0 var(--space-2); font-size: var(--fs-12); color: var(--danger); }
 .cmp__box[data-drop] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
 @media (max-width: 719.98px) { .cmp__file-name { max-width: 140px; } .cmp__file-meta { max-width: 160px; } }
+
+/* Voice typing */
+.cmp__live { margin: 0 0 var(--space-2); font-size: var(--fs-12); color: var(--text-2); }
+.cmp .cmp__mic[aria-pressed="true"], .cmp .cmp__mic[aria-pressed="true"]:hover { color: #fff; background: var(--danger); animation: cmp-listen 1.4s ease-in-out infinite; }
+@keyframes cmp-listen { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .cmp .cmp__mic[aria-pressed="true"] { animation: none; } }

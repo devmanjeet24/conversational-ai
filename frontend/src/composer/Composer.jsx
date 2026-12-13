@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, IconButton, Kbd, Tooltip } from "../ui";
 import { MAX_FILES, sizeText } from "./useAttachments.js";
+import { dictationSupported, useDictation } from "../voice/speech.js";
 import { prefersReducedMotion } from "../motion.js";
 import { usePrefs } from "../prefs.js";
 import { TokenMeter } from "./TokenMeter.jsx";
@@ -41,9 +42,15 @@ export default function Composer({
   const files = attachments?.items ?? [];
   const hasFiles = (attachments?.ready.length ?? 0) > 0;
   const canSend = enabled && !busy && !streaming && !attachments?.uploading && (value.trim().length > 0 || hasFiles) && !meter.over;
+  const voice = useDictation({ value, onText: onChange });
   const picker = useRef(null);
   const [drop, setDrop] = useState(false);
   const canAttach = !!attachments && enabled && !busy && !streaming;
+  const canDictate = dictationSupported() && enabled && !busy && !streaming;
+  // A reply starting (or the box turning off) ends voice typing
+  useEffect(() => {
+    if (!canDictate) voice.abort();
+  }, [canDictate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- FLIP between welcome and chat
   useLayoutEffect(() => {
@@ -96,6 +103,7 @@ export default function Composer({
   const submit = (e) => {
     e?.preventDefault();
     if (!canSend) return;
+    voice.abort(); // what is still being heard must not land in the box after it was sent
     if (!prefersReducedMotion()) box.current?.animate([{ transform: "scaleY(.985)" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(.22,1,.36,1)" });
     onSend();
   };
@@ -148,7 +156,8 @@ export default function Composer({
             ))}
           </ul>
         )}
-        {attachments?.problem && <p className="cmp__problem" role="alert">{attachments.problem}</p>}
+        {(attachments?.problem || voice.error) && <p className="cmp__problem" role="alert">{attachments?.problem || voice.error}</p>}
+        {voice.listening && <p className="cmp__live" role="status">Listening… speak now. Click the microphone to stop. (Chrome sends your voice to Google to turn it into text.)</p>}
         <div className="cmp__field">
           <textarea
             id="message-input"
@@ -156,7 +165,10 @@ export default function Composer({
             className="ui-cmp-input"
             value={value}
             rows={1}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              if (voice.listening) voice.abort(); // typing takes over from the microphone
+              onChange(e.target.value);
+            }}
             onKeyDown={onKeyDown}
             onPaste={(e) => {
               if (canAttach && e.clipboardData?.files?.length) {
@@ -204,6 +216,23 @@ export default function Composer({
                 </IconButton>
               </Tooltip>
             </>
+          )}
+          {dictationSupported() && (
+            <Tooltip content={voice.listening ? "Stop voice typing" : "Voice typing"} side="top">
+              <IconButton
+                size="sm"
+                className="cmp__mic"
+                label={voice.listening ? "Stop voice typing" : "Voice typing"}
+                aria-pressed={voice.listening}
+                disabled={!canDictate && !voice.listening}
+                onClick={() => {
+                  voice.toggle();
+                  area.current?.focus(); // keep the cursor in the box: Enter still sends, typing still works
+                }}
+              >
+                <Icon name="mic" size={16} />
+              </IconButton>
+            </Tooltip>
           )}
           <TokenMeter used={audit?.total_used_tokens ?? 0} budget={budget} draft={draft} memoryType={memoryType} chatKey={chatKey} />
           <div className="cmp__hints" data-done={hintsDone || undefined}>

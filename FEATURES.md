@@ -175,10 +175,13 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Dhyaan:** Link password jaisa hai. Jiske paas hai wo padh sakta hai, aur jab tak aap band na karo chalta rahega.
 
 ### F11. Voice input aur jawab sunna
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Mic button se bolkar likhna, aur jawab ko awaaz mein sunna (browser ki apni speech technology se).
-- **Kyu zaroori:** Phone par typing mushkil hoti hai.
+- **Kya hai:** Message box mein mic button: dabao, bolo, text live box mein aata hai (jo pehle se likha tha uske baad). Dobara dabao to ruk jaata hai aur text rehta hai. Har jawab ke neeche speaker button **Read aloud**: jawab bolke sunata hai, code ki jagah "Code block" bolta hai, dobara dabane par ruk jaata hai. Ek waqt par ek hi jawab bolta hai.
+- **Kaise:** Browser ke apne speech tools (Web Speech API), hamare server ka koi kharcha ya audio upload nahi. Jahan browser support nahi karta wahan button dikhta hi nahi (Chrome/Edge/Safari mein chalta hai, Firefox mein bolke likhna nahi).
+- **Chhoti baatein:** Hindi (Devanagari) jawab Hindi voice se padhe jaate hain, baaki browser ki language se. Lambe jawab tukdon mein bole jaate hain (Chrome lambi awaaz beech mein rok deta hai). Bolte waqt type karo ya Enter dabao to mic band ho jaata hai aur baaki sunaai deta shabd box mein nahi girta. Mic blocked ho to saaf likha aata hai kya karna hai.
+- **Privacy:** Chrome bolke likhne ke liye aapki awaaz Google ke server par bhejta hai (browser karta hai, hamara app nahi). Sunte waqt ye line box ke upar dikhti hai. Read aloud poori tarah computer par hota hai.
+- **Limit:** Boli hui bhasha browser ki language hai (`navigator.language`); alag bhasha chunne ka setting abhi nahi hai.
 
 ### F12. Memory aur graph ka export
 **Status: Waiting**

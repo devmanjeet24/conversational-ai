@@ -117,6 +117,7 @@ cd frontend && npm run build
 17. Message box ke paperclip se ek `.txt` ya PDF chuno (ya file drag karo, ya screenshot paste karo). Chip "Uploading..." se size par badalta hai. "is file ke hisaab se ... batao" pucho: jawab file ke andar se aana chahiye. Ek `.docx` chuno: chip laal hoga aur wajah likhi hogi ("not supported").
 18. Kisi reply par 👍 dabao, page reload karo (ya doosre browser mein usi account se login karo): thumb waisa hi daba hona chahiye.
 19. Chat ke topbar mein **Share** dabao, **Create link**, link copy karo aur private/incognito window mein kholo: chat dikhna chahiye par likhne ki jagah nahi. Wapas **Stop sharing** dabao aur incognito page reload karo: "This link does not work."
+20. Chrome mein message box ka mic dabao (browser permission do), kuch bolo: text live aana chahiye. Kisi jawab ke neeche speaker dabao: wo bolke sunayega, dobara dabao to ruk jaayega.
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein
