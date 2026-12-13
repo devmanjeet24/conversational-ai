@@ -119,6 +119,7 @@ cd frontend && npm run build
 19. Chat ke topbar mein **Share** dabao, **Create link**, link copy karo aur private/incognito window mein kholo: chat dikhna chahiye par likhne ki jagah nahi. Wapas **Stop sharing** dabao aur incognito page reload karo: "This link does not work."
 20. Chrome mein message box ka mic dabao (browser permission do), kuch bolo: text live aana chahiye. Kisi jawab ke neeche speaker dabao: wo bolke sunayega, dobara dabao to ruk jaayega.
 21. Topbar mein Export dabao: neeche 'What the memory learned' mein Memory (JSON), Entities (CSV), Facts (CSV). CSV ko Excel/Sheets mein kholo. Bina memory wali chat mein 'Nothing to export yet' aana chahiye.
+22. Chrome mein production build kholo (`npm run build && npm run preview`): address bar mein 'Install' ka icon aana chahiye. Install karke app alag window mein kholo. Internet band karke page reload karo: 'You are offline' screen aani chahiye. (CI: code GitHub par push karne par Actions tab mein 'CI' chalta dikhega.)
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

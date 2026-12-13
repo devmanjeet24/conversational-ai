@@ -25,6 +25,11 @@ initMotionGuards();
 loadPrefs();
 if (localStorage.getItem("cai_token")) import("./Chat.jsx"); // a returning user: fetch the app while the session is restored
 
+// Installable app: a tiny service worker (public/sw.js). Production only, so the dev server is never affected.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ThemeProvider>

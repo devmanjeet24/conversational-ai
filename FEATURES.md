@@ -191,10 +191,13 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Khaali memory:** Agar chat ki memory mein kuch nahi hai to khaali file nahi banti, "Nothing to export yet" toast aata hai.
 
 ### F13. Backend ke liye automatic checks (CI) aur PWA
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** GitHub par har push par saare tests apne aap chalein. Saath mein app ko phone par "install" karne layak banana.
-- **Kyu zaroori:** Tests ab hain, par tabhi kaam aate hain jab har baar chalein.
+- **CI:** `.github/workflows/ci.yml`. GitHub par har push aur pull request par do jobs: backend (pytest, 180 tests, SQLite + fake AI, koi secret ya kharcha nahi) aur frontend (vitest + production build). Saaf (fresh) environment mein pehle se check kiya hai: wahi tests pass hote hain. Browser (e2e) tests CI mein nahi hain, kyunki unhe chalta hua backend aur asli AI keys chahiye; wo haath se chalte hain (README).
+- **PWA (install):** Manifest mein id, language, categories aur **maskable icon** (`icon-maskable-512.png`, Android ke gol/rounded icon mein logo kat'ta nahi) joda. Chrome/Edge/Android mein ab "Install app" aata hai, app alag window mein khulti hai.
+- **Service worker (`public/sw.js`):** Bahut chhota. Sirf ek kaam: internet na ho to page ki jagah "You are offline" screen (`offline.html`) dikhana. Wo **kuch aur cache nahi karta** (na chats, na API jawab, na app ki files), isliye purana ya kisi aur ka data kabhi nahi dikh sakta aur nayi version deploy hote hi mil jaati hai. Sirf production build mein register hota hai.
+- **Tests:** `e2e/pwa.spec.js` (3): manifest aur har icon maujood, worker sirf offline page cache karta hai, internet band karne par offline screen. Baaki e2e tests mein service worker band rakha gaya hai (`serviceWorkers: "block"`).
+- **Dhyaan:** CI tabhi chalega jab ye code GitHub par push ho; maine push nahi kiya (aapne manaa/kaha nahi tha, aur push bahar ki taraf jaata hai), aap jab chahein `git push` kar dein.
 
 ### F14. Login token ko zyada surakshit jagah rakhna
 **Status: Waiting**

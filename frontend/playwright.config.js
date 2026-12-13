@@ -8,6 +8,7 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: "http://localhost:4173",
+    serviceWorkers: "block", // the app's service worker is only tested in e2e/pwa.spec.js, so it cannot interfere with other tests
     browserName: process.env.BROWSER || "chromium", // BROWSER=firefox | webkit to run the suite there
     launchOptions: process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
