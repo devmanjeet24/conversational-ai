@@ -289,6 +289,7 @@ def export_conversation(
                 "content": m.content,
                 "token_count": m.token_count,
                 "timestamp": m.created_at.isoformat() if m.created_at else None,
+                "feedback": m.feedback,
                 "attachments": [{"filename": a.filename, "kind": a.kind, "size_bytes": a.size_bytes} for a in m.attachments]
             }
             for m in conv.messages

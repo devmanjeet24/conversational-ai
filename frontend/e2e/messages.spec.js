@@ -84,7 +84,7 @@ test("code block: header, highlight, copy, wrap, collapse past 24 lines", async 
   await expect(code.locator(".code__body")).not.toHaveAttribute("data-collapsed", "true");
 });
 
-test("actions: hover reveals them on older replies, latest always shows, thumbs toggle", async ({ page }) => {
+test("actions: hover reveals them on older replies, latest always shows, thumbs toggle", async ({ page, request }) => {
   const ai = page.locator(".m-turn--ai");
   await page.mouse.move(5, 450);
   await expect(ai.nth(0).locator(".m-actions")).toHaveCSS("opacity", "0");
@@ -92,12 +92,60 @@ test("actions: hover reveals them on older replies, latest always shows, thumbs 
   await ai.nth(0).locator(".m-body").hover();
   await expect(ai.nth(0).locator(".m-actions")).toHaveCSS("opacity", "1");
   const up = ai.nth(0).getByRole("button", { name: "Good reply" });
+  const stored = async () => (await (await request.get(`${API}/api/conversations/${convId}/messages`, { headers: auth() })).json())[1].feedback;
   await up.click();
   await expect(up).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(stored).toBe("up");
   await up.click();
   await expect(up).toHaveAttribute("aria-pressed", "false");
+  // let the server catch up before the test ends (the next test starts from "no thumb")
+  await expect.poll(async () => (await (await request.get(`${API}/api/conversations/${convId}/messages`, { headers: auth() })).json())[1].feedback).toBe(null);
   await expect(ai.nth(1).getByRole("button", { name: "Regenerate reply" })).toBeVisible();
   await expect(ai.nth(0).getByRole("button", { name: "Regenerate reply" })).toHaveCount(0);
+});
+
+const reopen = async (page) => {
+  await page.reload();
+  await page.locator(".sb-row", { hasText: "Rendering check" }).locator(".sb-row__main").click();
+  await page.waitForSelector(".m-turn--ai");
+};
+const replies = async (request) => (await (await request.get(`${API}/api/conversations/${convId}/messages`, { headers: auth() })).json()).filter((m) => m.role === "assistant");
+
+test("a thumb is kept by the server: it survives a reload", async ({ page, request }) => {
+  const ai = page.locator(".m-turn--ai");
+  await ai.nth(0).locator(".m-body").hover();
+  const thumb = ai.nth(0).getByRole("button", { name: "Good reply" });
+  await expect(thumb).toBeEnabled();
+  await thumb.click();
+  await expect(thumb).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await replies(request))[0].feedback).toBe("up");
+  await reopen(page);
+  await ai.nth(0).locator(".m-body").hover();
+  await expect(ai.nth(0).getByRole("button", { name: "Good reply" })).toHaveAttribute("aria-pressed", "true");
+  await ai.nth(0).getByRole("button", { name: "Good reply" }).click(); // take it back
+  await expect.poll(async () => (await replies(request))[0].feedback).toBe(null);
+});
+
+test("a vote an older version kept in this browser moves to the server", async ({ page, request }) => {
+  const id = (await replies(request))[1].id;
+  await page.evaluate((i) => localStorage.setItem(`fb:${i}`, "down"), id);
+  await reopen(page);
+  const ai = page.locator(".m-turn--ai");
+  await expect(ai.nth(1).getByRole("button", { name: "Bad reply" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await replies(request))[1].feedback).toBe("down");
+  expect(await page.evaluate((i) => localStorage.getItem(`fb:${i}`), id)).toBe(null);
+  await ai.nth(1).getByRole("button", { name: "Bad reply" }).click();
+  await expect.poll(async () => (await replies(request))[1].feedback).toBe(null);
+});
+
+test("if the server cannot take the thumb, it springs back and says so", async ({ page }) => {
+  await page.route("**/messages/*/feedback", (r) => r.fulfill({ status: 500, json: { detail: "Could not save." } }));
+  const ai = page.locator(".m-turn--ai");
+  await ai.nth(0).locator(".m-body").hover();
+  const up = ai.nth(0).getByRole("button", { name: "Good reply" });
+  await up.click();
+  await expect(page.locator(".toast", { hasText: "Could not save your rating" })).toBeVisible();
+  await expect(up).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a failed send shows an inline error with Retry (and keeps the text)", async ({ page }) => {

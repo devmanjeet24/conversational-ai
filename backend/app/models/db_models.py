@@ -137,6 +137,7 @@ class Message(Base):
     content = Column(Text, nullable=False)
     token_count = Column(Integer, nullable=False, default=0)
     has_entity_definition = Column(Boolean, default=False, nullable=False)  # Never middle-truncated if True
+    feedback = Column(String(4), nullable=True)  # the reader's thumb on a reply: "up", "down" or NULL
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
     # Relationship

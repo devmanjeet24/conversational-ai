@@ -62,6 +62,10 @@ class MessageCreate(BaseModel):
             raise ValueError("Message cannot be empty or only spaces.")
         return v
 
+class FeedbackRequest(BaseModel):
+    value: Optional[Literal["up", "down"]] = None  # null takes the thumb back
+
+
 class AttachmentInfo(BaseModel):
     id: str
     filename: str
@@ -83,6 +87,7 @@ class MessageResponse(BaseModel):
     token_count: int
     created_at: datetime
     attachments: List[AttachmentInfo] = []
+    feedback: Optional[str] = None
 
     class Config:
         from_attributes = True

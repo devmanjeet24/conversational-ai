@@ -47,6 +47,7 @@ export const api = {
     form.append("file", file, file.name);
     return request("/api/attachments", { method: "POST", form });
   },
+  setFeedback: (id, messageId, value) => request(`/api/conversations/${id}/messages/${messageId}/feedback`, { method: "PUT", body: { value } }),
   deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
   // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)
   attachmentBlob: async (id) => {

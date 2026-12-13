@@ -159,10 +159,12 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Jo nahi hai:** File AI ko sirf usi turn mein poori milti hai jab attach hui. Agle turns mein AI ko bas yaad rehta hai "[Attached earlier: naam]" aur jo memory ne seekha. Scanned PDF ka OCR nahi hai. Word/Excel abhi nahi.
 
 ### F9. Thumbs up/down server par save karna
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Abhi like/dislike sirf us browser mein save hota hai. Ise database mein save karenge.
-- **Kyu zaroori:** Doosre device par ya browser data saaf karne par ye chala jaata hai, aur aapko feedback kabhi milta nahi.
+- **Kya hai:** 👍/👎 ab database mein save hota hai (`messages.feedback`), to har device par dikhta hai aur browser data saaf karne par nahi jaata. Dobara dabane par wapas hat jaata hai. Sirf replies ko rate kiya ja sakta hai; export mein bhi thumb aata hai.
+- **Purane votes:** Jo vote pehle browser mein (localStorage) the, wo reply pehli baar dikhte hi server par chale jaate hain (agar server par pehle se vote na ho), aur browser wali copy hat jaati hai.
+- **Bharosa:** Tez-tez click karne par requests ek ke baad ek jaati hain (order nahi bigadta). Server na le paye to thumb wapas palat jaata hai aur "Could not save your rating" dikhta hai. Reply abhi save ho rahi ho to thumb thodi der inactive rehta hai.
+- **Abhi nahi hai:** Aap (owner) ke liye ek alag "sab thumbs ka report" page nahi bana. Data ab database mein hai, to baad mein ban sakta hai.
 
 ### F10. Chat ka read-only share link
 **Status: Waiting**

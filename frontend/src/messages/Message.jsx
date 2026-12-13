@@ -5,6 +5,7 @@ import { copyText } from "./clipboard.js";
 import { useFeedback } from "./feedback.js";
 import Markdown from "./Markdown.jsx";
 import Attachments from "./Attachments.jsx";
+import { useToast } from "../toast/ToastProvider.jsx";
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const clock = (m) => {
@@ -122,7 +123,7 @@ function Learned({ items, onForget }) {
   );
 }
 
-function Thumb({ kind, value, onToggle }) {
+function Thumb({ kind, value, onToggle, disabled }) {
   const on = value === kind;
   const [pop, setPop] = useState(0);
   return (
@@ -132,6 +133,7 @@ function Thumb({ kind, value, onToggle }) {
         className="m-thumb"
         label={kind === "up" ? "Good reply" : "Bad reply"}
         aria-pressed={on}
+        disabled={disabled}
         onClick={() => {
           onToggle(kind);
           if (!on) setPop((n) => n + 1);
@@ -148,7 +150,8 @@ function Thumb({ kind, value, onToggle }) {
 function Message({ message, persona, latest = false, live = false, settling = false, fresh = false, marks, dot, onRegenerate, onEdit, isNew = false, onEditSave, learned, onForget }) {
   const bodyRef = useRef(null);
   const [editing, setEditing] = useState(false);
-  const [feedback, setFeedback] = useFeedback(message.id);
+  const { toast } = useToast();
+  const [feedback, setFeedback, rateable] = useFeedback(message, message.conversation_id, (m) => toast.error("Could not save your rating", { description: m }));
   const user = message.role === "user";
   const name = persona?.name || "Assistant";
   const streaming = live || settling;
@@ -211,8 +214,8 @@ function Message({ message, persona, latest = false, live = false, settling = fa
               </IconButton>
             </Tooltip>
           )}
-          <Thumb kind="up" value={feedback} onToggle={setFeedback} />
-          <Thumb kind="down" value={feedback} onToggle={setFeedback} />
+          <Thumb kind="up" value={feedback} onToggle={setFeedback} disabled={!rateable} />
+          <Thumb kind="down" value={feedback} onToggle={setFeedback} disabled={!rateable} />
           <Menu
             label="More actions"
             align="start"

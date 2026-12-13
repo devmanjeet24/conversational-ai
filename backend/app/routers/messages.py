@@ -11,7 +11,7 @@ from backend.app.core.database import get_db, SessionLocal
 from backend.app.core.security import get_current_user, require_conversation_access
 from backend.app.core.usage import limit_status, record_message, set_usage_context, wait_text
 from backend.app.models.db_models import Attachment, Conversation, Message, User
-from backend.app.models.schemas import MessageCreate, MessageResponse
+from backend.app.models.schemas import FeedbackRequest, MessageCreate, MessageResponse
 from backend.app.chains.sequential import execute_sequential_chain, post_turn_update
 from backend.app.core.context_manager import count_tokens
 from backend.app.core.attachments import first_tokens
@@ -184,6 +184,25 @@ async def send_message(
             "X-Accel-Buffering": "no"
         }
     )
+
+# Feedback: the reader's thumb up / down on a reply (value null = take it back). Replies only.
+@router.put("/{conversation_id}/messages/{message_id}/feedback", response_model=MessageResponse)
+def set_feedback(
+    conversation_id: str,
+    message_id: str,
+    payload: FeedbackRequest,
+    db: Session = Depends(get_db)
+):
+    msg = db.query(Message).filter(Message.id == message_id, Message.conversation_id == conversation_id).first()
+    if not msg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found in this conversation.")
+    if msg.role != "assistant":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only replies can be rated.")
+    msg.feedback = payload.value
+    db.commit()
+    db.refresh(msg)
+    return msg
+
 
 # Rewind: deletes this message and everything after it (and what the memory learned from them). Powers "edit message" and "regenerate".
 @router.delete("/{conversation_id}/messages/from/{message_id}")
