@@ -12,16 +12,18 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal, get_db
 from backend.app.core.mailer import send_email
-from backend.app.core.rate_limit import client_ip, forgot_limiter, login_limiter, register_limiter, reset_limiter
+from backend.app.core.rate_limit import (
+    client_ip, forgot_limiter, login_limiter, register_limiter, resend_limiter, reset_limiter, verify_limiter
+)
 from backend.app.core.security import (
-    create_access_token, get_current_user, hash_password, verify_password
+    create_access_token, email_verification_required, get_current_user, hash_password, needs_verification, verify_password
 )
 from backend.app.models.db_models import (
     AuthToken, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
 )
 from backend.app.models.schemas import (
     AvatarRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, NoticeResponse, RegisterRequest,
-    ResetPasswordRequest, TokenResponse, UpdateProfileRequest, UserResponse
+    ResetPasswordRequest, TokenResponse, UpdateProfileRequest, UserResponse, VerifyEmailRequest
 )
 
 logger = logging.getLogger(__name__)
@@ -37,6 +39,8 @@ def _user_response(user: User) -> UserResponse:
         avatar_url=user.avatar_data or user.avatar_url,
         has_password=bool(user.password_hash),
         has_google=bool(user.google_sub),
+        email_verified=user.email_verified_at is not None,
+        needs_verification=needs_verification(user),
     )
 
 def _token_response(user: User) -> TokenResponse:
@@ -45,7 +49,7 @@ def _token_response(user: User) -> TokenResponse:
 
 # Register: creates an email + password account and logs the user in
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     if settings.REGISTER_RATE_LIMIT > 0:
         ip_key = f"register:{client_ip(request)}"
         register_limiter.check(ip_key)
@@ -74,6 +78,8 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
             detail="An account with this email already exists. Please log in.",
         )
     db.refresh(user)
+    if email_verification_required():
+        background.add_task(_issue_verify_link, user.id)  # after the answer is sent, so a slow mail server never slows sign-up
     return _token_response(user)
 
 
@@ -182,11 +188,88 @@ def reset_password(payload: ResetPasswordRequest, request: Request, db: Session 
         )
     user.password_hash = hash_password(payload.password)
     user.token_version = (user.token_version or 0) + 1
+    if user.email_verified_at is None:
+        user.email_verified_at = now  # the link went to this inbox, so the owner is proven
     db.query(AuthToken).filter(
         AuthToken.user_id == user.id, AuthToken.purpose == "reset", AuthToken.used_at.is_(None)
     ).update({AuthToken.used_at: now}, synchronize_session=False)
     db.commit()
     return NoticeResponse(message="Your password was changed. Log in with the new password.")
+
+
+_verify_lock = threading.Lock()
+
+
+def _issue_verify_link(user_id: str) -> None:
+    """Background job: cancel older unused verification links of this account, store a new one (hash only) and email it."""
+    try:
+        with _verify_lock, SessionLocal() as db:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user or user.email_verified_at is not None:
+                return
+            now = datetime.now(timezone.utc)
+            db.query(AuthToken).filter(
+                AuthToken.user_id == user.id, AuthToken.purpose == "verify", AuthToken.used_at.is_(None)
+            ).update({AuthToken.used_at: now}, synchronize_session=False)
+            token = secrets.token_urlsafe(32)
+            db.add(AuthToken(
+                user_id=user.id, purpose="verify", token_hash=_hash_token(token),
+                expires_at=now + timedelta(hours=settings.VERIFY_TOKEN_HOURS),
+            ))
+            db.commit()
+            to, name = user.email, user.name
+    except Exception:
+        logger.exception("Could not create the email verification link")
+        return
+    try:
+        send_email(
+            to,
+            "Confirm your email",
+            f"Hi {name or 'there'},\n\nPlease confirm that this is your email address. Open this link "
+            f"(valid for {settings.VERIFY_TOKEN_HOURS} hours, works once):\n\n"
+            f"{settings.FRONTEND_URL}/verify-email?token={token}\n\nIf you did not create an account, ignore this email.",
+        )
+    except Exception:
+        logger.exception("Could not send the email verification email")
+
+
+# Verify email: the link from the email. Needs no login, because people often open it on another device.
+@router.post("/verify-email", response_model=NoticeResponse)
+def verify_email(payload: VerifyEmailRequest, request: Request, db: Session = Depends(get_db)):
+    key = f"verify:{client_ip(request)}"
+    verify_limiter.check(key)
+    now = datetime.now(timezone.utc)
+    row = db.query(AuthToken).filter(
+        AuthToken.token_hash == _hash_token(payload.token.strip()), AuthToken.purpose == "verify"
+    ).first()
+    user = db.query(User).filter(User.id == row.user_id).first() if row else None
+    if user and user.email_verified_at is not None:
+        return NoticeResponse(message="Your email is already confirmed.")  # a second click, or confirmed another way
+    if not row or not user or row.used_at is not None or _aware(row.expires_at) <= now:
+        verify_limiter.fail(key)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This confirmation link is invalid or has expired. Log in and ask for a new one.",
+        )
+    user.email_verified_at = now
+    db.query(AuthToken).filter(
+        AuthToken.user_id == user.id, AuthToken.purpose == "verify", AuthToken.used_at.is_(None)
+    ).update({AuthToken.used_at: now}, synchronize_session=False)
+    db.commit()
+    return NoticeResponse(message="Your email is confirmed.")
+
+
+# Resend: a new confirmation email for the logged-in, not yet verified account
+@router.post("/resend-verification", response_model=NoticeResponse)
+def resend_verification(background: BackgroundTasks, user: User = Depends(get_current_user)):
+    if user.email_verified_at is not None:
+        return NoticeResponse(message="Your email is already confirmed.")
+    if settings.VERIFY_RESEND_LIMIT > 0:
+        key = f"resend:{user.id}"
+        resend_limiter.check(key)
+        resend_limiter.fail(key)  # every request counts
+    background.add_task(_issue_verify_link, user.id)
+    return NoticeResponse(message="We sent a new link. It works for {h} hours; older links stop working.".format(h=settings.VERIFY_TOKEN_HOURS))
 
 
 # Google Sign-In / Sign-Up: verifies the Google ID token, then creates or links the account
@@ -223,6 +306,8 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
         user = db.query(User).filter(User.email == email).first()
         if user:
             user.google_sub = google_sub
+            if user.email_verified_at is None:
+                user.email_verified_at = datetime.now(timezone.utc)  # Google has proven the address
             if not user.avatar_url:
                 user.avatar_url = info.get("picture")
         else:
@@ -231,6 +316,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
                 name=info.get("name") or email.split("@")[0],
                 google_sub=google_sub,
                 avatar_url=info.get("picture"),
+                email_verified_at=datetime.now(timezone.utc),
             )
             db.add(user)
         db.commit()

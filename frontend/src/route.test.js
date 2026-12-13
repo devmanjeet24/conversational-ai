@@ -13,6 +13,10 @@ describe("parseRoute", () => {
     expect(parseRoute("/reset-password/")).toEqual({ kind: "reset" });
     expect(parseRoute("/reset-password/x").kind).toBe("notfound");
   });
+  it("knows the email confirmation link", () => {
+    expect(parseRoute("/verify-email")).toEqual({ kind: "verify" });
+    expect(parseRoute("/verify-email/")).toEqual({ kind: "verify" });
+  });
   it("ignores a trailing slash", () => {
     expect(parseRoute("/settings/")).toEqual({ kind: "settings" });
     expect(parseRoute("/c/abc/")).toEqual({ kind: "chat", id: "abc" });

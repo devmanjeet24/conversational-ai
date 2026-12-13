@@ -226,6 +226,9 @@ class ResetPasswordRequest(BaseModel):
     token: str = Field(..., min_length=10, max_length=200)
     password: str = Field(..., min_length=8, max_length=128)
 
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=10, max_length=200)
+
 class NoticeResponse(BaseModel):
     message: str
 
@@ -239,6 +242,8 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     has_password: bool = False
     has_google: bool = False
+    email_verified: bool = True
+    needs_verification: bool = False  # the server requires a verified email and this account has not verified yet
 
 class TokenResponse(BaseModel):
     access_token: str

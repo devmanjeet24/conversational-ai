@@ -11,6 +11,7 @@ import { useSkeleton } from "./hooks.js";
 import { NotFound } from "./status/StatusPage.jsx";
 import { parseRoute } from "./route.js";
 import Recover from "./Recover.jsx";
+import Verify from "./Verify.jsx";
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -22,7 +23,10 @@ export default function App() {
   if (route.kind === "notfound") return <NotFound />;
   // Password recovery is for people who cannot log in, so it shows whether or not a session exists
   if (route.kind === "forgot" || route.kind === "reset") return <Recover mode={route.kind} />;
+  // The confirm-your-email link works with or without a session (people open it on their phone)
+  if (route.kind === "verify") return <Verify mode="link" />;
   if (showShellSkel) return <Suspense fallback={null}><ShellSkeleton /></Suspense>;
   if (loading) return null;
+  if (user?.needs_verification) return <Verify mode="gate" />;
   return user ? <Suspense fallback={null}><Chat /></Suspense> : <Login />;
 }

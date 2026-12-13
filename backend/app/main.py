@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from backend.app.core.config import settings
 from backend.app.core.database import init_db, SessionLocal, get_db
+from backend.app.core.security import get_verified_user
 from backend.app.routers.personas import seed_default_personas
 from backend.app.routers import (
     auth_router,
@@ -72,12 +73,14 @@ app.add_middleware(
 
 # Router Registration: Registers auth + all 4 core API routers
 app.include_router(auth_router)
-app.include_router(conversations_router)
-app.include_router(messages_router)
-app.include_router(memory_router)
-app.include_router(personas_router)
-app.include_router(search_router)
-app.include_router(usage_router)
+# Everything except sign-in and account routes needs a verified email, where the server asks for one
+_verified = [Depends(get_verified_user)]
+app.include_router(conversations_router, dependencies=_verified)
+app.include_router(messages_router, dependencies=_verified)
+app.include_router(memory_router, dependencies=_verified)
+app.include_router(personas_router, dependencies=_verified)
+app.include_router(search_router, dependencies=_verified)
+app.include_router(usage_router, dependencies=_verified)
 
 # Root Endpoint: Returns high-level API metadata, documentation URLs, and supported memory strategies
 @app.get("/", tags=["System"])

@@ -83,6 +83,32 @@ def get_current_user(
     return user
 
 
+def email_verification_required() -> bool:
+    """Does this server make people verify their email? (REQUIRE_EMAIL_VERIFICATION: true / false / auto)"""
+    mode = settings.REQUIRE_EMAIL_VERIFICATION
+    if mode in ("true", "1", "yes", "on"):
+        return True
+    if mode in ("false", "0", "no", "off"):
+        return False
+    from backend.app.core import mailer  # auto: only when a real email service is ready to deliver the link
+    return settings.EMAIL_BACKEND in ("resend", "smtp") and not mailer.config_problems()
+
+
+def needs_verification(user: User) -> bool:
+    return email_verification_required() and user.email_verified_at is None
+
+
+# Dependency for everything except the sign-in and account routes: the user must be logged in AND, where the server asks for it,
+# have verified their email
+def get_verified_user(user: User = Depends(get_current_user)) -> User:
+    if needs_verification(user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please confirm your email address first. We sent you a link.",
+        )
+    return user
+
+
 # Dependency: ensures the {conversation_id} in the URL belongs to the logged-in user (404 otherwise,
 # so other users' conversation ids are never revealed)
 def require_conversation_access(

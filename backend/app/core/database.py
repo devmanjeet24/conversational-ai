@@ -85,6 +85,7 @@ _ADDED_COLUMNS = [
     ("personas", "owner_id", "VARCHAR(36)", True),
     ("users", "avatar_data", "TEXT", False),
     ("users", "token_version", "INTEGER NOT NULL DEFAULT 0", False),
+    ("users", "email_verified_at", "TIMESTAMP WITH TIME ZONE", False),
 ]
 
 def _add_missing_columns():
@@ -101,3 +102,7 @@ def _add_missing_columns():
             if indexed:
                 conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_{column} ON {table} ({column})"))
         logger.info(f"Added missing column {table}.{column}")
+        if (table, column) == ("users", "email_verified_at"):
+            # Everyone who signed up before verification existed counts as verified, so nobody is locked out by an upgrade
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE users SET email_verified_at = created_at"))

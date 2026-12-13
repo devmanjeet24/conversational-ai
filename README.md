@@ -87,6 +87,7 @@ Agar `playwright install` nahi karna, to apna Chrome use karo:
 `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npx playwright test`
 
 Ye tests apne temporary accounts banate hain aur khatam hone par delete kar dete hain.
+Agar aapke `backend/.env` mein asli email (`EMAIL_BACKEND=smtp` ya `resend`) set hai, to email verification on ho jaati hai aur wo accounts "Confirm your email" par atak jaate hain. Tests ke liye backend ko aise chalao (project ki root se): `REQUIRE_EMAIL_VERIFICATION=false .venv/bin/python -m uvicorn backend.app.main:app --port 8000`
 Agar design jaan-boojhkar badla ho aur screenshot tests fail hon, to: `npx playwright test e2e/visual.spec.js --update-snapshots`.
 
 ### 4. Production build check
@@ -112,6 +113,7 @@ cd frontend && npm run build
 13. **Knowledge graph** memory wali chat mein fact likho (jaise item 3). Jawab ke neeche **Remembered** chips aate hain. Kisi chip ke **x** se wo yaad hata do, Memory panel se bhi gayab ho jaana chahiye.
 14. Naya chat shuru karte waqt **Hybrid** card chuno (sabse neeche, poori chaudai ka). Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
 15. Settings, **Usage** kholo: "Messages in the last 24 hours" bar, is mahine ka total aur 14 din ka chart dikhna chahiye. Limit test karne ke liye backend ke `.env` mein `DAILY_MESSAGE_LIMIT=2` rakho, server restart karo, 3 messages bhejo: teesra "all 2 messages allowed in 24 hours" ke saath rukna chahiye.
+16. Email verification: abhi local mein band hai (console email). Dekhne ke liye `backend/.env` mein `REQUIRE_EMAIL_VERIFICATION=true` rakho, server restart karo, naya account banao: "Confirm your email." screen aayegi aur link backend ke terminal mein print hoga (DEBUG mein). Link kholo: "Email confirmed." aur app khul jaata hai. Test ke baad wapas `auto` kar do.
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

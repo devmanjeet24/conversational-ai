@@ -34,6 +34,9 @@ class User(Base):
     # Goes up by one when the password is reset. Every login token carries the number it was issued with, so all
     # sessions opened before the reset stop working.
     token_version = Column(Integer, nullable=False, default=0, server_default="0")
+    # When the owner proved the email address (opened the link we sent, signed in with Google, or reset the password by email).
+    # NULL = not proven yet. Accounts that existed before this column were marked verified when it was added.
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 
@@ -61,7 +64,7 @@ class AuthToken(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    purpose = Column(String(20), nullable=False)  # "reset"
+    purpose = Column(String(20), nullable=False)  # "reset" | "verify"
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)

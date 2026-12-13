@@ -334,3 +334,6 @@
   .login .login__eye { width: 44px; height: 44px; }
   .login .login__control .login__input { padding-right: 44px; }
 }
+
+/* Confirm-your-email screen: the two quiet actions under the main button */
+.verify__more { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }

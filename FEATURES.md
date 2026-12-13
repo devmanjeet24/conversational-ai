@@ -81,10 +81,13 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Abhi nahi hai:** Asli email bhejna. `backend/app/core/mailer.py` mein SMTP/Resend jodna hoga (tab ye feature asli users ke liye kaam karega).
 
 ### F3b. Email verification (sign-up par email confirm)
-**Status: Waiting** (F3 ke asli email provider ke baad hi mayne rakhta hai)
+**Status: Done**
 
-- **Kya hai:** Sign-up par email par confirm link, taaki koi doosre ka email daal kar account na bana sake.
-- **Kyu baad mein:** Bina asli email bheje ye sirf dikhawa hota. Jab mailer mein real provider jud jaye, tab banayenge.
+- **Kya hai:** Sign-up ke baad email par confirm link jaata hai. Jab tak link nahi khulta, app band rehta hai aur "Confirm your email." screen dikhti hai (I have confirmed it, Send the email again (30 second ke gap se), Log out). Link doosre device par khulne par bhi chalta hai. Tab par wapas aate hi app khud khul jaata hai.
+- **Kab lagta hai:** `REQUIRE_EMAIL_VERIFICATION=auto` (default): sirf tab jab asli email set ho (`EMAIL_BACKEND=resend` ya `smtp`, poori tarah configured). Local dev (console) mein nahi lagta, taaki aap lock na ho jaao. `true` / `false` se zabardasti on/off.
+- **Purane accounts:** Column jodte waqt sab purane users automatically verified mark ho gaye (aapka real account bhi), koi lock nahi hua. Google sign-in aur password reset bhi email ko proven maante hain.
+- **Suraksha:** Link 24 ghante chalta hai (`VERIFY_TOKEN_HOURS`), ek baar, naya link maangne par purana cancel. DB mein sirf token ka hash. Resend 5/ghanta/account, galat token 10 / 15 min / address. Link ek jaisa jawab deta hai (doosri baar "already confirmed").
+- **Dhyaan:** Agar `REQUIRE_EMAIL_VERIFICATION=true` kar do par email deliver nahi hota, to naye users atak jaayenge. Server start par is baare mein warning aati hai.
 
 ### F4. Bheja hua message edit karna aur regenerate (simple version)
 **Status: Done** (purane versions "1/2, 2/2" wala poora tree nahi banaya, wo Skipped hai)

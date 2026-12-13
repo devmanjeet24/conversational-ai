@@ -67,6 +67,8 @@ def warn_if_not_ready() -> None:
         logger.warning("Password reset emails will NOT be delivered: %s.", "; ".join(problems))
     elif settings.EMAIL_BACKEND == "console" and not settings.DEBUG:
         logger.warning("Password reset emails will NOT be delivered: EMAIL_BACKEND=console. Set EMAIL_BACKEND=resend or smtp.")
+    if settings.REQUIRE_EMAIL_VERIFICATION in ("true", "1", "yes", "on") and (problems or (settings.EMAIL_BACKEND == "console" and not settings.DEBUG)):
+        logger.warning("REQUIRE_EMAIL_VERIFICATION is on but emails cannot be delivered: new users will be locked out at the confirm-your-email screen.")
     if settings.EMAIL_BACKEND in ("resend", "smtp") and not settings.DEBUG and "localhost" in settings.FRONTEND_URL:
         logger.warning("FRONTEND_URL is %s: reset links in emails would point at localhost. Set it to your real site.", settings.FRONTEND_URL)
 

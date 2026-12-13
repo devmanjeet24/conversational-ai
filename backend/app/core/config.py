@@ -55,6 +55,15 @@ class Settings:
     # "Forgot password" requests allowed per address per hour (0 = no limit). Off while DEBUG is on.
     FORGOT_RATE_LIMIT: int = int(os.getenv("FORGOT_RATE_LIMIT_PER_HOUR", "0" if DEBUG else "5"))
 
+    # Email verification: a new account must open the link sent to its email before it can use the app.
+    #   auto (default)  required when real email is set up (EMAIL_BACKEND=resend or smtp), not required otherwise, so local
+    #                   development never locks you out
+    #   true / false    force it on or off
+    REQUIRE_EMAIL_VERIFICATION: str = os.getenv("REQUIRE_EMAIL_VERIFICATION", "auto").lower()
+    VERIFY_TOKEN_HOURS: int = int(os.getenv("VERIFY_TOKEN_HOURS", "24"))
+    # "Send the verification email again" requests allowed per account per hour (0 = no limit). Off while DEBUG is on.
+    VERIFY_RESEND_LIMIT: int = int(os.getenv("VERIFY_RESEND_LIMIT_PER_HOUR", "0" if DEBUG else "5"))
+
     # Usage: how many chat messages one account may send in any 24 hours (0 = no limit)
     DAILY_MESSAGE_LIMIT: int = int(os.getenv("DAILY_MESSAGE_LIMIT", "200"))
     # What the AI providers charge, in US dollars per 1 million tokens. Used only for the cost ESTIMATE on the Usage page:
