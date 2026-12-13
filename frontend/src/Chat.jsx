@@ -684,13 +684,15 @@ export default function Chat() {
   const showMsgSkel = useSkeleton(!active || phase === "loading", { min: 0 }); // the 300ms hold is applied where the data arrives (selectConversation)
   // ---- The address follows the screen (see route.js): /c/<id> for a chat, /settings for Settings, / for the welcome screen.
   // Reload and shared links open the right screen, and the browser's back / forward buttons move between them.
-  const bootRoute = useRef(parseRoute(window.location.pathname)); // what the page was opened on, until the state has caught up
+  const openedOn = useRef(parseRoute(window.location.pathname)); // what the page was opened on (never changes)
+  const bootRoute = useRef(openedOn.current); // the same, until the state has caught up with it (then null)
   const replaceNext = useRef(false);
   const latest = useRef({});
   latest.current = { activeId, settingsOpen, selectConversation, closeChat };
 
   useEffect(() => {
-    const r = bootRoute.current;
+    // openedOn, not bootRoute: React runs effects twice in development, and by then the effect below has set bootRoute to null
+    const r = openedOn.current;
     if (r.kind === "chat") selectConversation(r.id);
     else if (r.kind === "settings") setSettingsOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
