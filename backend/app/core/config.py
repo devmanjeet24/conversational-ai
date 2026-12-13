@@ -88,6 +88,11 @@ class Settings:
     JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
 
+    # The login cookie (httpOnly: the page's JavaScript cannot read it). SameSite: "lax" when the site and the API share a domain (also
+    # local development); "none" (needs https) when they are on different domains. COOKIE_SECURE: auto = on unless DEBUG.
+    COOKIE_SAMESITE: str = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
+    COOKIE_SECURE: str = os.getenv("COOKIE_SECURE", "auto").strip().lower()
+
     # CORS: comma-separated list of allowed frontend origins. The default allows only the local dev frontends;
     # set CORS_ORIGINS to your real site (e.g. https://app.example.com) in production. "*" allows every website.
     CORS_ORIGINS: list = [

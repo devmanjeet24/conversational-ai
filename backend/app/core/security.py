@@ -4,7 +4,7 @@ from typing import Optional
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, Path, status
+from fastapi import Depends, HTTPException, Path, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -61,8 +61,42 @@ def decode_access_token(token: str) -> Optional[str]:
     return claims.get("sub") if claims else None
 
 
-# Dependency: resolves the logged-in user from the Authorization header, or raises 401
+# ---- the login cookie ----
+SESSION_COOKIE = "cai_session"
+CSRF_HEADER = "x-requested-with"  # a browser will not add this to a request sent from another website's form or link
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _cookie_secure() -> bool:
+    mode = settings.COOKIE_SECURE
+    if mode in ("true", "1", "yes", "on"):
+        return True
+    if mode in ("false", "0", "no", "off"):
+        return False
+    return not settings.DEBUG or settings.COOKIE_SAMESITE == "none"  # auto
+
+
+def set_session_cookie(response: Response, user: User) -> None:
+    samesite = settings.COOKIE_SAMESITE if settings.COOKIE_SAMESITE in ("lax", "strict", "none") else "lax"
+    response.set_cookie(
+        SESSION_COOKIE,
+        create_access_token(user.id, user.token_version or 0),
+        max_age=settings.JWT_EXPIRE_MINUTES * 60,
+        httponly=True,
+        secure=_cookie_secure(),
+        samesite=samesite,
+        path="/",
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    samesite = settings.COOKIE_SAMESITE if settings.COOKIE_SAMESITE in ("lax", "strict", "none") else "lax"
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=_cookie_secure(), samesite=samesite)
+
+
+# Dependency: resolves the logged-in user from the Authorization header (API clients) or the login cookie (the website), or raises 401
 def get_current_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
@@ -71,9 +105,17 @@ def get_current_user(
         detail="Not authenticated. Please log in.",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if not credentials:
-        raise unauthorized
-    claims = decode_access_claims(credentials.credentials)
+    if credentials:
+        raw = credentials.credentials  # a header cannot be sent by another website, so no CSRF check is needed
+    else:
+        raw = request.cookies.get(SESSION_COOKIE)
+        if not raw:
+            raise unauthorized
+        # Cookie login: the browser attaches it to ANY request to us, including ones started by another website.
+        # Changing something therefore needs a header that only our own page (or an origin CORS allows) can add.
+        if request.method not in _SAFE_METHODS and request.headers.get(CSRF_HEADER) != "cai":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing request header.")
+    claims = decode_access_claims(raw)
     if not claims or not claims.get("sub"):
         raise unauthorized
     user = db.query(User).filter(User.id == claims["sub"]).first()

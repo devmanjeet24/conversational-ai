@@ -1,15 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, getToken, setToken, setUnauthorizedHandler } from "./api";
+import { api, endSessionOnServer, hasSession, markSignedIn, markSignedOut, migrateLegacySession, setUnauthorizedHandler } from "./api";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(!!getToken());
+  const [loading, setLoading] = useState(hasSession());
 
   const logout = useCallback(() => {
-    setToken(null);
+    markSignedOut();
+    endSessionOnServer(); // the cookie is httpOnly: only the server can remove it
     // The next person to sign in must not land on the previous person's chat address
     if (window.location.pathname !== "/") window.history.replaceState(null, "", "/");
     setUser(null);
@@ -17,16 +18,15 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (!getToken()) return;
-    api
-      .me()
-      .then(setUser)
+    if (!hasSession()) return;
+    migrateLegacySession() // a token kept by an older version of the site becomes the cookie, once
+      .then(() => (hasSession() ? api.me().then(setUser) : undefined))
       .catch(() => {}) // a 401 already signs out (setUnauthorizedHandler); a network blip or an aborted request must not delete the token
       .finally(() => setLoading(false));
   }, [logout]);
 
   const handleAuthResult = (res) => {
-    setToken(res.access_token);
+    markSignedIn(); // the server has set the cookie; nothing secret is kept here
     setUser(res.user);
   };
 

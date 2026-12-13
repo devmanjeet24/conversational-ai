@@ -5,6 +5,7 @@ import { AuthProvider } from "./auth.jsx";
 import { ThemeProvider, initTheme } from "./theme";
 import { initMotionGuards } from "./motion.js";
 import { loadPrefs } from "./prefs.js";
+import { hasSession } from "./api.js";
 import { ToastProvider } from "./toast/ToastProvider.jsx";
 import ErrorBoundary from "./status/ErrorBoundary.jsx";
 import NetworkStatus from "./status/NetworkStatus.jsx";
@@ -23,7 +24,7 @@ import "./status/status.css";
 initTheme();
 initMotionGuards();
 loadPrefs();
-if (localStorage.getItem("cai_token")) import("./Chat.jsx"); // a returning user: fetch the app while the session is restored
+if (hasSession()) import("./Chat.jsx"); // a returning user: fetch the app while the session is restored
 
 // Installable app: a tiny service worker (public/sw.js). Production only, so the dev server is never affected.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

@@ -68,7 +68,9 @@ if "*" in settings.CORS_ORIGINS and not settings.DEBUG:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=False,  # auth uses Bearer tokens in the Authorization header, not cookies
+    # The website logs in with an httpOnly cookie, which the browser only sends cross-origin when credentials are allowed and the
+    # origin is named explicitly (never with "*")
+    allow_credentials="*" not in settings.CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )

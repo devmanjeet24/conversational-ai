@@ -1,21 +1,58 @@
-// Thin API client for the FastAPI backend (JWT bearer auth + SSE chat streaming).
+// Thin API client for the FastAPI backend (httpOnly login cookie + SSE chat streaming).
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
-const TOKEN_KEY = "cai_token";
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+// The login lives in an httpOnly cookie that the server sets: this page's JavaScript can neither read nor steal it. All the page keeps
+// is a harmless hint ("a session was started") so it knows whether to ask the server who is signed in.
+const HINT_KEY = "cai_session";
+// Older versions kept the login token itself in localStorage. It is traded for the cookie once (migrateLegacySession), then deleted.
+const LEGACY_KEY = "cai_token";
+
+export const hasSession = () => !!(localStorage.getItem(HINT_KEY) || localStorage.getItem(LEGACY_KEY));
+export const markSignedIn = () => localStorage.setItem(HINT_KEY, "1");
+export const markSignedOut = () => {
+  localStorage.removeItem(HINT_KEY);
+  localStorage.removeItem(LEGACY_KEY);
+};
+
+// Every call to our server: send the cookie, and the header that proves the call came from our own page (see CSRF in security.py).
+// A token left over from an older version still goes in the Authorization header until it has been traded for the cookie.
+const CSRF = { "X-Requested-With": "cai" };
+const ask = (headers = {}) => {
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  return { credentials: "include", headers: { ...CSRF, ...(legacy ? { Authorization: `Bearer ${legacy}` } : {}), ...headers } };
+};
+
+// Once, at start-up: an old token in localStorage becomes the cookie, and the token is removed from the page.
+// Returns after it is settled. A refused token (expired or revoked) means signed out; a network failure leaves it for the next visit.
+export async function migrateLegacySession() {
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  if (!legacy) return;
+  try {
+    const res = await fetch(`${API_URL}/api/auth/session`, { method: "POST", credentials: "include", headers: { ...CSRF, Authorization: `Bearer ${legacy}` } });
+    if (res.ok) {
+      localStorage.removeItem(LEGACY_KEY);
+      markSignedIn();
+    } else if (res.status === 401) {
+      markSignedOut();
+    }
+  } catch {
+    /* offline: keep it, and keep working with the header meanwhile */
+  }
+}
+
+// Asks the server to delete the cookie (the page cannot: it is httpOnly). Failure does not matter, the cookie then simply expires.
+export const endSessionOnServer = () => fetch(`${API_URL}/api/auth/logout`, { method: "POST", ...ask() }).catch(() => {});
 
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
 
 async function request(path, { method = "GET", body, form, auth = true } = {}) {
-  const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json"; // (a form sets its own type, with the boundary)
-  if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`;
+  const extra = {};
+  if (body !== undefined) extra["Content-Type"] = "application/json"; // (a form sets its own type, with the boundary)
 
   const res = await fetch(`${API_URL}${path}`, {
     method,
-    headers,
+    ...ask(extra),
     body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
 
@@ -56,7 +93,7 @@ export const api = {
   deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
   // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)
   attachmentBlob: async (id) => {
-    const res = await fetch(`${API_URL}/api/attachments/${id}/content`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    const res = await fetch(`${API_URL}/api/attachments/${id}/content`, ask());
     if (!res.ok) throw new Error(`Request failed (${res.status})`);
     return res.blob();
   },
@@ -106,7 +143,7 @@ export const api = {
 export async function streamMessage(conversationId, content, handlers, signal, attachmentIds = []) {
   const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    ...ask({ "Content-Type": "application/json" }),
     body: JSON.stringify({ content, attachment_ids: attachmentIds }),
     signal,
   });

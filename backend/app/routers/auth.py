@@ -4,7 +4,8 @@ import re
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,7 +17,8 @@ from backend.app.core.rate_limit import (
     client_ip, forgot_limiter, login_limiter, register_limiter, resend_limiter, reset_limiter, verify_limiter
 )
 from backend.app.core.security import (
-    create_access_token, email_verification_required, get_current_user, hash_password, needs_verification, verify_password
+    clear_session_cookie, create_access_token, email_verification_required, get_current_user, hash_password, needs_verification,
+    bearer_scheme, decode_access_claims, set_session_cookie, verify_password
 )
 from backend.app.models.db_models import (
     AuthToken, Attachment, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
@@ -43,13 +45,14 @@ def _user_response(user: User) -> UserResponse:
         needs_verification=needs_verification(user),
     )
 
-def _token_response(user: User) -> TokenResponse:
+def _token_response(user: User, response: Response) -> TokenResponse:
+    set_session_cookie(response, user)  # the website relies on this httpOnly cookie; the token in the body is for API clients
     return TokenResponse(access_token=create_access_token(user.id, user.token_version or 0), user=_user_response(user))
 
 
 # Register: creates an email + password account and logs the user in
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, response: Response, background: BackgroundTasks, db: Session = Depends(get_db)):
     if settings.REGISTER_RATE_LIMIT > 0:
         ip_key = f"register:{client_ip(request)}"
         register_limiter.check(ip_key)
@@ -80,12 +83,12 @@ def register(payload: RegisterRequest, request: Request, background: BackgroundT
     db.refresh(user)
     if email_verification_required():
         background.add_task(_issue_verify_link, user.id)  # after the answer is sent, so a slow mail server never slows sign-up
-    return _token_response(user)
+    return _token_response(user, response)
 
 
 # Login: verifies email + password and returns a JWT access token
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     key = f"login:{client_ip(request)}:{email}"
     login_limiter.check(key)  # 429 once too many wrong passwords were tried for this email from this address
@@ -98,7 +101,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             detail="Incorrect email or password.",
         )
     login_limiter.reset(key)
-    return _token_response(user)
+    return _token_response(user, response)
 
 
 def _hash_token(token: str) -> str:
@@ -274,7 +277,7 @@ def resend_verification(background: BackgroundTasks, user: User = Depends(get_cu
 
 # Google Sign-In / Sign-Up: verifies the Google ID token, then creates or links the account
 @router.post("/google", response_model=TokenResponse)
-def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
+def google_login(payload: GoogleLoginRequest, response: Response, db: Session = Depends(get_db)):
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -322,7 +325,26 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
-    return _token_response(user)
+    return _token_response(user, response)
+
+
+# Session: trades a valid token (sent in the Authorization header) for the login cookie. Used once by a browser that still holds
+# the token from an older version of the website in localStorage; after this the website keeps no token at all.
+@router.post("/session", response_model=UserResponse)
+def start_session(response: Response, credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme), db: Session = Depends(get_db)):
+    claims = decode_access_claims(credentials.credentials) if credentials else None
+    user = db.query(User).filter(User.id == claims["sub"]).first() if claims and claims.get("sub") else None
+    if not user or claims.get("tv", 0) != (user.token_version or 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated. Please log in.", headers={"WWW-Authenticate": "Bearer"})
+    set_session_cookie(response, user)
+    return _user_response(user)
+
+
+# Logout: removes the login cookie (the page's JavaScript cannot, because the cookie is httpOnly). Needs no login: logging out twice is fine.
+@router.post("/logout", response_model=NoticeResponse)
+def logout(response: Response):
+    clear_session_cookie(response)
+    return NoticeResponse(message="Signed out.")
 
 
 # Me: returns the currently logged-in user (used by the frontend to restore a session)
@@ -368,7 +390,7 @@ def clear_avatar(user: User = Depends(get_current_user), db: Session = Depends(g
 # Delete the account and everything it owns: chats (messages, entities, graph, summaries), the user's entities and custom personas.
 # The caller must send ?confirm=DELETE so a stray request can never remove an account.
 @router.delete("/me", status_code=status.HTTP_200_OK)
-def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_me(response: Response, confirm: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if confirm != "DELETE":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Send confirm=DELETE to delete the account.")
     # Bulk deletes, children first (a handful of statements instead of loading and deleting every row one by one).
@@ -387,4 +409,5 @@ def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Ses
     db.query(UsageEvent).filter(UsageEvent.user_id == user.id).delete(synchronize_session=False)
     db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
     db.commit()
+    clear_session_cookie(response)
     return {"status": "deleted"}

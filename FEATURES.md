@@ -200,11 +200,15 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Dhyaan:** CI tabhi chalega jab ye code GitHub par push ho; maine push nahi kiya (aapne manaa/kaha nahi tha, aur push bahar ki taraf jaata hai), aap jab chahein `git push` kar dein.
 
 ### F14. Login token ko zyada surakshit jagah rakhna
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Token ab browser ke localStorage mein hai. Isse httpOnly cookie mein shift karna.
-- **Kyu zaroori:** Agar kabhi XSS bug mila to token chori nahi ho payega.
-- **Dhyaan:** Frontend aur backend dono badalte hain, aur CORS/cookie settings bhi.
+- **Kya hai:** Login ab server ki set ki hui **httpOnly cookie** (`cai_session`) mein hai. Page ka JavaScript use padh nahi sakta, to koi XSS bug mile tab bhi token chori nahi hoga. Page sirf ek bekaar sa hint (`cai_session=1`) rakhta hai ki "login hua tha". Browser mein `localStorage` mein ab koi token nahi.
+- **Purane log:** Jinke browser mein purana `cai_token` pada hai, unka token ek baar `POST /api/auth/session` se cookie mein badal jaata hai aur localStorage se hat jaata hai. Dobara login nahi karna. Expired token ho to bas logout.
+- **CSRF se bachaav:** Sirf cookie se kuch badalne (POST/PATCH/PUT/DELETE) ke liye header `X-Requested-With: cai` zaroori hai (doosri website ka form ya link wo header nahi laga sakta). Header wale Bearer token ko ye zaroori nahi, to API clients aur backend tests waise hi chalte hain.
+- **Naye routes:** `POST /api/auth/session`, `POST /api/auth/logout` (cookie saaf karta hai). Account delete par bhi cookie saaf.
+- **Config:** `COOKIE_SAMESITE` (lax default, alag domain par none + https) aur `COOKIE_SECURE` (auto). CORS ab credentials allow karta hai, par sirf naam wale origins ke liye, `*` ke liye nahi.
+- **Dhyaan:** Local mein site `http://localhost:5173` se kholo, `127.0.0.1` se nahi (alag site maana jaata hai, cookie nahi jaati). Production mein site aur API ek hi domain par rakhna sabse safe hai (README).
+- **Tests:** `backend/tests/test_cookie_auth.py` (14) aur `e2e/cookie.spec.js` (5).
 
 ### F15. Pehla jawab tez karna
 **Status: Waiting**

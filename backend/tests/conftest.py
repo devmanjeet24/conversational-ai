@@ -34,6 +34,7 @@ def _register(client, name="Tester"):
     r = client.post("/api/auth/register", json={"email": email, "password": "Passw0rd!x", "name": name})
     assert r.status_code == 201, r.text
     body = r.json()
+    client.cookies.clear()  # registering sets the login cookie; tests send their token in a header and must otherwise be anonymous
     return {"email": email, "headers": {"Authorization": f"Bearer {body['access_token']}"}}
 
 
@@ -52,6 +53,13 @@ def conv(client, user):
     r = client.post("/api/conversations", headers=user["headers"], json={"title": "t"})
     assert r.status_code == 201, r.text
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def _no_leftover_cookies(client):
+    client.cookies.clear()
+    yield
+    client.cookies.clear()
 
 
 @pytest.fixture(autouse=True)
