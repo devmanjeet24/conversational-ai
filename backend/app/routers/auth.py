@@ -19,7 +19,7 @@ from backend.app.core.security import (
     create_access_token, email_verification_required, get_current_user, hash_password, needs_verification, verify_password
 )
 from backend.app.models.db_models import (
-    AuthToken, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
+    AuthToken, Attachment, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User
 )
 from backend.app.models.schemas import (
     AvatarRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, NoticeResponse, RegisterRequest,
@@ -379,6 +379,7 @@ def delete_me(confirm: str = "", user: User = Depends(get_current_user), db: Ses
     db.query(Entity).filter(or_(Entity.user_id == user.id, Entity.conversation_id.in_(chat_ids))).delete(synchronize_session=False)
     db.query(KGTriple).filter(KGTriple.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(ConversationSummary).filter(ConversationSummary.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
+    db.query(Attachment).filter(Attachment.user_id == user.id).delete(synchronize_session=False)
     db.query(Message).filter(Message.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(Conversation).filter(Conversation.user_id == user.id).delete(synchronize_session=False)
     db.query(Persona).filter(Persona.owner_id == user.id).delete(synchronize_session=False)

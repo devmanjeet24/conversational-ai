@@ -64,6 +64,15 @@ class Settings:
     # "Send the verification email again" requests allowed per account per hour (0 = no limit). Off while DEBUG is on.
     VERIFY_RESEND_LIMIT: int = int(os.getenv("VERIFY_RESEND_LIMIT_PER_HOUR", "0" if DEBUG else "5"))
 
+    # Attachments (files and images in a chat message)
+    MAX_ATTACHMENT_BYTES: int = int(os.getenv("MAX_ATTACHMENT_MB", "5")) * 1024 * 1024
+    MAX_ATTACHMENTS_PER_MESSAGE: int = int(os.getenv("MAX_ATTACHMENTS_PER_MESSAGE", "3"))
+    # How much of a file's text the AI reads in one message (the rest is cut and the reader is told). Gemini takes far more than the
+    # 4,000-token chat budget, but every token is billed, so this keeps one upload from costing a lot.
+    ATTACHMENT_MAX_TOKENS: int = int(os.getenv("ATTACHMENT_MAX_TOKENS", "8000"))
+    # How much of a file's text the memory (entities, facts) is allowed to learn from
+    ATTACHMENT_MEMORY_TOKENS: int = int(os.getenv("ATTACHMENT_MEMORY_TOKENS", "1200"))
+
     # Usage: how many chat messages one account may send in any 24 hours (0 = no limit)
     DAILY_MESSAGE_LIMIT: int = int(os.getenv("DAILY_MESSAGE_LIMIT", "200"))
     # What the AI providers charge, in US dollars per 1 million tokens. Used only for the cost ESTIMATE on the Usage page:

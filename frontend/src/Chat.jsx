@@ -21,6 +21,7 @@ import MessageList from "./messages/MessageList.jsx";
 import Composer from "./composer/Composer.jsx";
 import Welcome from "./welcome/Welcome.jsx";
 import { readDraft, writeDraft } from "./composer/helpers.js";
+import { useAttachments } from "./composer/useAttachments.js";
 import { parseRoute, pathFor } from "./route.js";
 const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
 const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
@@ -111,6 +112,7 @@ export default function Chat() {
     };
   }, [active?.title]);
   const abortRef = useRef(null);
+  const att = useAttachments(); // files picked for the next message
 
   // Drafts live per chat ("new" = the welcome screen); typing saves, sending clears, opening a chat loads its draft
   const draftKey = activeId || null;
@@ -120,7 +122,8 @@ export default function Chat() {
   };
   useEffect(() => {
     setInput(readDraft(activeId || null));
-  }, [activeId]);
+    att.clear(); // picked files belong to the chat they were picked in
+  }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const persona = personas.find((p) => p.id === active?.persona_id);
 
@@ -242,9 +245,13 @@ export default function Chat() {
     setSettling(false);
     setStreamText("");
     setStreamMarks([]);
+    let files = opts.attachments || []; // [{ id, filename, kind, size_bytes, preview? }] travelling with this message
     if (opts.rewindFrom) {
       try {
-        await api.rewindFrom(cid, opts.rewindFrom);
+        const res = await api.rewindFrom(cid, opts.rewindFrom);
+        // The replaced question's files come back waiting: send them again with the new question
+        const had = messages.find((m) => m.id === opts.rewindFrom)?.attachments || [];
+        files = had.filter((a) => (res?.attachment_ids || []).includes(a.id));
       } catch (e) {
         if (mine()) {
           setStreaming(false);
@@ -258,7 +265,7 @@ export default function Chat() {
         return i < 0 ? ms : ms.slice(0, i);
       });
     }
-    setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "user", content }]);
+    setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "user", content, attachments: files }]);
     listRef.current?.scrollToBottom("smooth"); // sending is a request to see the answer
 
     const controller = new AbortController();
@@ -295,7 +302,8 @@ export default function Chat() {
             failed = `The AI could not answer: ${msg}`;
           },
         },
-        controller.signal
+        controller.signal,
+        files.map((f) => f.id)
       );
     } catch (err) {
       if (err.name === "AbortError") stopped = true;
@@ -310,7 +318,7 @@ export default function Chat() {
     setStreamMarks([]);
 
     if (failed) {
-      setTurnError({ content, message: failed });
+      setTurnError({ content, message: failed, attachments: files });
     } else {
       setSettling(true); // the finished text stays on screen until the saved copy replaces it
       setSentOnce(true);
@@ -408,22 +416,29 @@ export default function Chat() {
 
   // Send from the composer. On the welcome screen there is no chat yet: create it (current persona + memory type) and send into it.
   const send = async () => {
-    const content = input.trim();
-    if (!content || streaming || starting) return;
+    const typed = input.trim();
+    const files = att.ready.map((f) => ({ id: f.id, filename: f.name, kind: f.kind, size_bytes: f.size, truncated: f.truncated, preview: f.preview }));
+    if ((!typed && !files.length) || streaming || starting || att.uploading) return;
+    // Files only: the question is "look at this"
+    const content = typed || (files.length > 1 ? "Please look at the attached files." : "Please look at the attached file.");
     writeDraft(draftKey, "");
     setInput("");
-    if (activeId) return sendContent(content);
+    if (activeId) {
+      att.clear();
+      return sendContent(content, activeId, { attachments: files });
+    }
     setStarting(true);
     try {
       const conv = await api.createConversation({ persona_id: newPersona, memory_type: newMemory });
       await loadConversations();
       await selectConversation(conv.id);
       setStarting(false);
-      await sendContent(content, conv.id);
+      att.clear(); // after the chat opened (opening a chat clears the picked files)
+      await sendContent(content, conv.id, { attachments: files });
     } catch (e) {
       setStarting(false);
       setError(e.message);
-      updateInput(content);
+      updateInput(typed);
     }
   };
 
@@ -843,7 +858,7 @@ export default function Chat() {
                       streamText={streamText}
                       marks={streamMarks}
                       turnError={turnError}
-                      onRetry={() => turnError && sendContent(turnError.content)}
+                      onRetry={() => turnError && sendContent(turnError.content, undefined, { attachments: turnError.attachments })}
                       onRegenerate={regenerate}
                       onEdit={editMessage}
                       onEditSave={editSaved}
@@ -870,6 +885,7 @@ export default function Chat() {
             memoryType={hasChat ? active?.memory_type : newMemory}
             chatKey={activeId || "new"}
             hintsDone={sentOnce}
+            attachments={att}
           />
         </div>
       </Shell>

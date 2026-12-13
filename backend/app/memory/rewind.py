@@ -13,7 +13,7 @@ from typing import Dict, Iterable, List, Optional
 
 from sqlalchemy.orm import Session
 
-from backend.app.models.db_models import ConversationSummary, Entity, KGTriple, Message
+from backend.app.models.db_models import Attachment, ConversationSummary, Entity, KGTriple, Message
 
 _CHUNK = 400  # keeps "IN (...)" lists small enough for every database
 
@@ -23,7 +23,7 @@ def _chunks(items: List[str]) -> Iterable[List[str]]:
         yield items[i:i + _CHUNK]
 
 
-def rewind_from(db: Session, conversation_id: str, message_id: str) -> Optional[Dict[str, int]]:
+def rewind_from(db: Session, conversation_id: str, message_id: str) -> Optional[Dict[str, object]]:
     """Delete `message_id` and every later message of the chat. Returns what was removed, or None if the message is not in this chat."""
     messages = (
         db.query(Message).filter(Message.conversation_id == conversation_id).order_by(Message.created_at.asc()).all()
@@ -66,7 +66,13 @@ def rewind_from(db: Session, conversation_id: str, message_id: str) -> Optional[
     if summary_reset:
         db.delete(summary)
 
+    # Files of the message being replaced are kept, waiting, so the edited / regenerated question can be sent with them again.
+    # Files of every later message go with those messages.
+    kept_files = [a.id for a in db.query(Attachment.id).filter(Attachment.message_id == message_id).all()]
+    if kept_files:
+        db.query(Attachment).filter(Attachment.message_id == message_id).update({Attachment.message_id: None}, synchronize_session=False)
     for part in _chunks(doomed):
+        db.query(Attachment).filter(Attachment.message_id.in_(part)).delete(synchronize_session=False)
         db.query(Message).filter(Message.id.in_(part)).delete(synchronize_session=False)
     db.commit()
     return {
@@ -75,4 +81,5 @@ def rewind_from(db: Session, conversation_id: str, message_id: str) -> Optional[
         "removed_entities": removed_entities,
         "reverted_entities": reverted_entities,
         "summary_reset": int(summary_reset),
+        "attachment_ids": kept_files,  # waiting again: send them with the new question
     }

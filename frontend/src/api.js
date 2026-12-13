@@ -8,15 +8,15 @@ export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localSt
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
+async function request(path, { method = "GET", body, form, auth = true } = {}) {
   const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined) headers["Content-Type"] = "application/json"; // (a form sets its own type, with the boundary)
   if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`;
 
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
 
   if (res.status === 401 && auth) onUnauthorized();
@@ -41,6 +41,19 @@ export const api = {
   register: (email, password, name) => request("/api/auth/register", { method: "POST", body: { email, password, name }, auth: false }),
   login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password }, auth: false }),
   verifyEmail: (token) => request("/api/auth/verify-email", { method: "POST", body: { token }, auth: false }),
+  // files and images for a message: upload first, then send the message with their ids
+  uploadAttachment: (file) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return request("/api/attachments", { method: "POST", form });
+  },
+  deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
+  // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)
+  attachmentBlob: async (id) => {
+    const res = await fetch(`${API_URL}/api/attachments/${id}/content`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    return res.blob();
+  },
   resendVerification: () => request("/api/auth/resend-verification", { method: "POST" }),
   forgotPassword: (email) => request("/api/auth/forgot-password", { method: "POST", body: { email }, auth: false }),
   resetPassword: (token, password) => request("/api/auth/reset-password", { method: "POST", body: { token, password }, auth: false }),
@@ -83,11 +96,11 @@ export const api = {
 };
 
 // Streams a chat turn over Server-Sent Events. Calls handlers.onMeta / onToken / onDone / onError.
-export async function streamMessage(conversationId, content, handlers, signal) {
+export async function streamMessage(conversationId, content, handlers, signal, attachmentIds = []) {
   const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, attachment_ids: attachmentIds }),
     signal,
   });
   if (res.status === 401) onUnauthorized();

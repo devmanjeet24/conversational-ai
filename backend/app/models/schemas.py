@@ -53,6 +53,7 @@ MAX_MESSAGE_CHARS = 32_000  # about 8,000 tokens, the most the message box lets 
 
 class MessageCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS, example="Hello, tell me about our project plans.")
+    attachment_ids: List[str] = Field(default_factory=list, max_length=10)  # files uploaded first with POST /api/attachments
 
     @field_validator("content")
     @classmethod
@@ -61,6 +62,19 @@ class MessageCreate(BaseModel):
             raise ValueError("Message cannot be empty or only spaces.")
         return v
 
+class AttachmentInfo(BaseModel):
+    id: str
+    filename: str
+    kind: str
+    mime: str
+    size_bytes: int
+    token_count: int = 0
+    truncated: bool = False
+
+    class Config:
+        from_attributes = True
+
+
 class MessageResponse(BaseModel):
     id: str
     conversation_id: str
@@ -68,6 +82,7 @@ class MessageResponse(BaseModel):
     content: str
     token_count: int
     created_at: datetime
+    attachments: List[AttachmentInfo] = []
 
     class Config:
         from_attributes = True

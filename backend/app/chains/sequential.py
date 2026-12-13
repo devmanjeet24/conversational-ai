@@ -1,9 +1,11 @@
+import base64
 import logging
 from typing import Dict, Any, List, AsyncIterator, Tuple, Optional
 from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 
-from backend.app.models.db_models import Conversation, Message, Persona
+from backend.app.core.attachments import prompt_block
+from backend.app.models.db_models import Attachment, Conversation, Message, Persona
 from backend.app.memory.manager import memory_manager
 from backend.app.chains.router import route_intent, assemble_system_prompt
 from backend.app.core.context_manager import context_manager, count_tokens
@@ -65,24 +67,45 @@ def prepare_chain_context(
 def format_messages_for_llm(
     system_prompt: str, 
     history_messages: List[Message], 
-    current_query: str
+    current_query: str,
+    files: Optional[List[Dict[str, Any]]] = None
 ) -> List[BaseMessage]:
     formatted: List[BaseMessage] = [SystemMessage(content=system_prompt)]
 
     for msg in history_messages:
         if msg.role == "user":
-            formatted.append(HumanMessage(content=msg.content))
+            # A file is read in the turn it is attached; later turns only know that it was there (and what the memory kept of it)
+            names = ", ".join(a.filename for a in getattr(msg, "attachments", []) or [])
+            formatted.append(HumanMessage(content=msg.content + (f"\n[Attached earlier: {names}]" if names else "")))
         elif msg.role == "assistant":
             formatted.append(AIMessage(content=msg.content))
 
-    formatted.append(HumanMessage(content=current_query))
+    formatted.append(_current_message(current_query, files or []))
     return formatted
+
+
+# The newest question: its text, the text of attached files (as quoted data) and attached images (Gemini sees them)
+def _current_message(query: str, files: List[Dict[str, Any]]) -> HumanMessage:
+    text = query
+    for f in files:
+        if f["kind"] == "text":
+            block, _ = prompt_block(f["filename"], f["text"] or "")
+            text += block
+    images = [f for f in files if f["kind"] == "image"]
+    if not images:
+        return HumanMessage(content=text)
+    parts: List[Any] = [{"type": "text", "text": text}]
+    for f in images:
+        b64 = base64.b64encode(f["data"]).decode("ascii")
+        parts.append({"type": "image_url", "image_url": {"url": f"data:{f['mime']};base64,{b64}"}})
+    return HumanMessage(content=parts)
 
 # Pipeline Orchestrator: Executes the end-to-end sequential LCEL chain and streams tokens from Gemini
 async def execute_sequential_chain(
     conversation_id: str, 
     user_query: str, 
-    db: Session
+    db: Session,
+    files: Optional[List[Dict[str, Any]]] = None
 ) -> Tuple[AsyncIterator[str], Dict[str, Any]]:
     # Step 1: Prepare context, truncate history, and fetch memory
     ctx = prepare_chain_context(conversation_id, user_query, db)
@@ -109,7 +132,8 @@ async def execute_sequential_chain(
     llm_messages = format_messages_for_llm(
         system_prompt=full_system_prompt,
         history_messages=ctx["truncated_messages"],
-        current_query=user_query
+        current_query=user_query,
+        files=files
     )
 
     # Metadata payload for API and frontend telemetry
@@ -135,7 +159,9 @@ async def post_turn_update(
     conversation_id: str, 
     user_message: str, 
     assistant_message: str, 
-    db: Session
+    db: Session,
+    attachment_ids: Optional[List[str]] = None,
+    memory_user_message: Optional[str] = None
 ) -> Dict[str, Any]:
     conversation = db.query(Conversation).filter(Conversation.id == conversation_id).first()
     if not conversation:
@@ -153,6 +179,8 @@ async def post_turn_update(
     )
     db.add(user_msg)
     db.flush()
+    if attachment_ids:
+        db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
 
     # Persist assistant message
     asst_msg = Message(
@@ -167,7 +195,7 @@ async def post_turn_update(
     # Trigger post-turn memory update (summary condensation, entity evolution, or KG triples extraction)
     memory_update_result = await memory_manager.update(
         conversation=conversation,
-        user_message=user_message,
+        user_message=memory_user_message or user_message,
         assistant_message=assistant_message,
         source_message_id=user_msg.id,
         db=db

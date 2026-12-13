@@ -70,7 +70,7 @@ test("profile: name autosaves with a Saved flash; email is read-only; photo uplo
   await expect(page.locator(".sp-saved[data-show]")).toContainText("Saved");
   await expect.poll(async () => (await (await request.get(`${API}/api/auth/me`, { headers: auth() })).json()).name).toBe("Ada Lovelace");
   await expect(page.getByLabel("Email")).toHaveAttribute("readonly", "");
-  await page.locator('input[type="file"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png() });
+  await page.locator('input[type="file"][aria-label="Choose a photo"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png() });
   await expect(page.locator(".sp-crop")).toBeVisible();
   await page.getByRole("button", { name: "Save photo" }).click();
   await expect(page.locator(".sp-crop")).toHaveCount(0);

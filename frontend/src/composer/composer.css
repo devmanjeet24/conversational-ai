@@ -130,3 +130,22 @@
 .stage[data-mode="chat"] .m-wrap .m-pill { bottom: calc(var(--composer-h, 140px) + var(--space-3)); }
 
 @media (max-width: 719.98px) { .cmp__box { padding: 10px 10px 6px; } }
+
+/* Files picked for the message: a row of chips above the text */
+.cmp__files { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.cmp__file { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; min-width: 0; height: 44px; padding: 0 var(--space-1) 0 var(--space-2); color: var(--text-2); background: var(--sunken); border-radius: var(--r-lg); }
+.cmp__file[data-status="error"] { color: var(--danger); background: var(--danger-soft); }
+.cmp__file[data-status="uploading"] { opacity: .75; }
+.cmp__file-img { width: 32px; height: 32px; flex: none; object-fit: cover; border-radius: var(--r-md); }
+.cmp__file-text { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
+.cmp__file-name { overflow: hidden; max-width: 220px; font-size: var(--fs-13); color: var(--text); white-space: nowrap; text-overflow: ellipsis; }
+.cmp__file[data-status="error"] .cmp__file-name { color: inherit; }
+.cmp__file-meta { overflow: hidden; max-width: 260px; font-size: var(--fs-12); color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.cmp__file[data-status="error"] .cmp__file-meta { color: inherit; }
+/* .cmp__file in front: beats the old global `button:not([class*="ui-"])` look */
+.cmp__file .cmp__file-x { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: var(--r-md); cursor: pointer; }
+.cmp__file .cmp__file-x:hover { color: var(--text); background: var(--border); border: 0; }
+.cmp__file-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cmp__problem { margin: 0 0 var(--space-2); font-size: var(--fs-12); color: var(--danger); }
+.cmp__box[data-drop] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+@media (max-width: 719.98px) { .cmp__file-name { max-width: 140px; } .cmp__file-meta { max-width: 160px; } }

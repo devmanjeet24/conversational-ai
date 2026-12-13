@@ -93,7 +93,7 @@ test("Esc closes only the top-most layer: crop dialog over settings, palette ove
   await page.keyboard.press("Control+,");
   await expect(page.locator(".sp")).toBeVisible();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
-  await page.locator('input[type="file"]').setInputFiles({ name: "p.png", mimeType: "image/png", buffer: png });
+  await page.locator('input[type="file"][aria-label="Choose a photo"]').setInputFiles({ name: "p.png", mimeType: "image/png", buffer: png });
   await expect(page.locator(".sp-crop")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".sp-crop")).toHaveCount(0);

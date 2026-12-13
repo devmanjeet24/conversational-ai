@@ -142,7 +142,7 @@ class LLMClient:
                     if started:  # a reply that began is paid for, even if it was cut short (Stop, closed tab, error)
                         estimated = not (tin or tout)
                         if estimated:
-                            tin = sum(count_tokens(str(getattr(m, "content", ""))) for m in messages)
+                            tin = sum(count_tokens(self._chunk_text(m)) for m in messages)  # text only: image bytes are not text
                             tout = count_tokens("".join(said))
                         record_usage("chat", "gemini", settings.GEMINI_MODEL, tin, tout, estimated)
             return

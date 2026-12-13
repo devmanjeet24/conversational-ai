@@ -148,11 +148,15 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Kharche ka hisaab:** Prices `.env` mein (`GEMINI_PRICE_INPUT_PER_M` etc., dollar per 10 lakh tokens). Ye andaza hai, asli bill provider ke dashboard par.
 
 ### F8. File aur image upload
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Chat mein photo ya PDF/text file daalna, aur AI usse padhe.
-- **Kyu zaroori:** "Ye PDF summarise karo" jaisa bahut common kaam hai. Entities PDF se bhi nikal sakte hain.
-- **Dhyaan:** File storage aur size limits chahiye.
+- **Kya hai:** Message box mein paperclip se (ya drag-drop, ya image paste karke) ek message ke saath 3 tak file daal sakte ho. Text/code/CSV/JSON/PDF ka text AI padhta hai, images Gemini dekhta hai. File message ke upar chip/thumbnail ki tarah dikhti hai.
+- **Limits:** 5 MB har file (`MAX_ATTACHMENT_MB`), 3 files per message. File ka AI ko sirf pehle 8,000 tokens (`ATTACHMENT_MAX_TOKENS`) milte hain, lambi file par chip likhta hai "only the first part is read". Memory (entities/facts) file ke sirf pehle 1,200 tokens se seekhti hai.
+- **Kaun si file chalti hai:** Type bytes se pehchana jaata hai, naam ya browser ke daave se nahi. PNG/JPEG/GIF/WebP, PDF (jisme selectable text ho), aur koi bhi saaf UTF-8 text. Word/Excel/zip, scanned PDF, password wali PDF, bina text wali file saaf wajah ke saath mana ho jaati hai.
+- **Suraksha:** File ka text "data" ki tarah quote hota hai aur AI ko bola jaata hai ki andar likhe instructions follow na kare (asli Gemini par check kiya: "ignore previous instructions" wali file sirf summarise hui). File apna quote band nahi kar sakti. Sirf owner dekh sakta hai (doosre ko 404). Upload ke bina bheji file 1 ghante mein hat jaati hai, ek waqt par max 10 waiting.
+- **Kaise rakhi jaati hai:** Text/PDF ka sirf nikala hua text database mein rehta hai; image ke bytes rehte hain (taaki dobara dikh sake). Chat, message ya account delete karne par files bhi delete.
+- **Edit/Regenerate:** Replace hone wale sawaal ki files wapas "waiting" ho jaati hain aur naye sawaal ke saath phir jaati hain.
+- **Jo nahi hai:** File AI ko sirf usi turn mein poori milti hai jab attach hui. Agle turns mein AI ko bas yaad rehta hai "[Attached earlier: naam]" aur jo memory ne seekha. Scanned PDF ka OCR nahi hai. Word/Excel abhi nahi.
 
 ### F9. Thumbs up/down server par save karna
 **Status: Waiting**

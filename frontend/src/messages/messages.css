@@ -255,3 +255,17 @@ html[data-density="compact"] .m-col { gap: 16px; }
 html[data-density="compact"] .m-turn { gap: 8px; }
 html[data-density="compact"] .m-bubble { padding: 7px 12px; }
 html[data-density="compact"] .md > * + * { margin-top: 8px; }
+
+/* Files and images sent with a message (above the bubble, on the same side) */
+.m-atts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); max-width: 85%; margin: 0; padding: 0; list-style: none; }
+.m-atts li { display: flex; min-width: 0; max-width: 100%; }
+.m-att { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; color: var(--text-2); background: var(--sunken); border-radius: var(--r-lg); }
+.m-att--file { height: 44px; padding: 0 var(--space-3); }
+.m-att__text { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
+.m-att__name { overflow: hidden; font-size: var(--fs-14); color: var(--text); white-space: nowrap; text-overflow: ellipsis; }
+.m-att__meta { font-size: var(--fs-12); color: var(--muted); }
+.m-att--image { width: 160px; height: 120px; overflow: hidden; }
+.m-att--image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.m-att--wait { background: var(--sunken); animation: m-att-pulse 1.2s ease-in-out infinite; }
+@keyframes m-att-pulse { 50% { opacity: .55; } }
+a.m-att--image:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

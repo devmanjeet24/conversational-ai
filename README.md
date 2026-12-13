@@ -114,6 +114,7 @@ cd frontend && npm run build
 14. Naya chat shuru karte waqt **Hybrid** card chuno (sabse neeche, poori chaudai ka). Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
 15. Settings, **Usage** kholo: "Messages in the last 24 hours" bar, is mahine ka total aur 14 din ka chart dikhna chahiye. Limit test karne ke liye backend ke `.env` mein `DAILY_MESSAGE_LIMIT=2` rakho, server restart karo, 3 messages bhejo: teesra "all 2 messages allowed in 24 hours" ke saath rukna chahiye.
 16. Email verification: abhi local mein band hai (console email). Dekhne ke liye `backend/.env` mein `REQUIRE_EMAIL_VERIFICATION=true` rakho, server restart karo, naya account banao: "Confirm your email." screen aayegi aur link backend ke terminal mein print hoga (DEBUG mein). Link kholo: "Email confirmed." aur app khul jaata hai. Test ke baad wapas `auto` kar do.
+17. Message box ke paperclip se ek `.txt` ya PDF chuno (ya file drag karo, ya screenshot paste karo). Chip "Uploading..." se size par badalta hai. "is file ke hisaab se ... batao" pucho: jawab file ke andar se aana chahiye. Ek `.docx` chuno: chip laal hoga aur wajah likhi hogi ("not supported").
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

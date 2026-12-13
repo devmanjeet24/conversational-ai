@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Icon, Kbd } from "../ui";
+import { Icon, IconButton, Kbd, Tooltip } from "../ui";
+import { MAX_FILES, sizeText } from "./useAttachments.js";
 import { prefersReducedMotion } from "../motion.js";
 import { usePrefs } from "../prefs.js";
 import { TokenMeter } from "./TokenMeter.jsx";
@@ -25,6 +26,7 @@ export default function Composer({
   memoryType,
   chatKey,
   hintsDone,
+  attachments, // the useAttachments() object: files picked for this message
 }) {
   const root = useRef(null);
   const box = useRef(null);
@@ -36,7 +38,12 @@ export default function Composer({
   const budget = Math.min(prefs.tokenLimit, audit?.total_budget ?? DEFAULT_BUDGET); // Settings > Memory defaults > Token limit (display; the server uses its own 4,000)
   const draft = estimateTokens(value);
   const meter = meterState({ used: audit?.total_used_tokens ?? 0, budget, draft });
-  const canSend = enabled && !busy && !streaming && value.trim().length > 0 && !meter.over;
+  const files = attachments?.items ?? [];
+  const hasFiles = (attachments?.ready.length ?? 0) > 0;
+  const canSend = enabled && !busy && !streaming && !attachments?.uploading && (value.trim().length > 0 || hasFiles) && !meter.over;
+  const picker = useRef(null);
+  const [drop, setDrop] = useState(false);
+  const canAttach = !!attachments && enabled && !busy && !streaming;
 
   // ---- FLIP between welcome and chat
   useLayoutEffect(() => {
@@ -103,7 +110,45 @@ export default function Composer({
 
   return (
     <div className="cmp" ref={root} data-mode={mode}>
-      <form className="cmp__box" ref={box} onSubmit={submit} data-over={meter.over || undefined} aria-busy={streaming || undefined}>
+      <form
+        className="cmp__box"
+        ref={box}
+        onSubmit={submit}
+        data-over={meter.over || undefined}
+        data-drop={drop || undefined}
+        aria-busy={streaming || undefined}
+        onDragOver={(e) => {
+          if (!canAttach || !e.dataTransfer?.types?.includes("Files")) return;
+          e.preventDefault();
+          setDrop(true);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}
+        onDrop={(e) => {
+          setDrop(false);
+          if (!canAttach || !e.dataTransfer?.files?.length) return;
+          e.preventDefault();
+          attachments.add(e.dataTransfer.files);
+        }}
+      >
+        {files.length > 0 && (
+          <ul className="cmp__files" aria-label="Files for this message">
+            {files.map((f) => (
+              <li key={f.key} className="cmp__file" data-status={f.status}>
+                {f.preview ? <img className="cmp__file-img" src={f.preview} alt="" /> : <Icon name="fileText" size={16} />}
+                <span className="cmp__file-text">
+                  <span className="cmp__file-name">{f.name}</span>
+                  <span className="cmp__file-meta" role={f.status === "error" ? "alert" : undefined}>
+                    {f.status === "uploading" ? "Uploading…" : f.status === "error" ? f.error : `${sizeText(f.size)}${f.truncated ? ", long: only the first part is read" : ""}`}
+                  </span>
+                </span>
+                <button type="button" className="cmp__file-x" aria-label={`Remove ${f.name}`} onClick={() => attachments.remove(f.key)}>
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {attachments?.problem && <p className="cmp__problem" role="alert">{attachments.problem}</p>}
         <div className="cmp__field">
           <textarea
             id="message-input"
@@ -113,6 +158,12 @@ export default function Composer({
             rows={1}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
+            onPaste={(e) => {
+              if (canAttach && e.clipboardData?.files?.length) {
+                e.preventDefault(); // a pasted picture or file is attached; pasted text goes in as usual
+                attachments.add(e.clipboardData.files);
+              }
+            }}
             aria-label={personaName ? `Message ${personaName}` : "Message"}
             disabled={!enabled}
             enterKeyHint="send"
@@ -133,6 +184,27 @@ export default function Composer({
         </div>
 
         <div className="cmp__foot">
+          {attachments && (
+            <>
+              <input
+                ref={picker}
+                id="attach-input"
+                type="file"
+                multiple
+                hidden
+                tabIndex={-1}
+                onChange={(e) => {
+                  attachments.add(e.target.files);
+                  e.target.value = ""; // picking the same file again must work
+                }}
+              />
+              <Tooltip content={`Attach files (up to ${MAX_FILES})`} side="top">
+                <IconButton size="sm" label="Attach files" disabled={!canAttach || files.length >= MAX_FILES} onClick={() => picker.current?.click()}>
+                  <Icon name="paperclip" size={16} />
+                </IconButton>
+              </Tooltip>
+            </>
+          )}
           <TokenMeter used={audit?.total_used_tokens ?? 0} budget={budget} draft={draft} memoryType={memoryType} chatKey={chatKey} />
           <div className="cmp__hints" data-done={hintsDone || undefined}>
             <span className="cmp__hint">

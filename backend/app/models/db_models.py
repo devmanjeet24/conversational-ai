@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import (
     Column, String, Text, Integer, Float, Boolean, 
-    DateTime, ForeignKey, JSON, Index
+    DateTime, ForeignKey, JSON, Index, LargeBinary
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, deferred
 from backend.app.core.database import Base
 
 # Global Helper: Generates unique UUID keys across all memory tables and messages
@@ -37,6 +37,25 @@ class User(Base):
     # When the owner proved the email address (opened the link we sent, signed in with Google, or reset the password by email).
     # NULL = not proven yet. Accounts that existed before this column were marked verified when it was added.
     email_verified_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+
+
+# A file or image sent with a message. It is uploaded first (message_id empty = waiting for its message), then linked when the message
+# is sent. Text and PDF files keep only the extracted text; images keep their bytes (so the reader can see them again).
+class Attachment(Base):
+    __tablename__ = "attachments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    message_id = Column(String(36), ForeignKey("messages.id", ondelete="CASCADE"), nullable=True, index=True)
+    filename = Column(String(255), nullable=False)
+    mime = Column(String(100), nullable=False)
+    kind = Column(String(10), nullable=False)  # "text" (text, code, PDF) | "image"
+    size_bytes = Column(Integer, nullable=False, default=0)
+    token_count = Column(Integer, nullable=False, default=0)  # of the extracted text
+    truncated = Column(Boolean, nullable=False, default=False)  # the AI is given only the first part of a long file
+    extracted_text = deferred(Column(Text, nullable=True))  # deferred: message lists do not load file contents
+    data = deferred(Column(LargeBinary, nullable=True))
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
 
@@ -122,6 +141,7 @@ class Message(Base):
 
     # Relationship
     conversation = relationship("Conversation", back_populates="messages")
+    attachments = relationship("Attachment", cascade="all, delete", order_by="Attachment.created_at", lazy="selectin")
 
 
 # Memory Technique: Entity Memory (dynamic fact store for people, projects, dates) & Cross-Session Memory (via is_global)

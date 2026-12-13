@@ -4,6 +4,7 @@ import { parseDate } from "../sidebar/grouping.js";
 import { copyText } from "./clipboard.js";
 import { useFeedback } from "./feedback.js";
 import Markdown from "./Markdown.jsx";
+import Attachments from "./Attachments.jsx";
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const clock = (m) => {
@@ -172,6 +173,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
     }
     return (
       <article className="m-turn m-turn--user" aria-label="You said" data-message-id={message.id} data-new={isNew || undefined}>
+        <Attachments items={message.attachments} />
         <div className="m-bubble">{message.content}</div>
         <div className="m-actions m-actions--user">
           <CopyButton getText={() => message.content} align="end" />
