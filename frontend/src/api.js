@@ -48,6 +48,11 @@ export const api = {
     return request("/api/attachments", { method: "POST", form });
   },
   setFeedback: (id, messageId, value) => request(`/api/conversations/${id}/messages/${messageId}/feedback`, { method: "PUT", body: { value } }),
+  // share link (the owner's side) and the public read-only view
+  shareStatus: (id) => request(`/api/conversations/${id}/share`),
+  shareCreate: (id) => request(`/api/conversations/${id}/share`, { method: "POST" }),
+  shareStop: (id) => request(`/api/conversations/${id}/share`, { method: "DELETE" }),
+  sharedChat: (token) => request(`/api/shared/${encodeURIComponent(token)}`, { auth: false }),
   deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
   // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)
   attachmentBlob: async (id) => {

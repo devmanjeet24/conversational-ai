@@ -62,6 +62,12 @@ class MessageCreate(BaseModel):
             raise ValueError("Message cannot be empty or only spaces.")
         return v
 
+class ShareStatus(BaseModel):
+    shared: bool
+    token: Optional[str] = None
+    shared_at: Optional[datetime] = None
+
+
 class FeedbackRequest(BaseModel):
     value: Optional[Literal["up", "down"]] = None  # null takes the thumb back
 

@@ -167,10 +167,12 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Abhi nahi hai:** Aap (owner) ke liye ek alag "sab thumbs ka report" page nahi bana. Data ab database mein hai, to baad mein ban sakta hai.
 
 ### F10. Chat ka read-only share link
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** "Share" dabao to ek link bane jisse koi bhi (bina login) chat padh sake, par badal na sake.
-- **Kyu zaroori:** Kisi ko kuch dikhana ho to screenshot nahi lena padega. F1 (URLs) pehle chahiye.
+- **Kya hai:** Chat ke topbar mein **Share** dabao, **Create link**, aur ek link (`/s/<lamba random token>`) milta hai. Jiske paas link hai wo bina login ke chat padh sakta hai, likh nahi sakta. **Stop sharing** se link turant band ho jaata hai (naya link banega to alag token, purana kabhi wapas nahi chalta).
+- **Kya dikhta hai:** Sirf sawaal aur jawab (jawab formatted), chat ka title, persona ka naam, files ke sirf naam. **Nahi dikhta:** memory (entities/graph/summary), file ke andar ka text, images, thumbs, tokens, aapka naam/email. Naye messages usi link par dikhte rehte hain.
+- **Suraksha:** Token 192 random bit (guess nahi ho sakta), galat link par 30 koshish / 15 min / address ke baad rok (429). Galat aur band link ka jawab bilkul ek jaisa (404). Page par `noindex` aur `no-referrer` (token search engine ya Referer mein na jaye), server `Cache-Control: no-store`. Chat delete karne par link bhi khatam. Link sirf owner dekh/badal sakta hai.
+- **Dhyaan:** Link password jaisa hai. Jiske paas hai wo padh sakta hai, aur jab tak aap band na karo chalta rahega.
 
 ### F11. Voice input aur jawab sunna
 **Status: Waiting**

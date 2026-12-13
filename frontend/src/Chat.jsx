@@ -22,6 +22,7 @@ import Composer from "./composer/Composer.jsx";
 import Welcome from "./welcome/Welcome.jsx";
 import { readDraft, writeDraft } from "./composer/helpers.js";
 import { useAttachments } from "./composer/useAttachments.js";
+import ShareDialog from "./topbar/ShareDialog.jsx";
 import { parseRoute, pathFor } from "./route.js";
 const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
 const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
@@ -113,6 +114,7 @@ export default function Chat() {
   }, [active?.title]);
   const abortRef = useRef(null);
   const att = useAttachments(); // files picked for the next message
+  const [sharing, setSharing] = useState(false); // the Share dialog is open
 
   // Drafts live per chat ("new" = the welcome screen); typing saves, sending clears, opening a chat loads its draft
   const draftKey = activeId || null;
@@ -824,6 +826,7 @@ export default function Chat() {
           onPersona={setPersona}
           onMemory={setMemory}
           onExport={(format) => exportChat(activeId, active?.title, format)}
+          onShare={() => setSharing(true)}
         />
 
         <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
@@ -889,6 +892,7 @@ export default function Chat() {
           />
         </div>
       </Shell>
+      {sharing && activeId && <ShareDialog key={activeId} chatId={activeId} title={active?.title} onClose={() => setSharing(false)} />}
       {seen.current.settings && (
         <Suspense fallback={null}>
       <SettingsPage

@@ -1,4 +1,6 @@
 import logging
+import secrets
+from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -13,7 +15,8 @@ from backend.app.models.schemas import (
     ConversationCreate, 
     ConversationUpdate, 
     ConversationResponse, 
-    ConversationDetailResponse
+    ConversationDetailResponse,
+    ShareStatus
 )
 from backend.app.memory.manager import memory_manager
 
@@ -257,6 +260,36 @@ def toggle_archive(
     return {"conversation_id": conv.id, "is_archived": conv.is_archived}
 
 # Export Conversation: Exports full conversation transcript and all associated memory state as structured JSON
+# Share link: anyone with the link can READ this chat (messages only). One link per chat; stopping it kills it for good.
+def _share_status(conv: Conversation) -> ShareStatus:
+    return ShareStatus(shared=bool(conv.share_token), token=conv.share_token, shared_at=conv.shared_at)
+
+
+@router.get("/{conversation_id}/share", dependencies=[Depends(require_conversation_access)], response_model=ShareStatus)
+def get_share(conversation_id: str, db: Session = Depends(get_db)):
+    return _share_status(db.query(Conversation).filter(Conversation.id == conversation_id).first())
+
+
+@router.post("/{conversation_id}/share", dependencies=[Depends(require_conversation_access)], response_model=ShareStatus)
+def create_share(conversation_id: str, db: Session = Depends(get_db)):
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if not conv.share_token:  # asking again returns the same link
+        conv.share_token = secrets.token_urlsafe(24)  # 192 random bits: cannot be guessed
+        conv.shared_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(conv)
+    return _share_status(conv)
+
+
+@router.delete("/{conversation_id}/share", dependencies=[Depends(require_conversation_access)], response_model=ShareStatus)
+def stop_share(conversation_id: str, db: Session = Depends(get_db)):
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    conv.share_token = None
+    conv.shared_at = None
+    db.commit()
+    return _share_status(conv)
+
+
 @router.get("/{conversation_id}/export", dependencies=[Depends(require_conversation_access)], response_model=Dict[str, Any])
 def export_conversation(
     conversation_id: str,

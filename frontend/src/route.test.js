@@ -17,6 +17,10 @@ describe("parseRoute", () => {
     expect(parseRoute("/verify-email")).toEqual({ kind: "verify" });
     expect(parseRoute("/verify-email/")).toEqual({ kind: "verify" });
   });
+  it("knows a shared chat link", () => {
+    expect(parseRoute("/s/Abc123_-xyzAbc123_-xyz")).toEqual({ kind: "shared", token: "Abc123_-xyzAbc123_-xyz" });
+    for (const p of ["/s", "/s/", "/s/short", "/s/has space here!!", "/s/" + "x".repeat(65), "/s/abcdefghijklmnop/extra"]) expect(parseRoute(p).kind, p).toBe("notfound");
+  });
   it("ignores a trailing slash", () => {
     expect(parseRoute("/settings/")).toEqual({ kind: "settings" });
     expect(parseRoute("/c/abc/")).toEqual({ kind: "chat", id: "abc" });

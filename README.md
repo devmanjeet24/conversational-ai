@@ -116,6 +116,7 @@ cd frontend && npm run build
 16. Email verification: abhi local mein band hai (console email). Dekhne ke liye `backend/.env` mein `REQUIRE_EMAIL_VERIFICATION=true` rakho, server restart karo, naya account banao: "Confirm your email." screen aayegi aur link backend ke terminal mein print hoga (DEBUG mein). Link kholo: "Email confirmed." aur app khul jaata hai. Test ke baad wapas `auto` kar do.
 17. Message box ke paperclip se ek `.txt` ya PDF chuno (ya file drag karo, ya screenshot paste karo). Chip "Uploading..." se size par badalta hai. "is file ke hisaab se ... batao" pucho: jawab file ke andar se aana chahiye. Ek `.docx` chuno: chip laal hoga aur wajah likhi hogi ("not supported").
 18. Kisi reply par 👍 dabao, page reload karo (ya doosre browser mein usi account se login karo): thumb waisa hi daba hona chahiye.
+19. Chat ke topbar mein **Share** dabao, **Create link**, link copy karo aur private/incognito window mein kholo: chat dikhna chahiye par likhne ki jagah nahi. Wapas **Stop sharing** dabao aur incognito page reload karo: "This link does not work."
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein

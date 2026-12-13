@@ -6,6 +6,7 @@ from backend.app.routers.personas import router as personas_router
 from backend.app.routers.search import router as search_router
 from backend.app.routers.usage import router as usage_router
 from backend.app.routers.attachments import router as attachments_router
+from backend.app.routers.shared import router as shared_router
 
 __all__ = [
     "auth_router",
@@ -15,5 +16,6 @@ __all__ = [
     "personas_router",
     "search_router",
     "usage_router",
-    "attachments_router"
+    "attachments_router",
+    "shared_router"
 ]

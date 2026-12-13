@@ -64,4 +64,5 @@ forgot_limiter = FailureLimiter(max_failures=max(1, settings.FORGOT_RATE_LIMIT),
 reset_limiter = FailureLimiter(max_failures=10, window_seconds=15 * 60)
 verify_limiter = FailureLimiter(max_failures=10, window_seconds=15 * 60)  # wrong verification tokens, per address
 resend_limiter = FailureLimiter(max_failures=max(1, settings.VERIFY_RESEND_LIMIT), window_seconds=60 * 60)  # every resend, per account
+shared_limiter = FailureLimiter(max_failures=30, window_seconds=15 * 60)  # unknown share links, per address: guessing is not practical
 register_limiter = FailureLimiter(max_failures=max(1, settings.REGISTER_RATE_LIMIT), window_seconds=60 * 60)

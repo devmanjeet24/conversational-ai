@@ -11,7 +11,7 @@ const HINT_KEY = "cai_memory_hint";
 // Under 900px (the main column's width) the two pills merge into one "Chat settings" button with the same choices.
 export default function TopBar({
   shell, scrolled, hasChat, active, personas, persona, streaming, switching, mod,
-  onRename, onPersona, onMemory, onExport,
+  onRename, onPersona, onMemory, onExport, onShare,
 }) {
   const busy = switching || streaming;
   // First-run hint next to the memory toggle (shown until dismissed; the dismissal is remembered)
@@ -115,6 +115,10 @@ export default function TopBar({
                 </Tooltip>
               )}
             />
+            <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm tb-export tb-share" aria-label="Share chat" onClick={onShare}>
+              <Icon name="share" />
+              <span className="tb-export__label">Share</span>
+            </button>
             <Menu
               label="Export"
               align="end"

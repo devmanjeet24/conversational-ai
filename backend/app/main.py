@@ -17,7 +17,8 @@ from backend.app.routers import (
     personas_router,
     search_router,
     usage_router,
-    attachments_router
+    attachments_router,
+    shared_router
 )
 
 # Configure logging
@@ -74,6 +75,7 @@ app.add_middleware(
 
 # Router Registration: Registers auth + all 4 core API routers
 app.include_router(auth_router)
+app.include_router(shared_router)  # public on purpose: whoever has a share link can read that one chat
 # Everything except sign-in and account routes needs a verified email, where the server asks for one
 _verified = [Depends(get_verified_user)]
 app.include_router(conversations_router, dependencies=_verified)

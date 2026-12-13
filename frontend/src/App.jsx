@@ -12,6 +12,7 @@ import { NotFound } from "./status/StatusPage.jsx";
 import { parseRoute } from "./route.js";
 import Recover from "./Recover.jsx";
 import Verify from "./Verify.jsx";
+import SharedChat from "./shared/SharedChat.jsx";
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -23,6 +24,8 @@ export default function App() {
   if (route.kind === "notfound") return <NotFound />;
   // Password recovery is for people who cannot log in, so it shows whether or not a session exists
   if (route.kind === "forgot" || route.kind === "reset") return <Recover mode={route.kind} />;
+  // A shared chat is for anyone who has the link: no login, whatever the session
+  if (route.kind === "shared") return <SharedChat token={route.token} />;
   // The confirm-your-email link works with or without a session (people open it on their phone)
   if (route.kind === "verify") return <Verify mode="link" />;
   if (showShellSkel) return <Suspense fallback={null}><ShellSkeleton /></Suspense>;

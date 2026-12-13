@@ -87,6 +87,8 @@ _ADDED_COLUMNS = [
     ("users", "token_version", "INTEGER NOT NULL DEFAULT 0", False),
     ("users", "email_verified_at", "TIMESTAMP WITH TIME ZONE", False),
     ("messages", "feedback", "VARCHAR(4)", False),
+    ("conversations", "share_token", "VARCHAR(64)", True),
+    ("conversations", "shared_at", "TIMESTAMP WITH TIME ZONE", False),
 ]
 
 def _add_missing_columns():

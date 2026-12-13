@@ -103,6 +103,9 @@ class Conversation(Base):
     title = Column(String(255), nullable=False, default="New Conversation")
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     persona_id = Column(String(50), ForeignKey("personas.id"), nullable=False, default="general_assistant")
+    # Read-only share link: while share_token is set, anyone who knows it can read this chat's messages (see routers/shared.py)
+    share_token = Column(String(64), nullable=True, unique=True, index=True)
+    shared_at = Column(DateTime(timezone=True), nullable=True)
     memory_type = Column(String(50), nullable=False, default="buffer")  # buffer, summary, entity, kg
     pre_switch_summary = Column(Text, nullable=True, default=None)  # Stores summary of past messages when user switches memory type mid-conversation
     memory_config = Column(JSON, nullable=True, default=lambda: {
