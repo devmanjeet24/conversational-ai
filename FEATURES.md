@@ -211,10 +211,12 @@ Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).
 - **Tests:** `backend/tests/test_cookie_auth.py` (14) aur `e2e/cookie.spec.js` (5).
 
 ### F15. Pehla jawab tez karna
-**Status: Waiting**
+**Status: Done**
 
-- **Kya hai:** Har message se pehle ek chhota AI call "ye kis type ka sawaal hai" check karta hai. Use background mein ya sasta rasta banana.
-- **Kyu zaroori:** Har jawab 1 se 2 second jaldi aa sakta hai.
+- **Naapa (asli Groq/Gemini):** "ye kis type ka message hai" wala call ~0.4 s leta tha (Gemini ka pehla token ~0.5 s mein aata hai), aur Groq atak jaaye to pura jawab **25 second** ruk sakta tha.
+- **Ab:** (1) Sirf chhota greeting/thanks/ok/"kaise ho bhai"/"नमस्ते" jaisa message (max 6 shabd, sab chit-chat ke) bina kisi AI call ke seedha `small_talk` maana jaata hai. (2) Baaki messages par helper model ko sirf `INTENT_TIMEOUT_SECONDS` (default 2 s) milte hain, warna saade rules lag jaate hain. (3) Rules mein bug theek kiya: pehle "this" mein "hi" aur "whole" mein "who" mil jaata tha, ab poore shabd dekhte hain.
+- **Kya nahi badla:** Intent sirf jawab ke tone ka ishara hai (response directive). Misaal ke liye "hi, what is my deadline?" chit-chat nahi maana jaata, wo helper model ke paas jaata hai.
+- **Tests:** `backend/tests/test_intent.py` (38): chit-chat par helper call nahi hota, slow helper par deadline ke baad rules, galat jawab par rules, end-to-end stream.
 
 ---
 

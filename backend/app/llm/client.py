@@ -10,6 +10,40 @@ from backend.app.core.context_manager import count_tokens
 
 logger = logging.getLogger(__name__)
 
+# ---- Intent without a model call ----
+# Words that only appear in greetings, thanks and "how are you" style chit-chat (English and Hinglish)
+_CHAT_WORDS = {
+    "hi", "hii", "hello", "hey", "heya", "yo", "sup", "hola", "namaste", "namaskar", "thanks", "thank", "thx", "ty", "you", "so", "much", "a", "lot", "very",
+    "ok", "okay", "k", "cool", "great", "nice", "awesome", "perfect", "alright", "sure", "yes", "yep", "no", "nope", "bye", "goodbye",
+    "good", "morning", "afternoon", "evening", "night", "there", "bhai", "dost", "yaar", "sir", "how", "are", "r", "u", "kaise", "kaisi",
+    "ho", "kya", "haal", "hai", "lol", "haha", "hehe", "got", "it", "welcome", "np", "cheers", "please", "again", "see", "later", "ji",
+    # Hindi script
+    "नमस्ते", "नमस्कार", "धन्यवाद", "शुक्रिया", "शुक्रिया", "ठीक", "हाँ", "हां", "नहीं", "अच्छा", "भाई", "कैसे", "हो", "क्या", "हाल", "है", "जी", "बढ़िया",
+}
+
+
+def quick_intent(message: str) -> Optional[str]:
+    """small_talk when the message is nothing but a short greeting / thanks / acknowledgement, else None (needs the helper model)."""
+    words = re.findall(r"[a-z\u0900-\u097f']+", (message or "").lower())
+    if 0 < len(words) <= 6 and all(w in _CHAT_WORDS for w in words):
+        return "small_talk"
+    return None
+
+
+def rule_intent(message: str) -> str:
+    """The simple rules used when the helper model is unavailable, slow or answers nonsense. Whole words only (the old
+    substring test made 'this' count as 'hi' and 'whole' as 'who')."""
+    text = (message or "").lower()
+    words = set(re.findall(r"[a-z']+", text))
+    if words & {"who", "when", "deadline", "recall", "remember"} or "what is" in text:
+        return "factual_recall"
+    if words & {"compare", "analyze", "analyse", "why", "strategy", "overview"}:
+        return "analysis"
+    if words & {"hi", "hello", "hey", "thanks", "bye"}:
+        return "small_talk"
+    return "instruction"
+
+
 class LLMClient:
     """
     Dual-LLM Client Architecture:
@@ -260,6 +294,11 @@ Provide only the updated condensed summary paragraph:
 
     # LangChain LCEL Routing: Classifies message intent (factual_recall, analysis, instruction, small_talk)
     async def classify_intent(self, message: str) -> str:
+        # The reply cannot start before this is known, so it must be quick: obvious chit-chat skips the helper model completely,
+        # and the helper gets a short deadline (a slow or rate-limited provider used to hold the whole reply for up to 25 seconds).
+        quick = quick_intent(message)
+        if quick:
+            return quick
         prompt = f"""
 Classify the following user message into exactly ONE of these four categories:
 1. 'factual_recall' (asking about a specific fact, deadline, person, tech stack, or detail mentioned earlier)
@@ -275,7 +314,7 @@ Respond with ONLY the category name.
             try:
                 res = await asyncio.wait_for(
                     self._utility_llm.ainvoke([HumanMessage(content=prompt)]),
-                    timeout=25.0
+                    timeout=settings.INTENT_TIMEOUT_SECONDS
                 )
                 self._record_utility("intent", prompt, res)
                 intent = res.content.strip().lower().replace("'", "").replace('"', '')
@@ -284,15 +323,7 @@ Respond with ONLY the category name.
                         return category
             except Exception:
                 pass
-        
-        # Rule-based intent fallback
-        msg_lower = message.lower()
-        if any(w in msg_lower for w in ["who", "what is", "when", "deadline", "recall", "remember"]):
-            return "factual_recall"
-        if any(w in msg_lower for w in ["compare", "analyze", "why", "strategy", "overview"]):
-            return "analysis"
-        if any(w in msg_lower for w in ["hi", "hello", "hey", "thanks", "bye"]):
-            return "small_talk"
-        return "instruction"
+        return rule_intent(message)
+
 
 llm_client = LLMClient()

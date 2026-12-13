@@ -93,6 +93,9 @@ class Settings:
     COOKIE_SAMESITE: str = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
     COOKIE_SECURE: str = os.getenv("COOKIE_SECURE", "auto").strip().lower()
 
+    # How long a chat reply may wait for the "what kind of message is this?" helper before it carries on with simple rules (seconds)
+    INTENT_TIMEOUT_SECONDS: float = float(os.getenv("INTENT_TIMEOUT_SECONDS", "2"))
+
     # CORS: comma-separated list of allowed frontend origins. The default allows only the local dev frontends;
     # set CORS_ORIGINS to your real site (e.g. https://app.example.com) in production. "*" allows every website.
     CORS_ORIGINS: list = [

@@ -205,7 +205,7 @@ def test_without_a_user_nothing_is_recorded(client, user, monkeypatch):
     uid = _uid(client, user)
     monkeypatch.setattr(llm_client, "_utility_llm", FakeUtility())
     usage_mod._ctx.set(None)
-    _run(llm_client.classify_intent("hello"))
+    _run(llm_client.classify_intent("Compare these two designs in depth"))
     assert _events(uid) == []
 
 

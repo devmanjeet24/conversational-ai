@@ -121,6 +121,7 @@ cd frontend && npm run build
 21. Topbar mein Export dabao: neeche 'What the memory learned' mein Memory (JSON), Entities (CSV), Facts (CSV). CSV ko Excel/Sheets mein kholo. Bina memory wali chat mein 'Nothing to export yet' aana chahiye.
 22. Chrome mein production build kholo (`npm run build && npm run preview`): address bar mein 'Install' ka icon aana chahiye. Install karke app alag window mein kholo. Internet band karke page reload karo: 'You are offline' screen aani chahiye. (CI: code GitHub par push karne par Actions tab mein 'CI' chalta dikhega.)
 23. Login karo, phir browser DevTools > Application > Local Storage mein dekho: koi token nahi dikhna chahiye. Cookies mein `cai_session` HttpOnly tick ke saath dikhegi. Console mein `document.cookie` likho: usme `cai_session` nahi aana chahiye. Log out karo: cookie hat jaani chahiye.
+24. Chat mein sirf 'hi' ya 'thanks' bhejo, phir ek lamba sawaal: dono ke jawab ka pehla shabd jaldi aana chahiye (backend log mein 'intent' ka alag call sirf lambe sawaal par dikhega).
     (Asli email bhejne ke liye `backend/.env` mein `EMAIL_BACKEND=resend` ya `smtp` aur uski settings daalo. Naam `backend/.env.example` mein likhe hain. Render par `FRONTEND_URL` mein apni Vercel site ka address dena, warna email ka link localhost par jayega.)
 
 ## Aam dikkatein
