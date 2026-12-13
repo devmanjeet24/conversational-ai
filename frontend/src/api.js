@@ -16,10 +16,13 @@ export const markSignedOut = () => {
 
 // Every call to our server: send the cookie, and the header that proves the call came from our own page (see CSRF in security.py).
 // A token left over from an older version still goes in the Authorization header until it has been traded for the cookie.
+// Only calls that change something need that header (the server asks for it only then); leaving it off reads keeps them "simple" requests,
+// which the browser sends without the extra pre-check round trip to the server.
 const CSRF = { "X-Requested-With": "cai" };
-const ask = (headers = {}) => {
+const ask = (headers = {}, method = "GET") => {
   const legacy = localStorage.getItem(LEGACY_KEY);
-  return { credentials: "include", headers: { ...CSRF, ...(legacy ? { Authorization: `Bearer ${legacy}` } : {}), ...headers } };
+  const changes = method !== "GET" && method !== "HEAD";
+  return { credentials: "include", headers: { ...(changes ? CSRF : {}), ...(legacy ? { Authorization: `Bearer ${legacy}` } : {}), ...headers } };
 };
 
 // Once, at start-up: an old token in localStorage becomes the cookie, and the token is removed from the page.
@@ -41,7 +44,7 @@ export async function migrateLegacySession() {
 }
 
 // Asks the server to delete the cookie (the page cannot: it is httpOnly). Failure does not matter, the cookie then simply expires.
-export const endSessionOnServer = () => fetch(`${API_URL}/api/auth/logout`, { method: "POST", ...ask() }).catch(() => {});
+export const endSessionOnServer = () => fetch(`${API_URL}/api/auth/logout`, { method: "POST", ...ask({}, "POST") }).catch(() => {});
 
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
@@ -52,7 +55,7 @@ async function request(path, { method = "GET", body, form, auth = true } = {}) {
 
   const res = await fetch(`${API_URL}${path}`, {
     method,
-    ...ask(extra),
+    ...ask(extra, method),
     body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
 
@@ -143,7 +146,7 @@ export const api = {
 export async function streamMessage(conversationId, content, handlers, signal, attachmentIds = []) {
   const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
     method: "POST",
-    ...ask({ "Content-Type": "application/json" }),
+    ...ask({ "Content-Type": "application/json" }, "POST"),
     body: JSON.stringify({ content, attachment_ids: attachmentIds }),
     signal,
   });
