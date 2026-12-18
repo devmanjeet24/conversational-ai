@@ -3,13 +3,15 @@ import { Button, Icon } from "../ui";
 import Message from "./Message.jsx";
 import { useAutoscroll } from "./useAutoscroll.js";
 import { useRowReveal } from "../scroll.js";
+import PipelineStrip from "../pipeline/PipelineStrip.jsx";
+import { usePrefs } from "../prefs.js";
 
 // The conversation: a role="log" list. Newest text follows the stream only while the reader is near the bottom;
 // otherwise a "New messages" pill appears. Errors render inline with a Retry button. Older turns use content-visibility.
 const LEAVE_MS = 200; // the trailing dot scales out in 160ms
 
 const MessageList = forwardRef(function MessageList(
-  { scrollRef, onScroll, messages, persona, streaming, settling, streamText, marks, dot, turnError, onRetry, onRegenerate, onEdit, onEditSave, learned, onForget },
+  { scrollRef, onScroll, messages, persona, streaming, settling, streamText, marks, dot, pipeline, turnError, onRetry, onRegenerate, onEdit, onEditSave, learned, onForget },
   ref
 ) {
   const contentRef = useRef(null);
@@ -42,6 +44,41 @@ const MessageList = forwardRef(function MessageList(
 
   const lastAi = [...messages].map((m) => m.role).lastIndexOf("assistant");
   const live = streaming && !settling;
+  const showSteps = usePrefs().showSteps;
+
+  // One flat list, so the "how I answered" strip keeps its place in the page when the streamed reply is swapped for the saved one
+  const rows = messages.map((m, i) => (
+    <Message
+      key={i}
+      message={m}
+      persona={persona}
+      isNew={typeof m.id === "string" && m.id.startsWith("tmp-")}
+      latest={i === lastAi}
+      fresh={leaving && i === lastAi}
+      onRegenerate={streaming ? undefined : onRegenerate}
+      onEdit={onEdit}
+      onEditSave={streaming ? undefined : onEditSave}
+      learned={m.role === "assistant" && messages[i - 1]?.role === "user" ? learned?.[messages[i - 1].id] : undefined}
+      onForget={onForget}
+    />
+  ));
+  const strip = pipeline && showSteps ? <PipelineStrip key="pipeline" stages={pipeline.stages} live={streaming} /> : null;
+  if (strip && !streaming && lastAi >= 0) rows.splice(lastAi, 0, strip);
+  if (strip && streaming) rows.push(strip);
+  if (streaming) {
+    rows.push(
+      <Message
+        key="stream"
+        message={{ id: "stream", role: "assistant", content: streamText }}
+        persona={persona}
+        live={live}
+        settling={settling}
+        fresh
+        marks={marks}
+        dot={settling ? "leaving" : "on"}
+      />
+    );
+  }
 
   return (
     <div className="m-wrap">
@@ -59,33 +96,7 @@ const MessageList = forwardRef(function MessageList(
       >
         <div className="m-col" ref={contentRef}>
           {messages.length === 0 && !streaming && !turnError && <p className="muted center pad">Say hello to start the conversation.</p>}
-          {messages.map((m, i) => (
-            <Message
-              key={i}
-              message={m}
-              persona={persona}
-              isNew={typeof m.id === "string" && m.id.startsWith("tmp-")}
-              latest={i === lastAi}
-              fresh={leaving && i === lastAi}
-              onRegenerate={streaming ? undefined : onRegenerate}
-              onEdit={onEdit}
-              onEditSave={streaming ? undefined : onEditSave}
-              learned={m.role === "assistant" && messages[i - 1]?.role === "user" ? learned?.[messages[i - 1].id] : undefined}
-              onForget={onForget}
-            />
-          ))}
-          {streaming && (
-            <Message
-              key="stream"
-              message={{ id: "stream", role: "assistant", content: streamText }}
-              persona={persona}
-              live={live}
-              settling={settling}
-              fresh
-              marks={marks}
-              dot={settling ? "leaving" : "on"}
-            />
-          )}
+          {rows}
           {turnError && (
             <>
               <Message key="failed-user" message={{ id: "failed", role: "user", content: turnError.content }} onEdit={onEdit} />

@@ -100,6 +100,9 @@ export default function AppearanceSection() {
           onChange={(density) => setPrefs({ density })}
         />
       </Row>
+      <Row id="show-steps" label="Show how I answer" hint="A row of six steps above each new reply: message, context, lookup, reason, stream, remember. Saved on this device.">
+        <Switch id="show-steps" label="Show how I answer" checked={prefs.showSteps} onChange={(showSteps) => setPrefs({ showSteps })} />
+      </Row>
       <Row id="reduce-motion" label="Reduce motion" hint={osReduced ? "Your device already asks for reduced motion, so it is always on." : "Removes movement and keeps short fades. Saved on this device."}>
         <Switch
           id="reduce-motion"

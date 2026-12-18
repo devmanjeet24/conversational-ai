@@ -3,6 +3,7 @@ import "./shell/shell.css";
 import "./sidebar/sidebar.css";
 import "./topbar/topbar.css";
 import "./messages/messages.css";
+import "./pipeline/pipeline.css";
 import "./composer/composer.css";
 import "./welcome/welcome.css";
 import "./memory/memory.css";

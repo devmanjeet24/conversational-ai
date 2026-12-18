@@ -2,6 +2,7 @@ import {
   AlignLeft, Archive, ArrowBigUpDash, ArrowDown, WrapText, Braces, FileText, Layers, Share2, Users, ArrowUp, Check, ChevronDown, ChevronsUpDown, CircleAlert, Eye, EyeOff, Copy, Download, Ellipsis, Keyboard, LogOut, Monitor, Moon,
   Maximize2, Minimize2, Scan, ZoomIn, ZoomOut, PanelLeft, PanelRight, Pencil, Pin, PinOff, Plus, RotateCw, Search, Settings2, Square, Sun, ThumbsDown, ThumbsUp, Trash2, X,
   ArrowLeft, Camera, Info, Minus, Palette, ShieldCheck, User, WifiOff, Paperclip, File as FileIcon, Mic, Volume2,
+  MessageSquare, Cpu, Send, Save,
 } from "lucide-react";
 
 // ONE icon wrapper so size, stroke and colour stay consistent. Lucide only.
@@ -64,6 +65,10 @@ const ICONS = {
   zoomOut: ZoomOut,
   maximize: Maximize2,
   minimize: Minimize2,
+  stepMessage: MessageSquare,
+  stepReason: Cpu,
+  stepStream: Send,
+  stepRemember: Save,
 };
 export const ICON_NAMES = Object.keys(ICONS);
 export const ICON_SIZES = { dense: 16, bar: 18 };

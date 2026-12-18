@@ -180,6 +180,7 @@ export async function streamMessage(conversationId, content, handlers, signal, a
         continue;
       }
       if (data.type === "metadata") handlers.onMeta?.(data.data);
+      else if (data.type === "stage") handlers.onStage?.(data);
       else if (data.type === "token") handlers.onToken?.(data.token);
       else if (data.type === "done") handlers.onDone?.(data);
       else if (data.type === "error") handlers.onError?.(data.error);

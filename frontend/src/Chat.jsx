@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./chatStyles.js";
 import { api, streamMessage } from "./api";
+import { applyStage } from "./pipeline/steps.js";
 import { useAuth } from "./auth.jsx";
 import { LogoMark } from "./brand/Logo.jsx";
 import { prefersReducedMotion } from "./motion.js";
@@ -56,6 +57,7 @@ export default function Chat() {
   }); // the keyboard hints fade away after the first successful send of the session
   const [streaming, setStreaming] = useState(false);
   const [streamText, setStreamText] = useState("");
+  const [pipe, setPipe] = useState(null); // { cid, stages }: the steps of the newest reply, for the "how I answered" strip
   const [settling, setSettling] = useState(false); // the reply is complete; waiting for the saved copy so nothing flickers
   const [streamMarks, setStreamMarks] = useState([]); // source offsets of the newest text chunks (they fade in)
   const [turnError, setTurnError] = useState(null); // { content, message }: the last send failed, shown inline with Retry
@@ -171,6 +173,7 @@ export default function Chat() {
     setScrolled(false);
     setError("");
     setStreamText("");
+    setPipe(null);
     setStreaming(false);
     setSettling(false);
     setTurnError(null);
@@ -247,6 +250,7 @@ export default function Chat() {
     setSettling(false);
     setStreamText("");
     setStreamMarks([]);
+    setPipe({ cid, stages: {} });
     let files = opts.attachments || []; // [{ id, filename, kind, size_bytes, preview? }] travelling with this message
     if (opts.rewindFrom) {
       try {
@@ -296,6 +300,7 @@ export default function Chat() {
         content,
         {
           onMeta: (meta) => mine() && setAudit(meta.token_audit),
+          onStage: (ev) => mine() && setPipe((p) => (p && p.cid === cid ? { ...p, stages: applyStage(p.stages, ev) } : p)),
           onToken: (tok) => {
             pending += tok;
             if (!raf) raf = requestAnimationFrame(flush);
@@ -318,6 +323,7 @@ export default function Chat() {
     }
     flush();
     setStreamMarks([]);
+    if (failed || stopped) setPipe(null); // the steps of a reply that did not arrive would only mislead
 
     if (failed) {
       setTurnError({ content, message: failed, attachments: files });
@@ -488,6 +494,7 @@ export default function Chat() {
     setSettling(false);
     setTurnError(null);
     setStreamText("");
+    setPipe(null);
   };
 
   const renameChat = async (id, title) => {
@@ -870,6 +877,7 @@ export default function Chat() {
                       settling={settling}
                       streamText={streamText}
                       marks={streamMarks}
+                      pipeline={pipe && pipe.cid === activeId ? pipe : null}
                       turnError={turnError}
                       onRetry={() => turnError && sendContent(turnError.content, undefined, { attachments: turnError.attachments })}
                       onRegenerate={regenerate}

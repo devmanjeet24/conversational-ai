@@ -1,6 +1,6 @@
 import base64
 import logging
-from typing import Dict, Any, List, AsyncIterator, Tuple, Optional
+from typing import Callable, Dict, Any, List, AsyncIterator, Tuple, Optional
 from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 
@@ -100,18 +100,58 @@ def _current_message(query: str, files: List[Dict[str, Any]]) -> HumanMessage:
         parts.append({"type": "image_url", "image_url": {"url": f"data:{f['mime']};base64,{b64}"}})
     return HumanMessage(content=parts)
 
+MEMORY_LABELS = {"buffer": "Buffer", "summary": "Summary", "entity": "Entity", "kg": "Knowledge graph", "hybrid": "Hybrid"}
+INTENT_LABELS = {
+    "factual_recall": "Looks like a question about facts you shared",
+    "analysis": "Looks like a request for analysis",
+    "instruction": "Looks like an instruction to carry out",
+    "small_talk": "Looks like casual conversation",
+}
+
+
+def context_detail(ctx: Dict[str, Any]) -> str:
+    """One line for the Context step: which memory was read and how much of the chat was kept."""
+    label = MEMORY_LABELS.get(ctx["conversation"].memory_type, "Memory")
+    n = len(ctx["truncated_messages"])
+    saved = "saved notes added" if (ctx["memory_context"] or "").strip() else "nothing saved yet"
+    return f"{label} memory: {n} recent message{'s' if n != 1 else ''} read, {saved}"
+
+
+def remember_detail(result: Dict[str, Any]) -> str:
+    """One line for the Remember step, from what the memory update reported."""
+    parts: List[str] = []
+    r = result or {}
+    parts_src = [r.get(k) for k in ("entity", "kg", "summary") if isinstance(r.get(k), dict)] or [r]
+    for x in parts_src:
+        new, upd = x.get("new_entities", 0), x.get("updated_entities", 0)
+        if new or upd:
+            parts.append(f"{new} new and {upd} updated entit{'y' if new + upd == 1 else 'ies'}" if upd else f"{new} new entit{'y' if new == 1 else 'ies'}")
+        if x.get("extracted_triples"):
+            n = x["extracted_triples"]
+            parts.append(f"{n} fact{'s' if n != 1 else ''} linked in the graph")
+        if x.get("summarized"):
+            parts.append("summary updated")
+    return ", ".join(parts).capitalize() if parts else "This turn is saved. Nothing new to remember"
+
+
 # Pipeline Orchestrator: Executes the end-to-end sequential LCEL chain and streams tokens from Gemini
 async def execute_sequential_chain(
     conversation_id: str, 
     user_query: str, 
     db: Session,
-    files: Optional[List[Dict[str, Any]]] = None
+    files: Optional[List[Dict[str, Any]]] = None,
+    on_stage: Optional[Callable[[str, str], None]] = None
 ) -> Tuple[AsyncIterator[str], Dict[str, Any]]:
+    # on_stage(name, detail) tells the caller each step as it finishes (the "how I answered" strip); it never changes the answer
+    report = on_stage or (lambda name, detail: None)
+
     # Step 1: Prepare context, truncate history, and fetch memory
     ctx = prepare_chain_context(conversation_id, user_query, db)
+    report("context", context_detail(ctx))
 
     # Step 2: Classify intent via router (factual_recall, analysis, instruction, small_talk)
     intent = await route_intent(user_query)
+    report("lookup", INTENT_LABELS.get(intent, "a general message"))
 
     # Step 3: Assemble dynamically routed system prompt with intent modifier and memory block
     full_system_prompt = assemble_system_prompt(

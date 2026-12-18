@@ -1,0 +1,63 @@
+/* "How I answered": six steps above a reply. One accent, no gradient or glow; only opacity and transform move. */
+.pipe {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  margin-bottom: -12px; /* sits close to the reply it describes */
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  animation: pipe-in 240ms var(--ease-out);
+}
+@keyframes pipe-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.pipe__steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.pipe__item { position: relative; display: flex; justify-content: center; min-width: 0; }
+
+/* The line between two steps: a grey track, and an accent line that grows over it once the step is reached */
+.pipe__item:not(:first-child)::before,
+.pipe__item:not(:first-child)::after { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 1px; }
+.pipe__item:not(:first-child)::before { background: var(--border); }
+.pipe__item:not(:first-child)::after { background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+.pipe__item[data-state="done"]:not(:first-child)::after,
+.pipe__item[data-state="active"]:not(:first-child)::after,
+.pipe__item[data-state="failed"]:not(:first-child)::after { transform: scaleX(1); }
+
+.pipe .pipe__item .pipe__step { /* three classes: the old global button style is stronger than two */
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: var(--r-md); color: var(--muted); font: inherit; cursor: default;
+}
+.pipe .pipe__item .pipe__step:hover:not(:disabled) { border-color: transparent; }
+.pipe .pipe__item[data-state="done"] .pipe__step, .pipe .pipe__item[data-state="failed"] .pipe__step { cursor: pointer; }
+.pipe__dot {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.pipe__item[data-state="done"] .pipe__dot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.pipe__item[data-state="active"] .pipe__dot { border-color: var(--accent); color: var(--accent); animation: pipe-pulse 1.1s ease-in-out infinite; }
+.pipe__item[data-state="failed"] .pipe__dot { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+@keyframes pipe-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+.pipe__label {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-mono); font-size: var(--fs-11); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.pipe__item[data-state="done"] .pipe__label, .pipe__item[data-state="active"] .pipe__label { color: var(--text-2); }
+.pipe__step[aria-pressed="true"] .pipe__label { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+
+.pipe__line { margin: 0; min-height: 1.45em; font-size: var(--fs-13); line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* Narrow screens: the six dots keep their place, the names are read from the line below (and by screen readers) */
+@media (max-width: 520px) {
+  .pipe { padding: var(--space-3); }
+  .pipe__label { display: none; }
+  .pipe__item:not(:first-child)::before, .pipe__item:not(:first-child)::after { top: 14px; }
+  .pipe__line { min-height: calc(1.45em * 2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipe { animation: pipe-fade 200ms linear; }
+  .pipe__item[data-state="active"] .pipe__dot { animation: none; }
+  .pipe__item:not(:first-child)::after { transition: none; }
+}
+@keyframes pipe-fade { from { opacity: 0; } to { opacity: 1; } }
+html[data-motion="reduced"] .pipe { animation: pipe-fade 200ms linear; }
+html[data-motion="reduced"] .pipe__item[data-state="active"] .pipe__dot { animation: none; }

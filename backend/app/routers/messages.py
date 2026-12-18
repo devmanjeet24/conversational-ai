@@ -12,7 +12,7 @@ from backend.app.core.security import get_current_user, require_conversation_acc
 from backend.app.core.usage import limit_status, record_message, set_usage_context, wait_text
 from backend.app.models.db_models import Attachment, Conversation, Message, User
 from backend.app.models.schemas import FeedbackRequest, MessageCreate, MessageResponse
-from backend.app.chains.sequential import execute_sequential_chain, post_turn_update
+from backend.app.chains.sequential import execute_sequential_chain, post_turn_update, remember_detail
 from backend.app.core.context_manager import count_tokens
 from backend.app.core.attachments import first_tokens
 from backend.app.core.config import settings
@@ -60,6 +60,11 @@ def _with_file_excerpts(user_query: str, files: List[Dict[str, Any]]) -> str:
     return user_query + "".join(f'\n\n[From the file "{name}"]\n{first_tokens(text, share)}' for name, text in texts)
 
 
+def _stage(name: str, detail: str = "", ok: bool = True) -> str:
+    """One progress event of the turn. Only a step name and a short plain sentence: never a prompt, a key or a provider message."""
+    return f"data: {json.dumps({'type': 'stage', 'name': name, 'detail': detail, 'ok': ok})}\n\n"
+
+
 # Event Stream Generator: Streams token chunks, emits live telemetry metadata, and triggers background persistence
 async def stream_chat_turn(
     conversation_id: str, 
@@ -72,13 +77,35 @@ async def stream_chat_turn(
     attachment_ids = [f["id"] for f in files]
     if user_id:
         set_usage_context(user_id, conversation_id)  # every AI call of this turn is written down for this user
-    # Step 1: Execute the sequential LCEL chain to obtain the token stream and turn metadata
-    token_stream, metadata = await execute_sequential_chain(
+    # The "how I answered" strip: one small event as each step finishes (message, context, lookup, reason, stream, remember)
+    yield _stage("message", f"{count_tokens(user_query):,} tokens received")
+
+    # Step 1: Execute the sequential LCEL chain to obtain the token stream and turn metadata.
+    # It runs as a task so its context and lookup steps can be reported while it is still working.
+    queue: asyncio.Queue = asyncio.Queue()
+    chain = asyncio.create_task(execute_sequential_chain(
         conversation_id=conversation_id,
         user_query=user_query,
         db=db,
-        files=files
-    )
+        files=files,
+        on_stage=lambda name, detail: queue.put_nowait((name, detail)),
+    ))
+    try:
+        while True:
+            waiter = asyncio.create_task(queue.get())
+            await asyncio.wait({chain, waiter}, return_when=asyncio.FIRST_COMPLETED)
+            if waiter.done():
+                name, detail = waiter.result()
+                yield _stage(name, detail)
+                continue
+            waiter.cancel()
+            break
+        while not queue.empty():
+            yield _stage(*queue.get_nowait())
+        token_stream, metadata = chain.result()  # raises here if the chain failed, as before
+    finally:
+        if not chain.done():
+            chain.cancel()  # the reader left while we were still preparing
 
     # Step 2: Emit initial metadata event (intent, memory type, token audit, truncation status)
     yield f"data: {json.dumps({'type': 'metadata', 'data': metadata})}\n\n"
@@ -87,6 +114,9 @@ async def stream_chat_turn(
     accumulated_tokens = []
     try:
         async for token_chunk in token_stream:
+            if not accumulated_tokens:
+                used = (metadata.get("token_audit") or {}).get("total_used_tokens")
+                yield _stage("reason", f"{used:,} tokens sent to the model" if used else "The model started answering")
             accumulated_tokens.append(token_chunk)
             yield f"data: {json.dumps({'type': 'token', 'token': token_chunk})}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
@@ -103,6 +133,8 @@ async def stream_chat_turn(
     # Step 4: After streaming finishes, save the dialogue turn and trigger background memory extraction
     record_message()  # one more answered message (what the daily limit counts)
     assistant_full_reply = "".join(accumulated_tokens)
+    words = len(assistant_full_reply.split())
+    yield _stage("stream", f"{words:,} word{'s' if words != 1 else ''} streamed")
     bg_db = SessionLocal()
     try:
         post_update_result = await post_turn_update(
@@ -113,9 +145,11 @@ async def stream_chat_turn(
             attachment_ids=attachment_ids,
             memory_user_message=_with_file_excerpts(user_query, files)
         )
+        yield _stage("remember", remember_detail(post_update_result.get("memory_update")))
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"
     except Exception as e:
         logger.exception(f"Post-turn memory update failed for conversation {conversation_id}: {e}")
+        yield _stage("remember", "Memory could not be updated this time", ok=False)
         yield f"data: {json.dumps({'type': 'done', 'error': GENERIC_MEMORY_ERROR})}\n\n"
     finally:
         bg_db.close()

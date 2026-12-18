@@ -21,6 +21,7 @@ export const DEFAULTS = {
   density: "comfortable", // comfortable | compact
   defaultPersona: "general_assistant",
   defaultMemory: "buffer",
+  showSteps: true, // the "how I answered" strip above each new reply
   tokenLimit: 4000, // display only: the meter and the over-limit check; the server budget stays 4,000
 };
 
@@ -34,6 +35,7 @@ function sanitize(raw) {
   p.tokenLimit = clamp(Math.round(Number(p.tokenLimit) / LIMIT_STEP) * LIMIT_STEP || DEFAULTS.tokenLimit, LIMIT_MIN, LIMIT_MAX);
   if (typeof p.defaultPersona !== "string") p.defaultPersona = DEFAULTS.defaultPersona;
   if (typeof p.defaultMemory !== "string") p.defaultMemory = DEFAULTS.defaultMemory;
+  p.showSteps = p.showSteps !== false;
   return p;
 }
 
