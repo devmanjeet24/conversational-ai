@@ -7,6 +7,7 @@ import { useSkeleton } from "../hooks.js";
 import { SidebarSkeleton } from "../shell/Skeleton.jsx";
 import { EmptyChatsArt } from "./EmptyArt.jsx";
 import { groupConversations } from "./grouping.js";
+import { isBlankChat } from "../welcome/helpers.js";
 
 // More chats than this and the list renders only the rows near the viewport
 export const VIRTUAL_MIN = 200;
@@ -143,8 +144,9 @@ function Row({ conv, active, streaming, collapsed, renaming, intro, index, group
                 onFocus={(e) => e.currentTarget.matches(":focus-visible") && hint.show(e.currentTarget, conv.title, meta, 300)}
                 onBlur={hint.hide}
               >
-                {streaming && <span className="sb-dot" role="img" aria-label="Replying" />}
+                {streaming ? <span className="sb-dot" role="img" aria-label="Replying" /> : <span className="type-dot sb-mem" data-mem={conv.memory_type} aria-hidden="true" />}
                 <span className="sb-row__title">{conv.title}</span>
+                {conv.is_pinned && !archivedView && <Icon name="pin" size={12} className="sb-pin" aria-hidden="true" />}
                 <span className="sr-only">, {meta}</span>
               </button>
               <div className="sb-row__actions">
@@ -174,7 +176,7 @@ function Row({ conv, active, streaming, collapsed, renaming, intro, index, group
 }
 
 export default function ConversationList({
-  conversations,
+  conversations: allConversations,
   loading,
   activeId,
   streamingId,
@@ -187,7 +189,11 @@ export default function ConversationList({
   onDelete,
   onRename,
   onExport,
+  onClearEmpty,
 }) {
+  // Blank chats stay out of the list (the open one stays, so it never vanishes under you); a note at the end offers to clear them
+  const blanks = useMemo(() => (archivedView ? [] : allConversations.filter((c) => isBlankChat(c) && c.id !== activeId && !c.is_pinned)), [allConversations, archivedView, activeId]);
+  const conversations = useMemo(() => (blanks.length ? allConversations.filter((c) => !blanks.includes(c)) : allConversations), [allConversations, blanks]);
   const scrollRef = useRef(null);
   const [fade, setFade] = useState("none");
   useStuck(scrollRef, ".sb-group__label", [conversations]);
@@ -388,6 +394,15 @@ export default function ConversationList({
           );
         });
       })()}
+      {blanks.length > 0 && (
+        <div className="sb-blanks" role="note">
+          <span>{blanks.length} empty {blanks.length === 1 ? "chat" : "chats"} hidden</span>
+          <button type="button" className="sb-blanks__clear ui-btn ui-btn--ghost ui-btn--sm" onClick={() => onClearEmpty?.(blanks.map((c) => c.id))}>
+            <Icon name="eraser" size={14} />
+            Clear empty chats
+          </button>
+        </div>
+      )}
       {hint.node}
     </div>
   );

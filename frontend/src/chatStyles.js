@@ -5,6 +5,7 @@ import "./topbar/topbar.css";
 import "./messages/messages.css";
 import "./pipeline/pipeline.css";
 import "./composer/composer.css";
+import "./composer/memory.css";
 import "./welcome/welcome.css";
 import "./memory/memory.css";
 import "./styles/touch.css";

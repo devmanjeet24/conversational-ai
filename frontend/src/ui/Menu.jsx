@@ -8,7 +8,7 @@ import { Kbd } from "./Kbd.jsx";
 //   <Menu label="..." items={[...]} trigger={(p) => <IconButton {...p} label="More"><Icon name="more" /></IconButton>} />
 //
 // items: { label, icon (name or node), description, shortcut, onSelect(el), danger, disabled,
-//          checked (boolean -> menuitemradio), closeOnSelect (default true) }
+//          checked (boolean -> menuitemradio), closeOnSelect (default true), badge (a short tag after the label) }
 //        | { type: "separator" } | { type: "label", label }
 // side: bottom | top | right     align: start | end     matchWidth: at least as wide as the trigger
 // variant: "menu" (default, menuitem / menuitemradio) | "listbox" (single choice: option + aria-selected;
@@ -166,7 +166,7 @@ export function Menu({ trigger, items, label, side = "bottom", align = "end", ma
             >
               {it.icon && <span className="ui-menu__icon">{typeof it.icon === "string" ? <Icon name={it.icon} /> : it.icon}</span>}
               <span className="ui-menu__text">
-                <span>{it.label}</span>
+                <span className="ui-menu__name">{it.label}{it.badge && <span className="ui-menu__badge">{it.badge}</span>}</span>
                 {it.description && <span className="ui-menu__desc">{it.description}</span>}
               </span>
               {it.shortcut && <Kbd>{it.shortcut}</Kbd>}

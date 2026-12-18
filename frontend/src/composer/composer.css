@@ -18,15 +18,20 @@
 
 .cmp__box {
   pointer-events: auto; position: relative; max-width: 720px; margin: 0 auto; transform-origin: 50% 100%;
-  padding: 12px 12px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-pop);
+  padding: 12px 12px 8px; background: var(--glass-bg); border: 1px solid transparent; border-radius: var(--r-xl); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+}
+/* the 1px edge: a gradient that fades out, drawn with a mask so it stays a border (Login / Home look) */
+.cmp__box::before {
+  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, var(--glass-edge-a), var(--glass-edge-b) 65%);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
 @media (prefers-reduced-motion: no-preference) {
   .cmp__box { transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
 }
-.cmp__box:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow: var(--shadow-pop), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
-}
+.cmp__box:focus-within { box-shadow: var(--glass-shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 28px color-mix(in srgb, var(--lilac) 22%, transparent); }
+.cmp__box:focus-within::before { background: linear-gradient(135deg, var(--accent), var(--lilac)); }
 
 /* ---------- Field ---------- */
 .cmp__field { position: relative; }
@@ -85,7 +90,11 @@
 
 /* ---------- Token meter ---------- */
 .meter { --meter: var(--text-2); display: flex; flex: 1; align-items: center; min-width: 0; } /* takes the free space, so hints and Send sit at the right */
+.meter[data-active="false"] .meter__tip { opacity: 0; pointer-events: none; }
+.meter__tip { opacity: 1; transition: opacity 160ms var(--ease-out); }
+.meter[data-level="0"] .meter__text:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the numbers show when it matters (amber/red) or in the tooltip */
 .meter[data-level="1"] { --meter: var(--warn); }
+.meter[data-level="1"] .meter__text { color: var(--warn); }
 .meter[data-level="2"] { --meter: var(--danger); }
 .meter__tip { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; border-radius: var(--r-sm); cursor: default; }
 .meter__ring { flex: none; transform-origin: 50% 50%; }
@@ -147,7 +156,8 @@
 .cmp__file .cmp__file-x:hover { color: var(--text); background: var(--border); border: 0; }
 .cmp__file-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cmp__problem { margin: 0 0 var(--space-2); font-size: var(--fs-12); color: var(--danger); }
-.cmp__box[data-drop] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.cmp__box[data-drop] { box-shadow: var(--glass-shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.cmp__box[data-drop]::before { background: var(--accent); }
 @media (max-width: 719.98px) { .cmp__file-name { max-width: 140px; } .cmp__file-meta { max-width: 160px; } }
 
 /* Voice typing */

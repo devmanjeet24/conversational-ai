@@ -20,19 +20,20 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((t) => localStorage.setItem("cai_token", t), token);
 });
 
-test("the welcome screen offers Hybrid as a fifth card and it can be picked with the keyboard", async ({ page }) => {
+test("the memory chip offers Hybrid as the recommended choice and it can be picked with the keyboard", async ({ page }) => {
   await page.goto("/");
-  const group = page.locator(".mem-cards");
-  await expect(group.getByRole("radio")).toHaveCount(5);
-  const hybrid = group.getByRole("radio", { name: /Hybrid/ });
-  await expect(hybrid).toContainText("Summary, entities and relationships working together");
-  await group.getByRole("radio", { name: /Knowledge graph/ }).click();
-  await page.keyboard.press("ArrowRight");
-  await expect(hybrid).toHaveAttribute("aria-checked", "true");
+  await page.locator(".cmp__mem").click();
+  const list = page.getByRole("listbox", { name: "Memory type" });
+  await expect(list.getByRole("option")).toHaveCount(5);
+  const hybrid = list.getByRole("option", { name: /Hybrid/ });
+  await expect(hybrid).toContainText("Recommended");
+  await expect(hybrid).toContainText("All three together");
+  await page.keyboard.press("End");
   await expect(hybrid).toBeFocused();
-  // the card fills the last row on its own
-  const [card, first] = await Promise.all([hybrid.boundingBox(), group.getByRole("radio").first().boundingBox()]);
-  expect(card.width).toBeGreaterThan(first.width * 1.8);
+  await page.keyboard.press("Enter");
+  await expect(list).toBeHidden();
+  await expect(page.locator(".cmp__mem")).toContainText("Hybrid");
+  await expect(page.locator(".cmp__mem")).toBeFocused();
 });
 
 test("a Hybrid chat shows Hybrid in the top bar and uses all three memory tabs", async ({ page }) => {

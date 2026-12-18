@@ -18,6 +18,9 @@ test.afterAll(async ({ request }) => {
   await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } });
 });
 
+// The home screen also reads this chat (for its Continue card), so a mocked call can still be in flight when a test ends
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((t) => localStorage.setItem("cai_token", t), token);
   await page.route(`**/api/conversations/${convId}`, async (route) => {
@@ -34,8 +37,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a wide table fades on the side that has more, and the fade follows the scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.locator(".wl-row", { hasText: "Table chat" }).click();
+  await page.goto(`/c/${convId}`); // the chat has no messages of its own, so it is not under "Continue"
   const table = page.locator(".md-table").first();
   await expect(table).toBeVisible();
   await expect(table).toHaveAttribute("data-fade-x", "right");
@@ -48,8 +50,7 @@ test("a wide table fades on the side that has more, and the fade follows the scr
 test("a table that fits has no fade", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route(`**/api/conversations/${convId}`, async (route) => route.fallback());
-  await page.goto("/");
-  await page.locator(".wl-row", { hasText: "Table chat" }).click();
+  await page.goto(`/c/${convId}`); // the chat has no messages of its own, so it is not under "Continue"
   const table = page.locator(".md-table").first();
   await expect(table).toBeVisible();
   const wide = await table.evaluate((el) => el.scrollWidth > el.clientWidth + 2);

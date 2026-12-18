@@ -11,7 +11,8 @@ const HINT_KEY = "cai_memory_hint";
 // Under 900px (the main column's width) the two pills merge into one "Chat settings" button with the same choices.
 export default function TopBar({
   shell, scrolled, hasChat, active, personas, persona, streaming, switching, mod,
-  onRename, onPersona, onMemory, onExport, onShare,
+  newPersona, newMemory, // what the next new chat will get (shown on the home screen, where there is no chat yet)
+  onRename, onPersona, onMemory, onExport, onShare, onOpenSettings, onOpenShortcuts, onOpenPalette,
 }) {
   const busy = switching || streaming;
   // First-run hint next to the memory toggle (shown until dismissed; the dismissal is remembered)
@@ -22,7 +23,11 @@ export default function TopBar({
     setHint(false);
     try { localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ }
   };
-  const memory = MEMORY_TYPES.find((m) => m.id === active?.memory_type) || MEMORY_TYPES[0];
+  const home = !hasChat;
+  const personaNow = home ? personas.find((p) => p.id === newPersona) : persona;
+  const personaIdNow = home ? newPersona : active?.persona_id;
+  const memoryIdNow = home ? newMemory : active?.memory_type;
+  const memory = MEMORY_TYPES.find((m) => m.id === memoryIdNow) || MEMORY_TYPES[0];
   const showSidebarToggle = !shell.sidebarInline || shell.sidebarCollapsed;
 
   const personaItems = personas.map((p) => ({
@@ -30,10 +35,10 @@ export default function TopBar({
     label: p.name,
     description: p.personality,
     icon: <AiAvatar name={p.name} size={20} tone />,
-    checked: p.id === active?.persona_id,
+    checked: p.id === personaIdNow,
     onSelect: () => onPersona(p.id),
   }));
-  const memoryItems = buildMemoryItems(active?.memory_type, onMemory);
+  const memoryItems = buildMemoryItems(memoryIdNow, onMemory);
   const note = MEMORY_NOTE;
   const settingsItems = [
     { type: "label", label: "Persona" },
@@ -66,11 +71,11 @@ export default function TopBar({
           <span className="tb-heading"><Skeleton w="40%" h={16} /></span>
         )
       ) : (
-        <span className="tb-heading">Select or start a chat</span>
+        <span className="tb-heading tb-heading--home" aria-hidden="true" />
       )}
 
       <span className="tb-actions">
-        {active && (
+        {(active || home) && (
           <>
             <Menu
               variant="listbox"
@@ -79,9 +84,9 @@ export default function TopBar({
               align="end"
               items={personaItems}
               trigger={(p) => (
-                <button {...p} type="button" className="tb-pill tb-pill--persona" disabled={busy} aria-label={`Persona: ${persona?.name || "Assistant"}`}>
-                  <AiAvatar name={persona?.name} size={16} tone />
-                  <span className="tb-pill__label">{persona?.name}</span>
+                <button {...p} type="button" className="tb-pill tb-pill--persona" disabled={busy} aria-label={`Persona: ${personaNow?.name || "Assistant"}`}>
+                  <AiAvatar name={personaNow?.name} size={16} tone />
+                  <span className="tb-pill__label">{personaNow?.name}</span>
                   <Icon name="chevronDown" />
                 </button>
               )}
@@ -95,7 +100,7 @@ export default function TopBar({
               footer={note}
               trigger={(p) => (
                 <button {...p} type="button" className="tb-pill tb-pill--memory" disabled={busy} aria-busy={switching || undefined} aria-label={`Memory type: ${memory.label}`}>
-                  {switching ? <span className="ui-spinner" aria-hidden="true" /> : <Icon name={memory.icon} />}
+                  {switching ? <span className="ui-spinner" aria-hidden="true" /> : <span className="type-dot" data-mem={memory.id} aria-hidden="true" />}
                   <span className="tb-pill__label">{memory.label}</span>
                   <Icon name="chevronDown" />
                 </button>
@@ -115,6 +120,23 @@ export default function TopBar({
                 </Tooltip>
               )}
             />
+            {home ? (
+              <Menu
+                label="More"
+                align="end"
+                items={[
+                  { label: "Search chats and commands", icon: "search", onSelect: onOpenPalette },
+                  { label: "Settings", icon: "settings", onSelect: onOpenSettings },
+                  { label: "Keyboard shortcuts", icon: "keyboard", onSelect: onOpenShortcuts },
+                ]}
+                trigger={(p) => (
+                  <IconButton {...p} label="More" className="tb-more">
+                    <Icon name="more" size="bar" />
+                  </IconButton>
+                )}
+              />
+            ) : (
+            <>
             <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm tb-export tb-share" aria-label="Share chat" onClick={onShare}>
               <Icon name="share" />
               <span className="tb-export__label">Share</span>
@@ -159,6 +181,8 @@ export default function TopBar({
                 </div>
               )}
             </span>
+            </>
+            )}
           </>
         )}
       </span>

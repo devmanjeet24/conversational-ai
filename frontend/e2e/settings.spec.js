@@ -111,7 +111,7 @@ test("memory defaults: the next new chat starts with them; token limit stepper h
   await page.getByRole("button", { name: "New chat" }).first().click({ trial: true }).catch(() => {});
   await page.reload();
   await page.waitForSelector(".welcome__head");
-  await expect(page.locator('.mem-card[data-id="kg"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".cmp__mem")).toContainText("Knowledge graph");
 });
 
 test("data: delete all chats needs the word DELETE; delete account has its own phrase and signs out", async ({ page, request }) => {

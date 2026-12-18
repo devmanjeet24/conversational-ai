@@ -5,6 +5,7 @@ import { dictationSupported, useDictation } from "../voice/speech.js";
 import { prefersReducedMotion } from "../motion.js";
 import { usePrefs } from "../prefs.js";
 import { TokenMeter } from "./TokenMeter.jsx";
+import MemoryChip from "./MemoryChip.jsx";
 import { estimateTokens, meterState, DEFAULT_BUDGET } from "./helpers.js";
 
 const FIELD_SIZING = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
@@ -25,6 +26,8 @@ export default function Composer({
   personaName,
   audit,
   memoryType,
+  onMemory, // the memory chip: picks the open chat's memory, or the next new chat's on the welcome screen
+  memoryBusy,
   chatKey,
   hintsDone,
   attachments, // the useAttachments() object: files picked for this message
@@ -234,7 +237,8 @@ export default function Composer({
               </IconButton>
             </Tooltip>
           )}
-          <TokenMeter used={audit?.total_used_tokens ?? 0} budget={budget} draft={draft} memoryType={memoryType} chatKey={chatKey} />
+          {onMemory && <MemoryChip value={memoryType} onChange={onMemory} disabled={!enabled || streaming || memoryBusy} side={mode === "chat" ? "top" : "bottom"} />}
+          <TokenMeter used={audit?.total_used_tokens ?? 0} budget={budget} draft={draft} memoryType={memoryType} chatKey={chatKey} typing={value.length > 0} />
           <div className="cmp__hints" data-done={hintsDone || undefined}>
             <span className="cmp__hint">
               <Kbd>Enter</Kbd> to send

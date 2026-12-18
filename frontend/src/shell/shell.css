@@ -28,7 +28,7 @@
 
 /* The clip box hides what the animating column cuts off. The inner wrapper has a FIXED width, so text never reflows mid-animation. */
 .panel__clip { position: absolute; inset: 0; overflow: hidden; }
-.panel--sidebar .panel__clip { background: var(--sunken); --skeleton: var(--border-strong); }
+.panel--sidebar .panel__clip { background: var(--surface); --skeleton: var(--border-strong); } /* one step above the page (--bg) */
 .panel--memory .panel__clip { background: var(--surface); }
 .panel__clip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); pointer-events: none; }
 .panel--sidebar .panel__clip::after { right: 0; }

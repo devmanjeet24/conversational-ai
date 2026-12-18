@@ -63,7 +63,7 @@ test("narrow: sidebar is a drawer, Esc closes it and focus returns to the menu b
 });
 
 test("mid width: memory is a sheet, Ctrl+. opens it, the scrim closes it", async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1100, height: 800 }); // sidebar still a column (>= 1024), memory already a sheet (< 1200)
   await openChat(page);
   await expect(page.locator(".panel--memory")).toBeHidden();
   await page.keyboard.press("Control+.");

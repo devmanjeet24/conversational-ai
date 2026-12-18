@@ -67,6 +67,7 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
       else await page.locator(".wl-row", { hasText: "Trip plan" }).click();
       await page.waitForSelector(".m-turn--ai");
       await page.locator(".code").first().waitFor();
+      await page.mouse.move(0, 0); // a click on the card above can leave the pointer over a reply button (its tooltip would end up in the picture)
       await ready(page);
       await expect(page).toHaveScreenshot(`chat-${theme}-${w}.png`, { ...SHOT, mask: mask(page) });
     });

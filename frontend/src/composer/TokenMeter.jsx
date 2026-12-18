@@ -8,7 +8,7 @@ const C = 2 * Math.PI * R;
 
 // Ring + "228 / 4,000". role=progressbar; announces only when it crosses 70% or 90%.
 // `chatKey` resets the "crossed a threshold" memory when another chat opens (no pulse on load).
-export function TokenMeter({ used, budget, draft, memoryType, chatKey, compactMobile = true }) {
+export function TokenMeter({ used, budget, draft, memoryType, chatKey, typing = false, compactMobile = true }) {
   const m = meterState({ used, budget, draft });
   const prev = useRef({ key: chatKey, level: m.level, over: m.over });
   const [pulse, setPulse] = useState(0);
@@ -39,12 +39,12 @@ export function TokenMeter({ used, budget, draft, memoryType, chatKey, compactMo
   const low = m.pct < 0.3 && !m.over;
 
   return (
-    <div className="meter" data-level={m.level} data-over={m.over || undefined} data-low={compactMobile && low ? "true" : undefined}>
+    <div className="meter" data-level={m.level} data-over={m.over || undefined} data-low={compactMobile && low ? "true" : undefined} data-active={typing || m.level > 0 || m.over ? "true" : "false"}>
       <Tooltip content={tip} side="top" align="start">
         <div
           className="meter__tip"
           role="progressbar"
-          tabIndex={0}
+          tabIndex={typing || m.level > 0 || m.over ? 0 : -1}
           aria-label="Tokens used in this chat"
           aria-valuemin={0}
           aria-valuenow={m.used}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useKeyboardShortcut, useMediaQuery, usePanelSize, usePersistedFlag, useVisualViewport } from "./hooks.js";
 
 // Breakpoints
-export const BP_SIDEBAR_INLINE = 720; // >= : sidebar is a column. below: left drawer
+export const BP_SIDEBAR_INLINE = 1024; // >= : sidebar is a column. below: left drawer (a tablet keeps the whole width for the chat)
 export const BP_MEMORY_INLINE = 1200; // >= : memory is a column. below: sheet from the right
 // Persisted localStorage keys
 export const KEYS = {

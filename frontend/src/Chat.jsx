@@ -629,6 +629,17 @@ export default function Chat() {
     });
   };
 
+  // Empty "New Conversation" chats (nothing in them): one click removes them all
+  const clearEmptyChats = async (ids) => {
+    try {
+      await Promise.all(ids.map((id) => api.deleteConversation(id)));
+      await loadConversations();
+      toast.success(`Cleared ${ids.length} empty ${ids.length === 1 ? "chat" : "chats"}`);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   // Anything still waiting on an Undo toast is final once the user leaves
   const flushPending = () => Promise.all([...pendingDeletes.current.values()].map((fn) => fn()));
   const logoutNow = async () => {
@@ -834,6 +845,7 @@ export default function Chat() {
         onDelete: deleteChat,
         onRename: renameChat,
         onExport: exportChat,
+        onClearEmpty: clearEmptyChats,
       }}
     />
   );
@@ -881,9 +893,14 @@ export default function Chat() {
           mod={mod}
           onRename={renameChat}
           onPersona={setPersona}
+          newPersona={newPersona}
+          newMemory={newMemory}
           onMemory={setMemory}
           onExport={(format) => exportChat(activeId, active?.title, format)}
           onShare={() => setSharing(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenPalette={openPalette}
         />
 
         <div className="stage" data-mode={hasChat ? "chat" : "welcome"}>
@@ -892,12 +909,10 @@ export default function Chat() {
             hasChat={hasChat}
             name={user.name}
             personaId={newPersona}
-            memoryType={newMemory}
-            memoryTypes={MEMORY_TYPES}
-            onMemory={setNewMemory}
             onSuggest={editMessage}
             conversations={conversations}
             onOpenChat={selectConversation}
+            onViewAll={openPalette}
           />
 
           {hasChat && (
@@ -944,6 +959,8 @@ export default function Chat() {
             personaName={(hasChat ? persona : personas.find((p) => p.id === newPersona))?.name}
             audit={hasChat ? audit : null}
             memoryType={hasChat ? active?.memory_type : newMemory}
+            onMemory={setMemory}
+            memoryBusy={switching}
             chatKey={activeId || "new"}
             hintsDone={sentOnce}
             attachments={att}

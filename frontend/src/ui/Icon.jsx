@@ -3,6 +3,7 @@ import {
   Maximize2, Minimize2, Scan, ZoomIn, ZoomOut, PanelLeft, PanelRight, Pencil, Pin, PinOff, Plus, RotateCw, Search, Settings2, Square, Sun, ThumbsDown, ThumbsUp, Trash2, X,
   ArrowLeft, Camera, Info, Minus, Palette, ShieldCheck, User, WifiOff, Paperclip, File as FileIcon, Mic, Volume2,
   MessageSquare, Cpu, Send, Save, Clock,
+  Command, ArrowBigUp, Option, Sparkles, Code, Map, Lightbulb, BookOpen, ChartColumn, Calendar, PenLine, CircleHelp, Eraser,
 } from "lucide-react";
 
 // ONE icon wrapper so size, stroke and colour stay consistent. Lucide only.
@@ -70,6 +71,19 @@ const ICONS = {
   stepStream: Send,
   stepRemember: Save,
   clock: Clock,
+  keyCmd: Command,
+  keyShift: ArrowBigUp,
+  keyOpt: Option,
+  sparkles: Sparkles,
+  code: Code,
+  map: Map,
+  lightbulb: Lightbulb,
+  book: BookOpen,
+  chart: ChartColumn,
+  calendar: Calendar,
+  penLine: PenLine,
+  quiz: CircleHelp,
+  eraser: Eraser,
 };
 export const ICON_NAMES = Object.keys(ICONS);
 export const ICON_SIZES = { dense: 16, bar: 18 };
