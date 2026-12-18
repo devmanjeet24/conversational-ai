@@ -219,15 +219,55 @@ export default function Chat() {
     }
   };
 
+  // "New chat": a chat that has no message yet is already a new chat, so it is reused and only a chat with something in it
+  // gets a new one. Without this, pressing the button (or Ctrl+Shift+O) again and again filled the list with empty "New Conversation" rows.
+  const creatingChat = useRef(false);
   const newChat = async () => {
+    if (creatingChat.current) return; // a second click while the first chat is still being made
     setError("");
+    const focusInput = () => requestAnimationFrame(() => document.getElementById("message-input")?.focus({ preventScroll: true }));
+
+    // The welcome screen has no chat yet: the first message creates it (see send). Nothing to create here.
+    if (!activeId) {
+      setSettingsOpen(false);
+      focusInput();
+      return;
+    }
+
+    // An open chat with no messages and nothing happening in it: reuse it, but give it the persona and memory picked for new chats
+    const emptyAndIdle = !!active && messages.length === 0 && !streaming && !starting && !turnError && phase !== "loading";
+    if (emptyAndIdle) {
+      creatingChat.current = true;
+      try {
+        const patch = {};
+        if (newPersona && newPersona !== active.persona_id) patch.persona_id = newPersona;
+        if (newMemory && newMemory !== active.memory_type) patch.memory_type = newMemory;
+        if (Object.keys(patch).length) {
+          const updated = await api.updateConversation(activeId, patch);
+          setActive((a) => (a && a.id === updated.id ? { ...a, ...updated } : a));
+          setMemoryKey((k) => k + 1);
+          loadConversations();
+        }
+        setSettingsOpen(false);
+        focusInput();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        creatingChat.current = false;
+      }
+      return;
+    }
+
+    creatingChat.current = true;
     try {
       const conv = await api.createConversation({ persona_id: newPersona, memory_type: newMemory });
       await loadConversations();
       await selectConversation(conv.id);
-      requestAnimationFrame(() => document.getElementById("message-input")?.focus({ preventScroll: true }));
+      focusInput();
     } catch (e) {
       setError(e.message);
+    } finally {
+      creatingChat.current = false;
     }
   };
 
