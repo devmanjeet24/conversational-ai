@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "./auth.jsx";
 import { Lockup } from "./brand/Logo.jsx";
+import { Icon } from "./ui";
 import { prefersReducedMotion } from "./motion.js";
-import { Collapse, Field, FieldMessage, GoogleSignIn, PasswordInput, StrengthMeter, SubmitButton, googleEnabled } from "./login/parts.jsx";
+import { Collapse, Field, FieldMessage, GoogleSignIn, PasswordInput, StrengthMeter, SubmitButton } from "./login/parts.jsx";
 import LoginAside from "./login/Aside.jsx";
 import { MIN_PASSWORD_LENGTH, scorePassword } from "./login/passwordStrength.js";
 import { useMediaQuery } from "./login/hooks.js";
 
-const TITLES = { login: "Welcome back.", signup: "Let us get to know each other." };
+const TITLES = { login: "Welcome back.", signup: "Create your account." };
+const PERKS = [["users", "Remembers people and plans"], ["clock", "Pick up any chat later"], ["shield", "Private by default"]];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rise = (i) => ({ "--i": i });
@@ -15,7 +17,7 @@ const rise = (i) => ({ "--i": i });
 export default function Login() {
   const { login, register, googleLogin } = useAuth();
   const uid = useId().replace(/:/g, "");
-  const wide = useMediaQuery("(min-width: 960px)");
+  const wide = useMediaQuery("(min-width: 1024px)");
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -138,7 +140,7 @@ export default function Login() {
                 </span>
               ))}
             </h1>
-            <p className="login__sub rise" style={rise(2)}>Chats that remember what matters.</p>
+            <p className="login__sub display rise" style={rise(2)}>Chats that <em className="login__em">remember</em> what matters.</p>
 
             <div className="login__tabs rise" style={rise(3)} role="tablist" aria-label="Log in or sign up" onKeyDown={onTabKey} data-mode={mode}>
               <span className="login__pill" aria-hidden="true" />
@@ -159,8 +161,13 @@ export default function Login() {
               ))}
             </div>
 
+            <div className="login__social rise" style={rise(4)}>
+              <GoogleSignIn onCredential={onGoogle} onError={(m) => setErrors({ form: m })} disabled={busy} />
+              <div className="login__or" role="separator"><span>or</span></div>
+            </div>
+
             <form ref={formRef} className="login__form" id={id("panel")} aria-labelledby={id(`tab-${mode}`)} onSubmit={submit} noValidate>
-              <div className="rise" style={rise(4)}>
+              <div className="rise" style={rise(5)}>
                 <Collapse open={isSignup}>
                   <Field id={id("name")} label="Name" error={null}>
                     <input
@@ -223,23 +230,28 @@ export default function Login() {
                 <FieldMessage id={id("form-err")} tone="error">{errors.form}</FieldMessage>
               </div>
 
-              <div className="rise" style={rise(5)}>
+              <div className="rise" style={rise(6)}>
                 <SubmitButton state={phase === "leaving" ? "success" : phase}>{label}</SubmitButton>
+                <p className="login__privacy">
+                  <Icon name="shield" size={14} />
+                  <span>Your memory stays private. Delete anytime.</span>
+                </p>
               </div>
             </form>
 
-            {googleEnabled && (
-              <>
-                <div className="login__or rise" style={rise(6)} role="separator"><span>or</span></div>
-                <div className="rise" style={rise(7)}>
-                  <GoogleSignIn onCredential={onGoogle} onError={(m) => setErrors({ form: m })} disabled={busy} />
-                </div>
-              </>
-            )}
+            <ul className="login__perks rise" style={rise(7)} aria-label="Why people use it">
+              {PERKS.map(([icon, text]) => (
+                <li key={text}>
+                  <Icon name={icon} size={16} />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+
           </div>
         </main>
 
-        <footer role="contentinfo" className="login__foot rise" style={rise(googleEnabled ? 8 : 6)}>
+        <footer role="contentinfo" className="login__foot rise" style={rise(8)}>
           By continuing you agree to the Terms and Privacy Policy
         </footer>
       </section>

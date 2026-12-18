@@ -22,9 +22,45 @@ test.describe("login page", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.reload();
-    await expect(page.locator(".pv__chipslot[data-show=true]")).toHaveCount(2);
-    await expect(page.locator(".pv__edge[data-drawn=true]")).toHaveCount(5);
+    await expect(page.locator(".pv__chipslot[data-show=true]")).toHaveCount(4);
+    // the chips are the labelled graph nodes except "You", in the same order, and all 5 edges are drawn
+    const cv = page.locator(".login__constellation");
+    await expect(cv).toHaveAttribute("data-nodes", "4");
+    await expect(cv).toHaveAttribute("data-edges", "5");
+    const chips = await page.locator(".pv__chipslot .ui-chip").evaluateAll((els) => els.map((e) => e.firstChild.textContent.trim()));
+    expect(await cv.getAttribute("data-labels")).toBe(chips.join(","));
     await expect(page.locator(".pv__caret")).toHaveCount(0);
+    // no tilt, no moving orbs, no fake message box
+    await page.mouse.move(100, 100); await page.mouse.move(1300, 800);
+    expect(await page.locator(".pv__tilt").evaluate((e) => getComputedStyle(e).transform)).toBe("none");
+    expect(await page.locator(".login__orb--1").evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+    await expect(page.locator(".pv__composer")).toHaveCount(0);
+  });
+
+  test("the chip count always equals the labelled graph nodes while the loop runs", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    const cv = page.locator(".login__constellation");
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) {
+      const [nodes, chips] = await Promise.all([cv.getAttribute("data-nodes"), page.locator(".pv__chipslot[data-show=true]").count()]);
+      if (Number(nodes) !== chips) throw new Error(`nodes ${nodes} != chips ${chips}`);
+      seen.add(chips);
+      await page.waitForTimeout(300);
+    }
+    expect(seen.has(4)).toBe(true);
+  });
+
+  test("the card tilts a little towards the pointer (max 4deg), and has no fake input", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    await expect(page.locator(".pv__tilt")).toBeVisible();
+    await expect.poll(async () => { await page.mouse.move(1380, 110); await page.mouse.move(1400, 100); return page.locator(".pv__tilt").evaluate((e) => e.style.getPropertyValue("--ry")); }).not.toBe("");
+    const [rx, ry] = await page.locator(".pv__tilt").evaluate((e) => [parseFloat(e.style.getPropertyValue("--rx")), parseFloat(e.style.getPropertyValue("--ry"))]);
+    expect(Math.abs(rx)).toBeLessThanOrEqual(4);
+    expect(Math.abs(ry)).toBeLessThanOrEqual(4);
+    await expect(page.locator(".pv__composer")).toHaveCount(0);
+    await expect(page.locator(".pv__live")).toContainText("Live preview");
   });
 
   test("empty submit: inline errors, aria-invalid, focus on the first bad field, no alert()", async ({ page }) => {
@@ -48,7 +84,7 @@ test.describe("login page", () => {
     await expect(page.getByRole("tab", { name: "Sign up" })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("input[autocomplete=new-password]")).toBeVisible();
     expect(await name.evaluate((e) => e.closest(".collapse__inner").hasAttribute("inert"))).toBe(false);
-    await expect(page.locator(".login__titletext[data-active=true]")).toHaveText("Let us get to know each other.");
+    await expect(page.locator(".login__titletext[data-active=true]")).toHaveText("Create your account.");
     await expect(page.locator(".strength")).toBeVisible();
   });
 });

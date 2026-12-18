@@ -50,6 +50,8 @@ Fonts live in `public/fonts/` (latin subset). Geist (UI) and Instrument Serif (d
 7. Never write `transition: all`. List the exact properties.
 8. Keep every existing feature and backend call working.
 
+**Exception: the Login / Sign up screen only** (decided by the owner, "memory constellation" look). It may use soft blurred colour orbs, a gradient on the primary button, the highlighted word and the tab indicator, a glass card (backdrop blur) and a coloured focus glow. The colours are tokens (`--lilac`, `--orb-*`, `--glass-*`, `--hl` in `tokens.css`); everything that moves is `transform` or `opacity` (the constellation is a canvas); reduced motion turns the movement off. Do not copy these into the signed-in app.
+
 ## Colour tokens
 
 | Token | Light | Dark | Use |

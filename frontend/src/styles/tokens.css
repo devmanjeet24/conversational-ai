@@ -56,6 +56,19 @@
   --ent-4: #2C6A73;
   --ent-5: #7A587A;
 
+  /* Login atmosphere (login screen only): second brand colour, orb colours, glass card */
+  --lilac: #6B4FA3;
+  --orb-1: #3B4F9A;
+  --orb-2: #9B7FD0;
+  --orb-3: #E9A27C;
+  --orb-opacity: .22;
+  --grid-dot: rgba(60, 50, 40, .22);
+  --glass-bg: rgba(255, 255, 255, .62);
+  --glass-edge-a: rgba(60, 50, 40, .22);
+  --glass-edge-b: rgba(60, 50, 40, 0);
+  --glass-shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 8px 24px rgba(40, 30, 20, .08), 0 24px 64px rgba(40, 30, 20, .10);
+  --hl: rgba(255, 255, 255, .35);
+
   /* Avatar tones: 6 warm hues for the initial-in-a-circle avatar (picked by hashing the name).
      --on-avatar on every tone is >= 4.5:1 */
   --avatar-1: #9C4A2A;
@@ -104,6 +117,18 @@
   --ent-3: #D5AB4C;
   --ent-4: #74B6BE;
   --ent-5: #BD9BBB;
+
+  --lilac: #B9A0E0;
+  --orb-1: #94A8F2;
+  --orb-2: #B9A0E0;
+  --orb-3: #F2B79A;
+  --orb-opacity: .30;
+  --grid-dot: rgba(255, 255, 255, .20);
+  --glass-bg: rgba(35, 33, 32, .55);
+  --glass-edge-a: rgba(255, 255, 255, .14);
+  --glass-edge-b: rgba(255, 255, 255, 0);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .30), 0 10px 30px rgba(0, 0, 0, .35), 0 30px 80px rgba(0, 0, 0, .40);
+  --hl: rgba(255, 255, 255, .28);
 
   --avatar-1: #E49A7C;
   --avatar-2: #CDB46A;

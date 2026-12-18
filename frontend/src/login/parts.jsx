@@ -200,7 +200,17 @@ export function GoogleSignIn({ onCredential, onError, disabled }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!GOOGLE_CLIENT_ID) return null;
+  if (!GOOGLE_CLIENT_ID) {
+    // Not wired up on this build (no VITE_GOOGLE_CLIENT_ID): same button, visibly disabled, with the reason on hover
+    return (
+      <div className="google" data-ready="true" data-unset="true">
+        <button type="button" disabled className="ui-btn ui-btn--secondary ui-btn--block google__face" title="Google sign-in is not set up on this server">
+          <GoogleG />
+          Continue with Google
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="google" ref={wrap} data-ready={ready} data-disabled={disabled || undefined}>
       <span className="ui-btn ui-btn--secondary ui-btn--block google__face" aria-hidden="true">

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 .login {
-  --login-step: 60ms;
+  --login-step: 80ms;
   display: grid;
   grid-template-columns: 1fr;
   height: 100%;
@@ -13,7 +13,7 @@
   background: var(--bg);
   color: var(--text);
 }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .login { grid-template-columns: 1fr 1fr; overflow: hidden; height: 100dvh; }
 }
 @media (prefers-reduced-motion: reduce) { .login { --login-step: 0ms; } }
@@ -29,18 +29,17 @@
     calc(var(--space-6) + env(safe-area-inset-bottom))
     calc(var(--space-6) + env(safe-area-inset-left));
 }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .login__side {
     min-height: 0;
     overflow-y: auto;
-    padding: var(--space-7) var(--space-8);
+    padding: var(--space-6) var(--space-8);
   }
 }
 .login__head { flex: none; }
-.login__main { flex: 1; display: flex; align-items: center; justify-content: center; padding-block: var(--space-7); }
-.login__col { width: 100%; max-width: 380px; }
-@media (max-width: 959.98px) { .login__col { max-width: none; } }
-.login__foot { flex: none; font-size: var(--fs-12); color: var(--muted); }
+.login__main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding-block: var(--space-5); }
+.login__col { width: 100%; max-width: 400px; }
+.login__foot { flex: none; font-size: var(--fs-12); color: var(--text-2); }
 
 /* ---------- Entrance: stagger fade-up (500ms, 60ms step). Reduced motion: opacity only ---------- */
 .rise { animation: login-rise var(--dur-4) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--login-step)); }
@@ -56,26 +55,33 @@
 /* ---------- Title (crossfade 180ms) and subtitle ---------- */
 .login__title {
   position: relative;
-  margin: var(--space-9) 0 var(--space-2);
-  font-size: var(--fs-40);
-  line-height: 1.08;
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: calc(clamp(44px, 4.4vw, 56px) * var(--font-scale, 1));
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  min-height: 1.05em; /* both headings are one line, so the tabs never move */
   letter-spacing: -0.01em;
   font-weight: 400;
   text-wrap: balance;
 }
 .login__titletext { display: block; transition: opacity 180ms var(--ease-out); }
 .login__titletext[data-active="false"] { position: absolute; inset: 0 auto auto 0; width: 100%; opacity: 0; pointer-events: none; }
-@media (max-width: 959.98px) {
-  .login__title { font-size: var(--fs-28); margin-top: var(--space-8); }
+@media (max-width: 1023.98px) {
+  .login__title { font-size: calc(36px * var(--font-scale, 1)); margin-top: var(--space-6); }
 }
-.login__sub { margin: 0 0 var(--space-6); font-size: var(--fs-14); color: var(--muted); }
+.login__sub { margin: 0 0 var(--space-5); font-size: calc(22px * var(--font-scale, 1)); line-height: 1.25; color: var(--text-2); }
+/* the one highlighted word: italic Instrument Serif, accent -> lilac. Plain accent colour is the fallback. */
+.login__em { font-style: italic; color: var(--accent); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .login__em { background: linear-gradient(90deg, var(--accent), var(--lilac)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; padding-right: .06em; }
+}
 
 /* ---------- Tabs: segmented control with a sliding pill (spring, 240ms) ---------- */
 .login__tabs {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
   padding: 3px;
   background: var(--sunken);
   border: 1px solid var(--border);
@@ -94,6 +100,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .login__pill { transition: transform 240ms var(--ease-out); transition-timing-function: var(--ease-spring); }
 }
+.login__pill::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--lilac)); }
 .login__tabs[data-mode="signup"] .login__pill { transform: translateX(100%); }
 .login .login__tab {
   position: relative;
@@ -101,13 +108,14 @@
   font: inherit;
   font-size: var(--fs-14);
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text-2);
   background: transparent;
   border: 0;
   border-radius: var(--r-sm);
   cursor: pointer;
   transition: color var(--dur-1) var(--ease-out);
 }
+.login .login__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
 .login .login__tab:hover,
 .login .login__tab[aria-selected="true"] { color: var(--text); }
 @media (pointer: coarse) { .login .login__tab { height: var(--h-44); } }
@@ -122,12 +130,32 @@
 .login__back { margin: var(--space-5) 0 0; font-size: var(--fs-14); }
 
 .login__row { padding-bottom: var(--space-4); }
-.login__input { border-radius: var(--r-md); }
+.login__input { width: 100%; box-sizing: border-box; border-radius: var(--r-md); }
+
+/* Chrome autofill: it paints its own flat block over the field. Paint our own surface on top of it
+   (inset shadow), keep our text colour, and delay the browser's background change for good. Same box, same border. */
+.login input:-webkit-autofill,
+.login input:-webkit-autofill:hover,
+.login input:-webkit-autofill:focus,
+.login input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--raised) inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--raised) inset;
+  border-radius: var(--r-md);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+.login input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px var(--raised) inset, 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  -webkit-box-shadow: 0 0 0 1000px var(--raised) inset, 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.login input:autofill { -webkit-text-fill-color: var(--text); box-shadow: 0 0 0 1000px var(--raised) inset; border-radius: var(--r-md); }
 .login .ui-input:focus-visible {
   border-color: var(--accent);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 22px color-mix(in srgb, var(--lilac) 26%, transparent);
 }
+.login .ui-input:hover:not(:focus-visible):not([aria-invalid="true"]) { border-color: color-mix(in srgb, var(--lilac) 55%, var(--control-border)); }
 .login .ui-input[aria-invalid="true"]:focus-visible { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .login .ui-input { transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
@@ -161,6 +189,7 @@
 .login__control .login__input { padding-right: var(--h-40); }
 .login .login__eye {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 0;
   display: grid;
@@ -168,7 +197,7 @@
   width: var(--h-40);
   height: var(--h-40);
   padding: 0;
-  color: var(--muted);
+  color: var(--text-2);
   background: transparent;
   border: 0;
   border-radius: var(--r-md);
@@ -176,6 +205,7 @@
   transition: color var(--dur-1) var(--ease-out);
 }
 .login .login__eye:hover { color: var(--text); }
+.login .login__eye:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 
 /* Strength meter: 4 segments, scaleX fill 160ms, staggered */
 .strength { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
@@ -193,7 +223,20 @@
 .strength__label { font-size: var(--fs-12); color: var(--text-2); }
 
 /* ---------- Submit button (44px) ---------- */
-.login .login__submit { --btn-h: var(--h-44); display: grid; place-items: center; overflow: hidden; }
+.login .login__submit { --btn-h: var(--h-44); position: relative; display: grid; place-items: center; overflow: hidden; }
+.login .login__submit.ui-btn--primary {
+  color: var(--on-accent);
+  background: linear-gradient(100deg, var(--accent), var(--lilac));
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--hl);
+}
+.login .login__submit.ui-btn--primary:hover:not(:disabled) { background: linear-gradient(100deg, var(--accent-hover), var(--lilac)); border-color: transparent; }
+.login .login__submit.ui-btn--primary:active:not(:disabled) { transform: scale(.98); }
+.login .login__submit::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 35%, var(--hl) 50%, transparent 65%); transform: translateX(-110%); }
+@media (prefers-reduced-motion: no-preference) {
+  .login .login__submit { transition: transform 120ms var(--ease-out); }
+  .login .login__submit:hover:not(:disabled)::after { transform: translateX(110%); transition: transform 700ms var(--ease-out); }
+}
 .login__submit > * { grid-area: 1 / 1; }
 .submit__label { transition: transform 200ms var(--ease-out), opacity 160ms var(--ease-out); }
 .submit__layer { display: grid; place-items: center; opacity: 0; transform: translateY(14px); transition: transform 200ms var(--ease-out), opacity 160ms var(--ease-out); }
@@ -230,7 +273,15 @@
 }
 
 /* ---------- "or" divider + Google ---------- */
-.login__or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0; font-size: var(--fs-13); color: var(--muted); }
+.login__social { margin-bottom: var(--space-4); }
+.login__perks { list-style: none; display: grid; gap: var(--space-2); margin: var(--space-5) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--border); font-size: var(--fs-13); color: var(--text-2); }
+.login__perks li { display: flex; align-items: center; gap: var(--space-3); }
+.login__perks li:nth-child(1) .icon { color: var(--ent-1); }
+.login__perks li:nth-child(2) .icon { color: var(--ent-4); }
+.login__perks li:nth-child(3) .icon { color: var(--ent-5); }
+.login__head .wordmark__tag { display: none; } /* the "AI" tag is redundant next to the name on this screen */
+.login__or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: var(--fs-13); color: var(--text-2); }
+.login__privacy { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0 0; font-size: var(--fs-12); color: var(--text-2); }
 .login__or::before, .login__or::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
 
 .google { position: relative; height: var(--h-44); }
@@ -244,33 +295,82 @@
 .google__host { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; overflow: hidden; opacity: 0.001; transform: scaleY(1.1); }
 .google[data-ready="true"]:hover .google__face { background: var(--sunken); }
 .google[data-ready="true"]:focus-within .google__face { outline: 2px solid var(--accent); outline-offset: 2px; }
+.google:not([data-ready="true"]) { min-height: var(--h-44); }
+.google[data-unset] .google__face { position: static; width: 100%; opacity: .55; pointer-events: auto; cursor: not-allowed; }
+.google[data-unset] { height: auto; }
 .google[data-disabled] { pointer-events: none; opacity: .55; }
 
-/* ---------- Right panel: product preview ---------- */
+/* ---------- Right panel: orbs, dotted grid, constellation, glass card ----------
+   Login-only exception to DESIGN.md rules 1 and 2 (gradients, blur, glass, glow): the colours live in tokens.css,
+   everything that moves is transform or opacity, and reduced motion turns the movement off. */
 .login__preview {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   min-width: 0;
   overflow: hidden;
   padding: var(--space-8);
-  background: var(--sunken);
-  border-left: 1px solid var(--border);
+  background: var(--bg);
   animation: login-fade var(--dur-4) var(--ease-out) 400ms backwards;
 }
-.login__noise { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .04; pointer-events: none; }
+/* no hard divider: the left edge fades into the page */
+.login__preview::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 3; width: 96px; pointer-events: none; background: linear-gradient(to right, var(--bg), transparent); }
 
-.pv { position: relative; width: 100%; max-width: 560px; }
+.login__orb { position: absolute; z-index: 0; width: 520px; height: 520px; border-radius: 50%; opacity: var(--orb-opacity); filter: blur(70px); pointer-events: none; will-change: transform; }
+.login__orb--1 { top: -14%; right: -12%; background: radial-gradient(circle, var(--orb-1), transparent 68%); }
+.login__orb--2 { bottom: -20%; left: 4%; width: 600px; height: 600px; background: radial-gradient(circle, var(--orb-2), transparent 68%); }
+.login__orb--3 { top: 36%; right: 20%; width: 360px; height: 360px; background: radial-gradient(circle, var(--orb-3), transparent 68%); }
+@media (prefers-reduced-motion: no-preference) {
+  .login__orb--1 { animation: orb-a 26s ease-in-out infinite alternate; }
+  .login__orb--2 { animation: orb-b 30s ease-in-out infinite alternate; }
+  .login__orb--3 { animation: orb-c 22s ease-in-out infinite alternate; }
+}
+@keyframes orb-a { to { transform: translate3d(-70px, 60px, 0) scale(1.08); } }
+@keyframes orb-b { to { transform: translate3d(80px, -50px, 0) scale(.94); } }
+@keyframes orb-c { to { transform: translate3d(-50px, -70px, 0) scale(1.12); } }
+
+.login__grid {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.3px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, black, transparent 78%);
+  mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, black, transparent 78%);
+}
+.login__constellation { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; transition: opacity 400ms var(--ease-in-out); }
+.login__constellation[data-fading="true"] { opacity: 0; }
+.login__noise { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; opacity: .04; pointer-events: none; }
+
+.pv { position: relative; z-index: 4; width: 100%; max-width: 440px; }
+.pv__live { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--fs-12); color: var(--text-2); }
+.pv__livedot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+@media (prefers-reduced-motion: no-preference) { .pv:not([data-static]) .pv__livedot { animation: pulse-dot 1.6s var(--ease-in-out) infinite; } }
+
+/* Gentle tilt towards the pointer (set from JS, max 4deg; never under reduced motion or on touch) */
+.pv__tilt { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 260ms var(--ease-out); will-change: transform; }
+.pv[data-static] .pv__tilt { transition: none; transform: none; }
+
+/* The card: translucent glass, a 1px edge that fades out (gradient border via mask), layered shadow */
 .pv__window {
+  position: relative;
   display: flex;
   flex-direction: column;
-  height: min(640px, calc(100dvh - 96px));
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
+  height: min(540px, calc(100dvh - 160px));
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
   border-radius: var(--r-lg);
+  box-shadow: var(--glass-shadow);
   overflow: hidden;
   transition: opacity 400ms var(--ease-in-out);
   animation: login-fade 300ms var(--ease-out);
+}
+.pv__window::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, var(--glass-edge-a), var(--glass-edge-b) 62%);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 .pv__window[data-fading="true"] { opacity: 0; }
 .pv[data-static] .pv__window { transition: none; animation: none; }
@@ -295,38 +395,13 @@
 .pv__memory { flex: none; padding: var(--space-4); border-top: 1px solid var(--border); }
 .pv__memhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
 .pv__count { font-size: var(--fs-12); color: var(--muted); }
-.pv__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); min-height: 26px; }
+.pv__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); min-height: 60px; align-content: flex-start; } /* room for 2 rows, so nothing jumps when chips arrive */
 .pv__chipslot { opacity: 0; transform: scale(.9); }
 .pv__chipslot[data-show="true"] { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: no-preference) {
   .pv__chipslot { transition: transform 260ms var(--ease-spring), opacity 160ms var(--ease-out); }
 }
 .pv__ctype { margin-left: 4px; font-family: var(--font-mono); font-size: var(--fs-11); color: var(--text-2); }
-
-.pv__graph { display: block; width: 100%; height: 150px; margin-top: var(--space-3); }
-.pv__edge { stroke: var(--control-border); stroke-width: 1.25; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.pv__edge[data-drawn="true"] { stroke-dashoffset: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .pv__edge { transition: stroke-dashoffset 600ms linear; }
-}
-.pv[data-static] .pv__edge { transition: none; }
-.pv__node { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.4); }
-.pv__node[data-show="true"] { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .pv__node { transition: transform 260ms var(--ease-spring), opacity 160ms var(--ease-out); transition-delay: calc(var(--i) * 60ms); }
-}
-.pv[data-static] .pv__node { transition: none; }
-.pv__node circle { fill: var(--nc, var(--muted)); }
-.pv__node[data-type="1"] { --nc: var(--ent-1); }
-.pv__node[data-type="2"] { --nc: var(--ent-2); }
-.pv__node[data-type="3"] { --nc: var(--ent-3); }
-.pv__node[data-type="4"] { --nc: var(--ent-4); }
-.pv__node[data-type="5"] { --nc: var(--ent-5); }
-.pv__node text { font-family: var(--font-mono); font-size: var(--fs-11); fill: var(--text-2); }
-
-.pv__composer { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-4) var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--control-border); border-radius: var(--r-lg); background: var(--raised); }
-.pv__input { flex: 1; font-size: var(--fs-14); color: var(--muted); }
-.pv__send { display: grid; place-items: center; width: var(--h-28); height: var(--h-28); border-radius: var(--r-sm); background: var(--accent); color: var(--on-accent); }
 
 /* Touch: 44px fields and a 44px password eye (this stylesheet loads with the login screen; touch.css only loads with the chat) */
 @media (max-width: 719.98px), (pointer: coarse) {
