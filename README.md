@@ -14,6 +14,47 @@ Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur
 - Har chat ke liye ek **4,000 token ka budget** hai. Budget bhar jaye to beech ke puraane messages hataye jaate hain.
 - **Personas:** alag alag AI personalities (General Assistant, Code Helper, Business Analyst...).
 
+## Kaunsa persona aur memory kab chunein
+
+Chat ke upar (topbar) do dropdown hain. Dono alag kaam karte hain:
+
+| Dropdown | Kya tay karta hai | Example |
+|---|---|---|
+| **Persona** (pehla, jaise "Study Buddy") | AI **kaise bolega** (andaaz) | Code Helper technical, Creative Writer kahani jaisa |
+| **Memory** (doosra, jaise "Knowledge graph") | AI **kaise yaad rakhega** | Buffer: haal ki baatein. Entity: logon aur projects ki list |
+
+Dono ek dusre se alag hain. Persona badalne se yaad rakhne ka tareeka nahi badalta, aur memory badalne se andaaz nahi badalta.
+
+**Left sidebar** me New chat ke paas ka `v` dropdown sirf **agle naye chat** ke liye hai. **Topbar** ke dropdown **jo chat khuli hai** uske liye hain. Naya persona ya memory **agle message** se lagu hota hai.
+
+### Persona: kab kaunsa
+
+| Persona | Kab chuno | Shuruaati memory |
+|---|---|---|
+| General Assistant | Roz ki baat-cheet, aam sawaal | Buffer |
+| Code Helper | Code likhna, bug dhundhna | Entity |
+| Creative Writer | Kahani, kavita, ideas | Knowledge graph |
+| Business Analyst | Plan, metrics, deadlines, meeting ka saar | Summary |
+| Study Buddy | Padhai, concepts samajhna | Knowledge graph |
+
+"Shuruaati memory" ka matlab: us persona se naya chat banane par memory apne aap wahi chuni jaati hai. Chat me kabhi bhi badal sakte ho.
+
+**Temperature** (har persona me alag, `backend/app/data/personas.json`) batata hai ki AI kitna rachnatmak likhe. Chhota number (0.2) sateek aur har baar lagbhag ek jaisa jawab deta hai. Bada number (0.8) alag-alag aur rachnatmak jawab deta hai. Code Helper 0.2, Business Analyst 0.4, Study Buddy 0.5, General Assistant 0.7, Creative Writer 0.8.
+
+### Memory: kab kaunsi
+
+| Memory | Kab chuno | Isme kya bharta hai |
+|---|---|---|
+| Buffer | Chhoti, seedhi baat-cheet | Bas haal ke messages |
+| Summary | Bahut lambi chat | Purani baat ka chhota saar (Summary tab) |
+| Entity | Bahut saare naam, log, projects, tools | Cheezon ki list (Entities tab) |
+| Knowledge graph | Rishte samajhne hain ("kaun kiska manager hai") | Dots aur lines ka naksha (Graph tab) |
+| Hybrid | Lambi chat jisme sab kuch chahiye | Teeno tab bharte hain |
+
+Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Entity chat me Graph tab khali rehta hai, aur ye normal hai.
+
+**Pehli baar try karne wale ke liye sabse aasan:** persona **General Assistant**, memory **Hybrid**. Likho `My manager Alice leads Project Falcon at Acme.` Phir poocho `Who leads Project Falcon?` AI "Alice" bolega.
+
 ## Folders
 
 | Folder | Kya hai |
