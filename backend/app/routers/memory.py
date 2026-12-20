@@ -15,6 +15,7 @@ from backend.app.models.schemas import (
 )
 from backend.app.core.context_manager import context_manager, count_tokens
 from backend.app.chains.router import route_intent, assemble_system_prompt
+from backend.app.core.profile import profile_for_conversation
 from backend.app.memory.manager import memory_manager
 from backend.app.memory.learned import forget_entity_version, learned_items
 from backend.app.llm.client import llm_client
@@ -381,6 +382,12 @@ async def regenerate_summary(
         current_summary=conv.pre_switch_summary or "",
         new_messages=all_messages
     )
+    if not new_summary:
+        # The summary already saved is left as it is
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="A new summary could not be made right now. The saved one is unchanged."
+        )
 
     summary_record = db.query(ConversationSummary).filter(
         ConversationSummary.conversation_id == conversation_id
@@ -432,7 +439,7 @@ def get_token_usage(
     )
 
     # Build system prompt with small_talk default directive
-    full_prompt = assemble_system_prompt(base_prompt, "small_talk", memory_context)
+    full_prompt = assemble_system_prompt(base_prompt, "small_talk", memory_context, profile_for_conversation(db, conv))
 
     # Fetch recent messages and middle truncate
     all_messages = db.query(Message).filter(

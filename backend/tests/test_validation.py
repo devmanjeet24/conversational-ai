@@ -86,3 +86,68 @@ def test_old_builtin_persona_with_an_unknown_memory_type_gets_repaired(client):
         assert db.query(Persona).filter(Persona.id == "business_analyst").one().default_memory == "summary"
     finally:
         db.close()
+
+
+# ---- Phase 1, item 2: a new chat takes the persona's recommended memory, or Hybrid
+def test_new_chat_without_memory_type_uses_the_personas_recommendation(client, user):
+    for p in client.get("/api/personas", headers=user["headers"]).json():
+        r = client.post("/api/conversations", headers=user["headers"], json={"persona_id": p["id"]})
+        assert r.json()["memory_type"] == p["default_memory"], p["id"]
+
+
+def test_new_chat_with_no_persona_and_no_memory_type_is_one_of_the_five(client, user):
+    r = client.post("/api/conversations", headers=user["headers"], json={})
+    assert r.json()["memory_type"] in {"buffer", "summary", "entity", "kg", "hybrid"}
+
+
+def test_unknown_persona_falls_back_to_general_assistant_memory(client, user):
+    ga = next(p for p in client.get("/api/personas", headers=user["headers"]).json() if p["id"] == "general_assistant")
+    r = client.post("/api/conversations", headers=user["headers"], json={"persona_id": "does_not_exist"})
+    assert r.json()["persona_id"] == "general_assistant" and r.json()["memory_type"] == ga["default_memory"]
+
+
+def test_an_explicit_memory_type_still_wins_over_the_persona(client, user):
+    r = client.post("/api/conversations", headers=user["headers"], json={"persona_id": "code_helper", "memory_type": "summary"})
+    assert r.json()["memory_type"] == "summary"
+
+
+def test_custom_persona_without_default_memory_recommends_hybrid(client, user):
+    r = client.post("/api/personas", headers=user["headers"], json={"id": "mine_one", "name": "Mine", "system_prompt": "Be brief."})
+    assert r.status_code in (200, 201) and r.json()["default_memory"] == "hybrid"
+    c = client.post("/api/conversations", headers=user["headers"], json={"persona_id": "mine_one"})
+    assert c.json()["memory_type"] == "hybrid"
+
+
+# ---- General Assistant now recommends Hybrid; databases that saved "buffer" for it are updated on startup
+def test_general_assistant_recommends_hybrid(client, user):
+    ga = next(p for p in client.get("/api/personas", headers=user["headers"]).json() if p["id"] == "general_assistant")
+    assert ga["default_memory"] == "hybrid"
+
+
+def test_existing_builtin_rows_follow_personas_json_but_other_choices_stay(client):
+    from backend.app.core.database import SessionLocal
+    from backend.app.models.db_models import Persona
+    from backend.app.routers.personas import repair_builtin_personas
+    db = SessionLocal()
+    try:
+        db.query(Persona).filter(Persona.id == "general_assistant").update({"default_memory": "buffer"})  # a database from before this change
+        db.commit()
+        repair_builtin_personas(db)
+        rows = {p.id: p.default_memory for p in db.query(Persona).filter(Persona.is_builtin == True).all()}  # noqa: E712
+        assert rows["general_assistant"] == "hybrid"
+        assert rows["code_helper"] == "entity" and rows["creative_writer"] == "kg" and rows["business_analyst"] == "summary"
+    finally:
+        db.close()
+
+
+def test_the_repair_never_touches_custom_personas(client, user):
+    from backend.app.core.database import SessionLocal
+    from backend.app.models.db_models import Persona
+    from backend.app.routers.personas import repair_builtin_personas
+    client.post("/api/personas", headers=user["headers"], json={"id": "keep_buffer", "name": "K", "system_prompt": "x", "default_memory": "buffer"})
+    db = SessionLocal()
+    try:
+        repair_builtin_personas(db)
+        assert db.query(Persona).filter(Persona.id == "keep_buffer").one().default_memory == "buffer"
+    finally:
+        db.close()

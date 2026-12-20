@@ -21,7 +21,7 @@ class PersonaBase(BaseModel):
     avatar: str = Field(default="🤖", example="🤖")
     system_prompt: str = Field(..., example="You are a helpful AI assistant.")
     personality: str = Field(default="Helpful, friendly, precise")
-    default_memory: str = Field(default="buffer", example="buffer")
+    default_memory: str = Field(default="hybrid", example="hybrid")
     temperature: float = Field(default=0.7, ge=0.0, le=1.0)
     domain: str = Field(default="general", example="general")
 
@@ -32,7 +32,7 @@ class PersonaCreate(PersonaBase):
     avatar: str = Field(default="🤖", max_length=50, example="🤖")
     system_prompt: str = Field(..., min_length=1, max_length=8000, example="You are a helpful AI assistant.")
     personality: str = Field(default="Helpful, friendly, precise", max_length=255)
-    default_memory: MemoryType = Field(default="buffer", example="buffer")
+    default_memory: MemoryType = Field(default="hybrid", example="hybrid")
     domain: str = Field(default="general", max_length=50, example="general")
 
     _not_blank = field_validator("name", "system_prompt")(_not_blank)
@@ -103,7 +103,7 @@ class MessageResponse(BaseModel):
 class ConversationCreate(BaseModel):
     title: Optional[str] = Field(default="New Conversation", max_length=255)
     persona_id: str = Field(default="general_assistant", max_length=50)
-    memory_type: MemoryType = Field(default="buffer")
+    memory_type: Optional[MemoryType] = None  # left out: the persona's recommended memory, or "hybrid"
     memory_config: Optional[Dict[str, Any]] = None
 
 class ConversationUpdate(BaseModel):

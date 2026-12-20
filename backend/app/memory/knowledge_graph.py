@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from backend.app.memory.base import BaseMemory
 from backend.app.models.db_models import KGTriple, Message
 from backend.app.llm.client import llm_client
+from backend.app.core.profile import name_for_conversation
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +73,7 @@ class KGMemory(BaseMemory):
     ) -> Dict[str, Any]:
         # Extract relationship triples from the dialogue turn using Groq utility LLM (Hybrid memory passes one it already made)
         if extraction is None:
-            extraction = await llm_client.extract_entities_and_triples(
-                user_message=user_message,
-                assistant_message=assistant_message
-            )
+            extraction = await llm_client.extract_entities_and_triples(user_message=user_message, user_name=name_for_conversation(db, conversation_id))
 
         triples_data = extraction.get("triples", [])
         if not triples_data:

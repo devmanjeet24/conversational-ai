@@ -38,9 +38,9 @@ test("header: no persona or memory dropdowns, real shortcut hint, options popove
   expect(await page.locator(".sb-new__main").evaluate((e) => e.getBoundingClientRect().height)).toBe(36);
   await page.getByRole("button", { name: /New chat options/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "General Assistant" })).toBeVisible();
-  await expect(page.getByRole("menuitemradio", { name: "Buffer" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("menuitemradio", { name: "Hybrid" })).toHaveAttribute("aria-checked", "true"); // General Assistant recommends Hybrid
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menuitemradio", { name: "Buffer" })).toBeHidden();
+  await expect(page.getByRole("menuitemradio", { name: "Hybrid" })).toBeHidden();
 });
 
 test("list: grouped with a sticky 28px label, 36px rows", async ({ page }) => {
@@ -52,7 +52,7 @@ test("list: grouped with a sticky 28px label, 36px rows", async ({ page }) => {
   await expect(page.locator(".sb-hint")).toBeHidden();
   await row(page, "Alpha").hover();
   await expect(page.locator(".sb-hint")).toBeVisible();
-  await expect(page.locator(".sb-hint__meta")).toContainText("buffer");
+  await expect(page.locator(".sb-hint__meta")).toContainText("Buffer memory"); // the dot has no words of its own, so the hint names the mode
 });
 
 test("rename inline: Esc cancels, Enter saves", async ({ page, request }) => {

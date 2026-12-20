@@ -85,15 +85,17 @@ def create_conversation(
     persona_id = persona.id if persona else "general_assistant"
 
     # Default memory technique follows the persona's recommended memory unless explicitly overridden
+    # (an unknown persona falls back to General Assistant, so that persona's recommendation counts too)
     chosen_memory = payload.memory_type
-    if not chosen_memory and persona:
-        chosen_memory = persona.default_memory
+    if not chosen_memory:
+        recommending = persona or db.query(Persona).filter(Persona.id == persona_id).first()
+        chosen_memory = recommending.default_memory if recommending else None
 
     new_conversation = Conversation(
         user_id=user.id,
         title=(payload.title or "").strip() or "New Conversation",
         persona_id=persona_id,
-        memory_type=chosen_memory or "buffer",
+        memory_type=chosen_memory or "hybrid",
         memory_config=payload.memory_config or {
             "summary_interval": 5,
             "max_buffer_size": 20,

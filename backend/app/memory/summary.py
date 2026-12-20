@@ -74,6 +74,10 @@ class SummaryMemory(BaseMemory):
                 new_messages=all_messages
             )
 
+            if not new_summary:
+                # Keep the summary we already have; the turn reports "summary failed" instead of "done"
+                raise RuntimeError("The summary could not be made this time")
+
             # Persist updated summary to PostgreSQL
             if not summary_record:
                 summary_record = ConversationSummary(

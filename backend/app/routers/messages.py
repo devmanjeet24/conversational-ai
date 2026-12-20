@@ -30,18 +30,55 @@ GENERIC_STREAM_ERROR = "The assistant could not answer right now. Please try aga
 GENERIC_MEMORY_ERROR = "Your message was answered, but the memory could not be updated."
 
 
+# The question is written down BEFORE the model is called, so a crash or a restart during the answer cannot lose it.
+def save_user_message(conversation_id: str, content: str, attachment_ids: Optional[List[str]] = None) -> str:
+    db = SessionLocal()
+    try:
+        msg = Message(conversation_id=conversation_id, role="user", content=content, token_count=count_tokens(content))
+        db.add(msg)
+        db.flush()
+        if attachment_ids:
+            db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: msg.id}, synchronize_session=False)
+        db.commit()
+        return msg.id
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+# A turn that ended without any reply (the model failed, or the reader left before it said anything) keeps nothing, as before:
+# the question goes, and its files become free again so the reader can send them once more.
+def discard_unanswered_message(message_id: Optional[str]) -> None:
+    if not message_id:
+        return
+    db = SessionLocal()
+    try:
+        db.query(Attachment).filter(Attachment.message_id == message_id).update({Attachment.message_id: None}, synchronize_session=False)
+        db.query(Message).filter(Message.id == message_id).delete(synchronize_session=False)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Removing the unanswered message {message_id} failed: {e}")
+    finally:
+        db.close()
+
+
 # When the reader stops the reply (Stop button / closed tab) keep what was said: save the user message and the partial reply.
 # The memory update (summary / entities / triples) is skipped for a turn that was cut short.
-def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None) -> None:
+def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None, user_message_id: Optional[str] = None) -> None:
     if not partial_reply.strip():
+        discard_unanswered_message(user_message_id)
         return  # nothing was said yet: keep nothing, the client gives the text back
     bg_db = SessionLocal()
     try:
-        user_msg = Message(conversation_id=conversation_id, role="user", content=user_query, token_count=count_tokens(user_query))
-        bg_db.add(user_msg)
-        bg_db.flush()
-        if attachment_ids:
-            bg_db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
+        if not user_message_id:  # (the question is normally saved already, before the model is called)
+            user_msg = Message(conversation_id=conversation_id, role="user", content=user_query, token_count=count_tokens(user_query))
+            bg_db.add(user_msg)
+            bg_db.flush()
+            if attachment_ids:
+                bg_db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
         bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply)))
         bg_db.commit()
     except Exception as e:
@@ -77,6 +114,13 @@ async def stream_chat_turn(
     attachment_ids = [f["id"] for f in files]
     if user_id:
         set_usage_context(user_id, conversation_id)  # every AI call of this turn is written down for this user
+    # Write the question down first: if the server stops during the answer, the message is still there
+    try:
+        user_message_id = save_user_message(conversation_id, user_query, attachment_ids)
+    except Exception as e:
+        logger.exception(f"Saving the user message failed for conversation {conversation_id}: {e}")
+        yield f"data: {json.dumps({'type': 'error', 'error': GENERIC_STREAM_ERROR})}\n\n"
+        return
     # The "how I answered" strip: one small event as each step finishes (message, context, lookup, reason, stream, remember)
     yield _stage("message", f"{count_tokens(user_query):,} tokens received")
 
@@ -89,6 +133,7 @@ async def stream_chat_turn(
         db=db,
         files=files,
         on_stage=lambda name, detail: queue.put_nowait((name, detail)),
+        exclude_message_id=user_message_id,
     ))
     try:
         while True:
@@ -103,6 +148,9 @@ async def stream_chat_turn(
         while not queue.empty():
             yield _stage(*queue.get_nowait())
         token_stream, metadata = chain.result()  # raises here if the chain failed, as before
+    except BaseException:
+        discard_unanswered_message(user_message_id)  # no reply was started: keep nothing
+        raise
     finally:
         if not chain.done():
             chain.cancel()  # the reader left while we were still preparing
@@ -122,11 +170,12 @@ async def stream_chat_turn(
     except (asyncio.CancelledError, GeneratorExit):
         if accumulated_tokens:
             record_message()  # a reply that was cut short still counts
-        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids)
+        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids, user_message_id)
         raise
     except Exception as e:
         # The real error (it can name the provider, a key or a URL) goes to the server log only
         logger.exception(f"Streaming error for conversation {conversation_id}: {e}")
+        discard_unanswered_message(user_message_id)  # a failed turn saves nothing, so the reader can simply retry
         yield f"data: {json.dumps({'type': 'error', 'error': GENERIC_STREAM_ERROR})}\n\n"
         return
 
@@ -143,7 +192,8 @@ async def stream_chat_turn(
             assistant_message=assistant_full_reply,
             db=bg_db,
             attachment_ids=attachment_ids,
-            memory_user_message=_with_file_excerpts(user_query, files)
+            memory_user_message=_with_file_excerpts(user_query, files),
+            user_message_id=user_message_id
         )
         yield _stage("remember", remember_detail(post_update_result.get("memory_update")))
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"

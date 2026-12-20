@@ -21,25 +21,45 @@ router = APIRouter(
 
 # Persona Seeder: Seeds the database with pre-configured personas from personas.json if the table is empty
 VALID_MEMORY = {"buffer", "summary", "entity", "kg", "hybrid"}
+DEFAULT_MEMORY = "hybrid"  # what a persona (or a chat) gets when nothing else says otherwise
 
 
-# Built-in personas saved by an older version may recommend a memory type that does not exist: point them at the one in personas.json
+# What personas.json recommends for each built-in persona (read once; the file only changes with a new version of the app)
+_wanted_memory = None
+
+
+def _recommended_memory():
+    global _wanted_memory
+    if _wanted_memory is None:
+        json_path = os.path.join(os.path.dirname(__file__), "..", "data", "personas.json")
+        try:
+            with open(json_path, "r", encoding="utf-8") as f:
+                _wanted_memory = {item["id"]: item.get("default_memory") for item in json.load(f)}
+        except Exception as e:
+            logger.error(f"Could not read personas.json to repair personas: {e}")
+            return {}
+    return _wanted_memory
+
+
+# Built-in personas belong to the app (nobody can edit them), so their recommended memory follows personas.json:
+# an older version may have saved one that does not exist, or one the app has since changed (General Assistant: buffer -> hybrid).
 def repair_builtin_personas(db: Session):
-    broken = db.query(Persona).filter(Persona.is_builtin == True, Persona.default_memory.notin_(VALID_MEMORY)).all()  # noqa: E712
-    if not broken:
-        return
-    json_path = os.path.join(os.path.dirname(__file__), "..", "data", "personas.json")
-    wanted = {}
-    try:
-        with open(json_path, "r", encoding="utf-8") as f:
-            wanted = {item["id"]: item.get("default_memory") for item in json.load(f)}
-    except Exception as e:
-        logger.error(f"Could not read personas.json to repair personas: {e}")
-    for persona in broken:
+    wanted = _recommended_memory()
+    changed = 0
+    for persona in db.query(Persona).filter(Persona.is_builtin == True).all():  # noqa: E712
         fix = wanted.get(persona.id)
-        persona.default_memory = fix if fix in VALID_MEMORY else "buffer"
-    db.commit()
-    logger.info(f"Repaired the recommended memory of {len(broken)} built-in persona(s).")
+        if fix in VALID_MEMORY:
+            target = fix
+        elif persona.default_memory not in VALID_MEMORY:
+            target = DEFAULT_MEMORY  # broken, and personas.json has no answer for it
+        else:
+            continue
+        if persona.default_memory != target:
+            persona.default_memory = target
+            changed += 1
+    if changed:
+        db.commit()
+        logger.info(f"Updated the recommended memory of {changed} built-in persona(s) to match personas.json.")
 
 
 def seed_default_personas(db: Session):
@@ -62,7 +82,7 @@ def seed_default_personas(db: Session):
                 avatar=item.get("avatar", "🤖"),
                 system_prompt=item["system_prompt"],
                 personality=item.get("personality", ""),
-                default_memory=item.get("default_memory", "buffer"),
+                default_memory=item.get("default_memory", DEFAULT_MEMORY),
                 temperature=float(item.get("temperature", 0.7)),
                 domain=item.get("domain", "general"),
                 is_builtin=bool(item.get("is_builtin", True)),

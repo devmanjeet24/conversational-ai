@@ -7,6 +7,11 @@ export const MEMORY_TYPES = [
   { id: "hybrid", label: "Hybrid", icon: "fit", hint: "All three together. Best for long chats.", recommended: true },
 ];
 
+// The memory a new chat starts with. pref "auto" (the default) follows the persona's recommendation, and falls back to Hybrid when there is none.
+export const FALLBACK_MEMORY = "hybrid";
+export const resolveMemory = (pref, persona) =>
+  MEMORY_TYPES.some((m) => m.id === pref) ? pref : MEMORY_TYPES.some((m) => m.id === persona?.default_memory) ? persona.default_memory : FALLBACK_MEMORY;
+
 export const MEMORY_NOTE = "Applies from your next message.";
 
 // Menu items for a memory-type picker (listbox)

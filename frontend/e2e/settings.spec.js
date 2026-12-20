@@ -185,6 +185,7 @@ test("offline: the banner slides down, a toast says so, and both clear when back
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator(".offline[data-open]")).toHaveCount(0);
   await expect(page.locator(".toast", { hasText: "Back online" })).toBeVisible();
+  await expect(page.locator(".toast", { hasText: "Back online" })).toHaveCount(0, { timeout: 5000 }); // gone after about 3 seconds
 });
 
 test("404: an unknown path shows the not-found page", async ({ page }) => {
@@ -208,4 +209,20 @@ test("skeleton: none for a fast load, shown after 150ms for a slow one, then kep
 // This file registers a new account for EVERY test (beforeEach), so each one is removed after its own test
 test.afterEach(async ({ request }) => {
   if (token) await request.delete(`${API}/api/auth/me?confirm=DELETE`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+});
+
+// Phase 1, item 2: "Match the persona" is the default, so a new chat gets the persona's recommended memory
+test("default memory follows the persona; an old saved 'buffer' is not mistaken for a choice", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("cai_prefs", JSON.stringify({ accent: "pine", defaultMemory: "buffer" }))); // what version 1 saved for everybody
+  await page.reload();
+  await page.waitForSelector(".welcome__head");
+  await expect(page.locator(".cmp__mem")).toContainText("Hybrid"); // General Assistant recommends Hybrid
+  await page.getByRole("button", { name: /New chat options/ }).first().click();
+  await page.getByRole("menuitemradio", { name: /Code Helper/ }).click(); // Code Helper recommends Entity
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".cmp__mem")).toContainText("Entity");
+  await openSettings(page);
+  await goto(page, "Memory defaults");
+  await expect(page.getByLabel("Default memory type")).toHaveValue("auto");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("cai_prefs") || "{}").accent)).toBe("pine"); // other choices survive the migration
 });

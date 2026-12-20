@@ -8,7 +8,7 @@ export default function NetworkStatus() {
   const { toast } = useToast();
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [shown, setShown] = useState(false); // mounted, so the exit can play
-  const first = useRef(true);
+  const prev = useRef(online); // the state we last reacted to, so a toast shows only when it really changes
   const offlineToast = useRef(0);
 
   useEffect(() => {
@@ -27,15 +27,17 @@ export default function NetworkStatus() {
     if (!online) setShown(true);
     else {
       const id = setTimeout(() => setShown(false), 220);
-      if (!first.current) {
+      if (!prev.current) {
         toast.dismiss(offlineToast.current);
-        toast.success("Back online");
+        toast.success("Back online", { duration: 3000 });
       }
-      first.current = false;
+      prev.current = true;
       return () => clearTimeout(id);
     }
-    first.current = false;
-    offlineToast.current = toast.info("You are offline", { description: "Messages will not send until the connection returns." });
+    if (prev.current) {
+      prev.current = false;
+      offlineToast.current = toast.info("You are offline", { description: "Messages will not send until the connection returns." });
+    }
     return undefined;
   }, [online, toast]);
 

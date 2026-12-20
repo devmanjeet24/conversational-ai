@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from backend.app.memory.base import BaseMemory
 from backend.app.models.db_models import Conversation, Entity, EntityHistory, Message
 from backend.app.llm.client import llm_client
+from backend.app.core.profile import name_for_conversation
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class EntityMemory(BaseMemory):
     def __init__(self):
         super().__init__(memory_type="entity")
 
-    # Context Retrieval: Matches entities mentioned in the query and injects their verified facts into the prompt
+    # Context Retrieval: Matches entities mentioned in the query and injects what was noted about them (from the person's own messages) into the prompt
     def get_memory_context(
         self, 
         conversation_id: str, 
@@ -58,7 +59,7 @@ class EntityMemory(BaseMemory):
         if not matched_entities:
             return ""
 
-        context_lines = ["[VERIFIED ENTITY FACTS]"]
+        context_lines = ["[REMEMBERED NOTES]"]
         for ent in matched_entities:
             global_tag = " (Global Profile Fact)" if ent.is_global else ""
             context_lines.append(
@@ -79,10 +80,7 @@ class EntityMemory(BaseMemory):
     ) -> Dict[str, Any]:
         # Call Groq utility LLM to extract entities from the dialogue turn (Hybrid memory passes one it already made)
         if extraction is None:
-            extraction = await llm_client.extract_entities_and_triples(
-                user_message=user_message,
-                assistant_message=assistant_message
-            )
+            extraction = await llm_client.extract_entities_and_triples(user_message=user_message, user_name=name_for_conversation(db, conversation_id))
 
         extracted_entities = extraction.get("entities", [])
         if not extracted_entities:

@@ -94,8 +94,10 @@ def test_the_simple_rules_match_whole_words_only(text, expected):
     assert rule_intent(text) == expected
 
 
-def test_the_chat_still_streams_when_the_helper_is_slow(client, user, conv, monkeypatch):
+def test_the_chat_still_streams_when_the_helper_is_slow(client, user, monkeypatch):
     """End to end: a stalled helper model delays the first token by the deadline, not by 25 seconds."""
+    # Buffer memory: this test is about the wait before the reply. (Hybrid also asks the helper after the reply, which the slow helper would stretch.)
+    conv = client.post("/api/conversations", headers=user["headers"], json={"memory_type": "buffer"}).json()
     monkeypatch.setattr(llm_client, "_utility_llm", Helper("analysis", delay=5))
     monkeypatch.setattr(settings, "INTENT_TIMEOUT_SECONDS", 0.2)
 

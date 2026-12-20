@@ -187,7 +187,7 @@ def test_a_utility_call_is_recorded_with_the_providers_own_token_count(client, u
     uid = _uid(client, user)
     monkeypatch.setattr(llm_client, "_utility_llm", FakeUtility())
     usage_mod.set_usage_context(uid, None)
-    _run(llm_client.extract_entities_and_triples("hello", "hi"))
+    _run(llm_client.extract_entities_and_triples("hello"))
     [e] = _events(uid, "extract")
     assert (e.input_tokens, e.output_tokens, e.estimated) == (120, 30, False)
 

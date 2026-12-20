@@ -7,6 +7,7 @@ import { useSkeleton } from "../hooks.js";
 import { SidebarSkeleton } from "../shell/Skeleton.jsx";
 import { EmptyChatsArt } from "./EmptyArt.jsx";
 import { groupConversations } from "./grouping.js";
+import { MEMORY_TYPES } from "../memoryTypes.js";
 import { isBlankChat } from "../welcome/helpers.js";
 
 // More chats than this and the list renders only the rows near the viewport
@@ -73,7 +74,7 @@ function Row({ conv, active, streaming, collapsed, renaming, intro, index, group
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef(null);
   const done = useRef(false);
-  const meta = `${conv.memory_type} · ${conv.message_count} msgs`;
+  const meta = `${MEMORY_TYPES.find((m) => m.id === conv.memory_type)?.label ?? conv.memory_type} memory · ${conv.message_count} msgs`;
 
   useEffect(() => {
     if (renaming) done.current = false;
@@ -396,10 +397,9 @@ export default function ConversationList({
       })()}
       {blanks.length > 0 && (
         <div className="sb-blanks" role="note">
-          <span>{blanks.length} empty {blanks.length === 1 ? "chat" : "chats"} hidden</span>
-          <button type="button" className="sb-blanks__clear ui-btn ui-btn--ghost ui-btn--sm" onClick={() => onClearEmpty?.(blanks.map((c) => c.id))}>
-            <Icon name="eraser" size={14} />
-            Clear empty chats
+          <span>{blanks.length} empty {blanks.length === 1 ? "chat" : "chats"}</span>
+          <button type="button" className="sb-blanks__clear ui-btn ui-btn--ghost ui-btn--sm" aria-label="Clear empty chats" title="Hidden from the list. Clear deletes them." onClick={() => onClearEmpty?.(blanks.map((c) => c.id))}>
+            Clear
           </button>
         </div>
       )}

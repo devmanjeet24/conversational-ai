@@ -106,7 +106,7 @@ class Conversation(Base):
     # Read-only share link: while share_token is set, anyone who knows it can read this chat's messages (see routers/shared.py)
     share_token = Column(String(64), nullable=True, unique=True, index=True)
     shared_at = Column(DateTime(timezone=True), nullable=True)
-    memory_type = Column(String(50), nullable=False, default="buffer")  # buffer, summary, entity, kg
+    memory_type = Column(String(50), nullable=False, default="hybrid")  # buffer, summary, entity, kg
     pre_switch_summary = Column(Text, nullable=True, default=None)  # Stores summary of past messages when user switches memory type mid-conversation
     memory_config = Column(JSON, nullable=True, default=lambda: {
         "summary_interval": 5,
@@ -244,7 +244,7 @@ class Persona(Base):
     avatar = Column(String(50), nullable=False, default="🤖")
     system_prompt = Column(Text, nullable=False)
     personality = Column(String(255), nullable=False)
-    default_memory = Column(String(50), nullable=False, default="buffer")  # recommended memory strategy
+    default_memory = Column(String(50), nullable=False, default="hybrid")  # recommended memory strategy
     temperature = Column(Float, nullable=False, default=0.7)
     domain = Column(String(50), nullable=False, default="general")  # general, technical, creative, business, educational
     is_builtin = Column(Boolean, default=False, nullable=False)

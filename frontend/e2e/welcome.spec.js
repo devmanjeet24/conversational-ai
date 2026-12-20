@@ -36,19 +36,19 @@ test("a chip fills the box and does not send", async ({ page }) => {
 
 test("memory chip: a listbox of five, arrow keys move, Enter picks, Esc closes and gives the focus back", async ({ page }) => {
   const chip = page.locator(".cmp__mem");
-  await expect(chip).toContainText("Buffer");
+  await expect(chip).toContainText("Hybrid"); // General Assistant recommends Hybrid
   await chip.click();
   const list = page.getByRole("listbox", { name: "Memory type" });
   await expect(list.getByRole("option")).toHaveCount(5);
   await expect(list.locator('[aria-selected="true"]')).toHaveCount(1);
-  await expect(list.getByRole("option", { name: /Buffer/ })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("option", { name: /Hybrid/ })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
   await expect(list.getByRole("option", { name: /Entity/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
   await expect(chip).toBeFocused();
-  await expect(chip).toContainText("Buffer"); // Esc changes nothing
+  await expect(chip).toContainText("Hybrid"); // Esc changes nothing
   await chip.click();
   await list.getByRole("option", { name: /Knowledge graph/ }).click();
   await expect(chip).toContainText("Knowledge graph");
@@ -112,7 +112,7 @@ test("blank 'New Conversation' chats are hidden in the sidebar, and one click cl
   await page.reload();
   await page.waitForSelector(".sb-row");
   await expect(page.locator(".sb-row", { hasText: "New Conversation" })).toHaveCount(0);
-  await expect(page.locator(".sb-blanks")).toContainText("2 empty chats hidden");
+  await expect(page.locator(".sb-blanks")).toContainText("2 empty chats");
   await page.getByRole("button", { name: "Clear empty chats" }).click();
   await expect(page.locator(".sb-blanks")).toHaveCount(0);
   expect(await live()).toBe(0);

@@ -15,7 +15,7 @@ import { setGenerating } from "./state/generating.js";
 import { useTheme } from "./theme";
 const SettingsPage = lazy(() => import("./settings/SettingsPage.jsx"));
 import { usePrefs } from "./prefs.js";
-import { MEMORY_NOTE, MEMORY_TYPES, memoryItems } from "./memoryTypes.js";
+import { MEMORY_NOTE, MEMORY_TYPES, memoryItems, resolveMemory } from "./memoryTypes.js";
 import { useToast } from "./toast/ToastProvider.jsx";
 import Sidebar from "./sidebar/Sidebar.jsx";
 import MessageList from "./messages/MessageList.jsx";
@@ -45,10 +45,11 @@ export default function Chat() {
 
   const prefs = usePrefs();
   const [newPersona, setNewPersona] = useState(prefs.defaultPersona);
-  const [newMemory, setNewMemory] = useState(prefs.defaultMemory);
+  const [newMemory, setNewMemory] = useState(resolveMemory(prefs.defaultMemory, null));
   // Changing a default in Settings changes what the next new chat starts with
   useEffect(() => setNewPersona(prefs.defaultPersona), [prefs.defaultPersona]);
-  useEffect(() => setNewMemory(prefs.defaultMemory), [prefs.defaultMemory]);
+  // "auto" follows the default persona's recommendation (and waits for the persona list to arrive)
+  useEffect(() => setNewMemory(resolveMemory(prefs.defaultMemory, personas.find((p) => p.id === prefs.defaultPersona))), [prefs.defaultMemory, prefs.defaultPersona, personas]);
 
   const [input, setInput] = useState(() => readDraft(null));
   const [starting, setStarting] = useState(false); // the first message from the welcome screen is creating its chat

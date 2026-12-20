@@ -81,7 +81,7 @@ def test_the_prompt_gets_the_summary_the_entities_and_the_graph(client, user):
     finally:
         db.close()
     assert "[CONVERSATION SUMMARY SO FAR]" in ctx and "Falcon launch" in ctx
-    assert "[VERIFIED ENTITY FACTS]" in ctx and "Alice (person)" in ctx
+    assert "[REMEMBERED NOTES]" in ctx and "Alice (person)" in ctx
     assert "[KNOWLEDGE GRAPH RELATIONAL CONTEXT]" in ctx and "(Alice) --[leads]--> (Falcon)" in ctx
 
 
@@ -125,7 +125,7 @@ def _fake_llm(monkeypatch, extraction=None):
         "triples": [{"subject": "Alice Johnson", "predicate": "leads", "object": "Falcon"}],
     }
 
-    async def fake_extract(user_message, assistant_message):
+    async def fake_extract(user_message, user_name=""):
         Calls.extraction += 1
         return data
 
@@ -179,7 +179,7 @@ def test_a_failing_part_does_not_stop_the_others(client, user, monkeypatch):
 def test_if_the_facts_cannot_be_stored_the_turn_reports_a_memory_error(client, user, monkeypatch):
     conv = _hybrid_chat(client, user)
 
-    async def boom(user_message, assistant_message):
+    async def boom(user_message, user_name=""):
         raise RuntimeError("provider down")
     monkeypatch.setattr(llm_client, "extract_entities_and_triples", boom)
 

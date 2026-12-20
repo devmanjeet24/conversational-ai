@@ -143,6 +143,8 @@
 .sb .sb-row__main:hover:not(:disabled) { border: 0; }
 .sb .sb-row__main:focus-visible { outline-offset: -2px; }
 .sb-row[data-active] .sb-row__main { color: var(--text); font-weight: 500; }
+/* A pinned row keeps room for its pin so the title (and its fade) ends before it */
+.sb-row__main:has(.sb-pin) .sb-row__title { padding-right: 22px; }
 .sb-row__title {
   flex: 1;
   min-width: 0;
@@ -173,7 +175,7 @@
 @media (hover: none) { .sb .sb-row__main .sb-pin { display: none; } }
 
 /* Note at the end of the list: blank "New Conversation" chats are hidden; one click clears them */
-.sb-blanks { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-3) var(--space-2) 0; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); font-size: var(--fs-12); color: var(--text-2); background: var(--sunken); border: 1px solid var(--border); border-radius: var(--r-md); }
+.sb-blanks { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-3) var(--space-2) 0; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; background: var(--sunken); border: 1px solid var(--border); border-radius: var(--r-md); }
 .sb .sb-blanks__clear { flex: none; color: var(--text); }
 
 /* Streaming marker: a 6px accent dot */

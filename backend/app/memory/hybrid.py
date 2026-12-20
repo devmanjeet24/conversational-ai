@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.context_manager import count_tokens
 from backend.app.llm.client import llm_client
+from backend.app.core.profile import name_for_conversation
 from backend.app.memory.base import BaseMemory
 from backend.app.memory.entity import EntityMemory
 from backend.app.memory.knowledge_graph import KGMemory
@@ -139,7 +140,7 @@ class HybridMemory(BaseMemory):
 
         extraction = None
         try:
-            extraction = await llm_client.extract_entities_and_triples(user_message=user_message, assistant_message=assistant_message)
+            extraction = await llm_client.extract_entities_and_triples(user_message=user_message, user_name=name_for_conversation(db, conversation_id))
         except Exception:
             logger.exception("Hybrid memory: extraction failed")
             failed += ["entity", "kg"]  # both depend on it

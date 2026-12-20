@@ -27,8 +27,9 @@ export function MemoryDefaultsSection({ personas }) {
           ))}
         </select>
       </Row>
-      <Row id="sp-memory" label="Default memory type" hint="How a new chat remembers.">
+      <Row id="sp-memory" label="Default memory type" hint="How a new chat remembers. “Match the persona” uses the memory each persona recommends (Hybrid if it has none).">
         <select id="sp-memory" className="ui-sp-select" value={prefs.defaultMemory} onChange={(e) => change({ defaultMemory: e.target.value })}>
+          <option value="auto">Match the persona</option>
           {MEMORY_TYPES.map((m) => (
             <option key={m.id} value={m.id}>{m.label}</option>
           ))}

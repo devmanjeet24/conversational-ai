@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 
 from backend.app.core.attachments import prompt_block
+from backend.app.core.profile import profile_for_conversation
 from backend.app.models.db_models import Attachment, Conversation, Message, Persona
 from backend.app.memory.manager import memory_manager
 from backend.app.chains.router import route_intent, assemble_system_prompt
@@ -17,7 +18,8 @@ logger = logging.getLogger(__name__)
 def prepare_chain_context(
     conversation_id: str, 
     user_query: str, 
-    db: Session
+    db: Session,
+    exclude_message_id: Optional[str] = None
 ) -> Dict[str, Any]:
     conversation = db.query(Conversation).filter(Conversation.id == conversation_id).first()
     if not conversation:
@@ -38,6 +40,9 @@ def prepare_chain_context(
     all_messages = db.query(Message).filter(
         Message.conversation_id == conversation_id
     ).order_by(Message.created_at.asc()).all()
+    # The newest question is saved before the model is called; it is sent as the current message, so it is not also history
+    if exclude_message_id:
+        all_messages = [m for m in all_messages if m.id != exclude_message_id]
 
     # Apply Smart Middle-Truncation against recent messages budget (1,500 tokens)
     truncated_messages, was_truncated, pruned_count = context_manager.smart_middle_truncate(
@@ -58,6 +63,7 @@ def prepare_chain_context(
         "base_system_prompt": base_system_prompt,
         "temperature": temperature,
         "memory_context": memory_context,
+        "user_profile": profile_for_conversation(db, conversation),
         "truncated_messages": truncated_messages,
         "was_truncated": was_truncated,
         "pruned_count": pruned_count
@@ -140,13 +146,14 @@ async def execute_sequential_chain(
     user_query: str, 
     db: Session,
     files: Optional[List[Dict[str, Any]]] = None,
-    on_stage: Optional[Callable[[str, str], None]] = None
+    on_stage: Optional[Callable[[str, str], None]] = None,
+    exclude_message_id: Optional[str] = None
 ) -> Tuple[AsyncIterator[str], Dict[str, Any]]:
     # on_stage(name, detail) tells the caller each step as it finishes (the "how I answered" strip); it never changes the answer
     report = on_stage or (lambda name, detail: None)
 
     # Step 1: Prepare context, truncate history, and fetch memory
-    ctx = prepare_chain_context(conversation_id, user_query, db)
+    ctx = prepare_chain_context(conversation_id, user_query, db, exclude_message_id=exclude_message_id)
     report("context", context_detail(ctx))
 
     # Step 2: Classify intent via router (factual_recall, analysis, instruction, small_talk)
@@ -157,7 +164,8 @@ async def execute_sequential_chain(
     full_system_prompt = assemble_system_prompt(
         base_prompt=ctx["base_system_prompt"],
         intent=intent,
-        memory_context=ctx["memory_context"]
+        memory_context=ctx["memory_context"],
+        user_profile=ctx["user_profile"]
     )
 
     # Step 4: Calculate real-time token breakdown for UI telemetry
@@ -201,8 +209,10 @@ async def post_turn_update(
     assistant_message: str, 
     db: Session,
     attachment_ids: Optional[List[str]] = None,
-    memory_user_message: Optional[str] = None
+    memory_user_message: Optional[str] = None,
+    user_message_id: Optional[str] = None
 ) -> Dict[str, Any]:
+    # user_message_id: the question was already saved before the model was called, so only the reply is saved here
     conversation = db.query(Conversation).filter(Conversation.id == conversation_id).first()
     if not conversation:
         return {"status": "error", "message": f"Conversation {conversation_id} not found."}
@@ -210,15 +220,19 @@ async def post_turn_update(
     user_token_count = count_tokens(user_message)
     asst_token_count = count_tokens(assistant_message)
 
-    # Persist user message
-    user_msg = Message(
-        conversation_id=conversation_id,
-        role="user",
-        content=user_message,
-        token_count=user_token_count
-    )
-    db.add(user_msg)
-    db.flush()
+    # Persist user message (unless it was saved first, or has since been deleted: then it is saved now)
+    user_msg = None
+    if user_message_id:
+        user_msg = db.query(Message).filter(Message.id == user_message_id, Message.conversation_id == conversation_id).first()
+    if user_msg is None:
+        user_msg = Message(
+            conversation_id=conversation_id,
+            role="user",
+            content=user_message,
+            token_count=user_token_count
+        )
+        db.add(user_msg)
+        db.flush()
     if attachment_ids:
         db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
 

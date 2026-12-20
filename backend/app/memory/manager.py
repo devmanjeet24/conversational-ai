@@ -104,13 +104,19 @@ class MemoryManager:
             Message.conversation_id == conversation_id
         ).order_by(Message.created_at.asc()).all()
 
-        pre_summary = ""
+        pre_summary = conversation.pre_switch_summary or ""  # what we already have stays unless a better one is made
+        summary_failed = False
         if all_messages:
             # Generate a single condensed summary of all past messages via Groq utility LLM
-            pre_summary = await llm_client.summarize_conversation(
+            made = await llm_client.summarize_conversation(
                 current_summary=conversation.pre_switch_summary or "",
                 new_messages=all_messages
             )
+            if made:
+                pre_summary = made
+            else:
+                summary_failed = True
+                logger.warning(f"No summary could be made while switching conversation {conversation_id}; the old one is kept.")
 
         # Store the summary and update the memory type in one commit
         conversation.pre_switch_summary = pre_summary
@@ -122,7 +128,8 @@ class MemoryManager:
             "conversation_id": conversation_id,
             "previous_memory_type": old_type,
             "new_memory_type": new_type,
-            "pre_switch_summary": pre_summary
+            "pre_switch_summary": pre_summary,
+            "summary_failed": summary_failed
         }
 
 memory_manager = MemoryManager()

@@ -9,7 +9,7 @@ INTENT_DIRECTIVES: Dict[str, str] = {
     "factual_recall": (
         "[Response Directive: Factual Recall]\n"
         "The user is asking about specific facts, entities, tech stacks, people, or details mentioned earlier. "
-        "Ground your response strictly on the verified facts in the memory context. If uncertain, state what is known."
+        "Ground your response on the remembered notes in the memory context (what the person told you); they may be incomplete. If uncertain, state what is known."
     ),
     "analysis": (
         "[Response Directive: Deep Analysis]\n"
@@ -37,8 +37,12 @@ def get_intent_directive(intent: str) -> str:
     return INTENT_DIRECTIVES.get(intent.lower(), INTENT_DIRECTIVES["small_talk"])
 
 # Prompt Assembler: Combines persona system prompt, intent directive, and memory context block
-def assemble_system_prompt(base_prompt: str, intent: str, memory_context: str) -> str:
+def assemble_system_prompt(base_prompt: str, intent: str, memory_context: str, user_profile: str = "") -> str:
     sections = [base_prompt.strip()]
+
+    # Who is talking (the name only): right after the persona, before the per-message directive
+    if user_profile.strip():
+        sections.append(user_profile.strip())
     
     # Append dynamic intent directive
     directive = get_intent_directive(intent)
