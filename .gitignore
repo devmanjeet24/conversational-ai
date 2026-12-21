@@ -28,3 +28,6 @@ playwright-report/
 
 # Test caches
 .pytest_cache/
+
+# Internal docs (keep local)
+docs/BACKEND.md
