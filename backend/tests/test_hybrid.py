@@ -203,3 +203,22 @@ def test_hybrid_can_be_chosen_when_creating_switching_and_for_personas(client, u
     p = client.post("/api/personas", headers=user["headers"], json={"id": "mixer", "name": "Mixer", "system_prompt": "Be nice and helpful to everyone always.", "default_memory": "hybrid"})
     assert p.status_code in (200, 201), p.text
     assert client.get("/").json()["supported_memory_techniques"][-1] == "hybrid"
+
+
+def test_a_failed_part_turns_the_remember_step_red_and_names_it(client, user, monkeypatch):
+    conv = _hybrid_chat(client, user)
+    _fake_llm(monkeypatch)
+    kg = memory_manager.get_memory_strategy("kg")
+
+    async def broken(**kwargs):
+        raise RuntimeError("graph store down SECRET-123")
+    monkeypatch.setattr(kg, "update_memory", broken)
+
+    async def fake_chat(messages, temperature=0.7):
+        yield "ok"
+    monkeypatch.setattr(llm_client, "astream_chat", fake_chat)
+    with client.stream("POST", f"/api/conversations/{conv['id']}/messages", headers=user["headers"], json={"content": "Alice Johnson leads Falcon"}) as r:
+        events = [json.loads(line[5:]) for line in r.iter_lines() if line.startswith("data:")]
+    remember = [e for e in events if e["type"] == "stage" and e["name"] == "remember"][0]
+    assert remember["ok"] is False and remember["detail"].startswith("Graph could not be updated")
+    assert "SECRET-123" not in json.dumps(events)  # the error text never reaches the browser

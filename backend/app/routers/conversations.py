@@ -166,10 +166,11 @@ async def update_conversation(
             detail=f"Conversation '{conversation_id}' not found."
         )
 
+    switched = {}
     # Check if user is switching memory type mid-conversation
     if payload.memory_type and payload.memory_type.lower() != conv.memory_type.lower():
         # Executes automatic summary catch-up: condenses previous messages before switching
-        await memory_manager.switch_memory_type(
+        switched = await memory_manager.switch_memory_type(
             conversation_id=conv.id,
             new_memory_type=payload.memory_type.lower(),
             db=db
@@ -207,7 +208,9 @@ async def update_conversation(
         is_archived=conv.is_archived,
         created_at=conv.created_at,
         updated_at=conv.updated_at,
-        message_count=len(conv.messages)
+        message_count=len(conv.messages),
+        summary_failed=bool(switched.get("summary_failed")),
+        summary_failed_reason=switched.get("summary_failed_reason")
     )
 
 # Delete Conversation: Permanently deletes a conversation and cascades deletion to messages, entities, and graph triples

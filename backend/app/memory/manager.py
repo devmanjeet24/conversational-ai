@@ -137,6 +137,7 @@ class MemoryManager:
 
         pre_summary = conversation.pre_switch_summary or ""  # what we already have stays unless a better one is made
         summary_failed = False
+        summary_failed_reason = None
         if all_messages:
             # Generate a single condensed summary of all past messages via Groq utility LLM
             made = await llm_client.summarize_conversation(
@@ -147,6 +148,7 @@ class MemoryManager:
                 pre_summary = made
             else:
                 summary_failed = True
+                summary_failed_reason = llm_client.helper_problem()  # "no_key" or "error", never provider text
                 logger.warning(f"No summary could be made while switching conversation {conversation_id}; the old one is kept.")
 
         # Store the summary and update the memory type in one commit
@@ -160,7 +162,8 @@ class MemoryManager:
             "previous_memory_type": old_type,
             "new_memory_type": new_type,
             "pre_switch_summary": pre_summary,
-            "summary_failed": summary_failed
+            "summary_failed": summary_failed,
+            "summary_failed_reason": summary_failed_reason
         }
 
 memory_manager = MemoryManager()

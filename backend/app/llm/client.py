@@ -110,6 +110,11 @@ class LLMClient:
             )
         return None
 
+    # Why helper work (summaries) cannot be done: "no_key" = no Groq key is set, "error" = a model exists but did not answer.
+    # Only these fixed words leave this class, never the provider's error text.
+    def helper_problem(self) -> str:
+        return "no_key" if not settings.GROQ_API_KEY else "error"
+
     # Utility Engine: Returns the Groq client for background memory extraction
     def get_utility_llm(self):
         return self._utility_llm

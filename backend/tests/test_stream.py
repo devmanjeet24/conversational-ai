@@ -175,3 +175,16 @@ def test_a_server_stop_during_the_answer_leaves_the_question_behind(client, user
     monkeypatch.setattr(llm_client, "astream_chat", fake)
     _send(client, user, conv, "hello again")
     assert _history(client, user, conv) == [("user", "unanswered"), ("user", "hello again"), ("assistant", "back")]
+
+
+def test_remember_status_names_each_failed_part():
+    from backend.app.chains.sequential import remember_status
+    assert remember_status({"new_entities": 2}) == (True, "2 new entities")
+    ok, line = remember_status({"entity": {"new_entities": 2}, "failed": ["kg"]})
+    assert ok is False and line == "Graph could not be updated. Saved: 2 new entities"
+    ok, line = remember_status({"failed": ["about_you"]})
+    assert (ok, line) == (False, "About you could not be updated")
+    ok, line = remember_status({"failed": ["entity", "kg", "about_you", "kg"]})
+    assert ok is False and line.startswith("Entities, Graph and About you could not be updated")
+    assert remember_status(None)[0] is True
+    assert remember_status({"failed": ["x<script>"]})[1] == "Memory could not be updated"  # unknown names never echo

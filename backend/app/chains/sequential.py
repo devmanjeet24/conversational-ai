@@ -123,6 +123,22 @@ def context_detail(ctx: Dict[str, Any]) -> str:
     return f"{label} memory: {n} recent message{'s' if n != 1 else ''} read, {saved}"
 
 
+PART_NAMES = {"entity": "Entities", "kg": "Graph", "summary": "Summary", "about_you": "About you"}
+
+
+def remember_status(result: Dict[str, Any]) -> tuple:
+    """(ok, one line) for the Remember step. Any part listed in result["failed"] makes the step failed, and names the part:
+    the line never carries error text, only fixed part names."""
+    failed = [PART_NAMES.get(k, "Memory") for k in ((result or {}).get("failed") or []) if isinstance(k, str)]
+    failed = list(dict.fromkeys(failed))  # same part once, order kept
+    detail = remember_detail(result)
+    if not failed:
+        return True, detail
+    head = f"{' and '.join(failed) if len(failed) < 3 else ', '.join(failed[:-1]) + ' and ' + failed[-1]} could not be updated"
+    done = "" if detail.startswith("This turn is saved") else f". Saved: {detail[0].lower() + detail[1:]}"
+    return False, head + done
+
+
 def remember_detail(result: Dict[str, Any]) -> str:
     """One line for the Remember step, from what the memory update reported."""
     parts: List[str] = []

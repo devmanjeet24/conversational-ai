@@ -3,7 +3,7 @@ import { Icon, IconButton } from "../ui";
 import { prefersReducedMotion } from "../motion.js";
 import "./toast.css";
 
-// toast({ title | message, description, type: "success" | "error" | "info", action: { label, onClick }, duration, onClose(reason) }) -> id
+// toast({ title | message, description, type: "success" | "error" | "warning" | "info", action: { label, onClick }, duration, onClose(reason) }) -> id
 //   toast.success(title, opts) / toast.error(title, opts) / toast.info(title, opts) are shortcuts; toast.dismiss(id) closes one.
 //   Auto-dismiss: 4s (6s when there is an action). Errors stay until dismissed. The timer pauses while the toast is hovered or
 //   focused and while the tab is hidden. Newest 3 are visible, older ones sit 8px behind at scale .96. Swipe right to dismiss.
@@ -13,11 +13,11 @@ export const useToast = () => useContext(ToastContext);
 
 const EXIT_MS = 160;
 const MAX_VISIBLE = 3;
-const ICONS = { success: "check", error: "alert", info: "info" };
+const ICONS = { success: "check", error: "alert", info: "info", warning: "alert" };
 
 function ToastItem({ toast, depth, onDone }) {
   const { title, description, action, type } = toast;
-  const duration = toast.duration === undefined ? (type === "error" ? null : action ? 6000 : 4000) : toast.duration;
+  const duration = toast.duration === undefined ? (type === "error" ? null : type === "warning" ? 9000 : action ? 6000 : 4000) : toast.duration;
   const [leaving, setLeaving] = useState(null); // null | "fade" | "swipe"
   const [drag, setDrag] = useState(0);
   const root = useRef(null);
@@ -166,6 +166,7 @@ export function ToastProvider({ children }) {
     toast.success = shortcut("success");
     toast.error = shortcut("error");
     toast.info = shortcut("info");
+    toast.warning = shortcut("warning");
     // Closing from outside plays the same exit: find the item through a custom event
     toast.dismiss = (id) => window.dispatchEvent(new CustomEvent("toast:dismiss", { detail: id }));
     return { toast };

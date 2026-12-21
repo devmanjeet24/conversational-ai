@@ -133,6 +133,9 @@ class ConversationResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     message_count: Optional[int] = 0
+    # Only set by PATCH when a memory-type switch could not make its summary ("no_key" or "error"); the old summary is kept
+    summary_failed: bool = False
+    summary_failed_reason: Optional[str] = None
 
     class Config:
         from_attributes = True

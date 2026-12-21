@@ -12,7 +12,7 @@ from backend.app.core.security import get_current_user, require_conversation_acc
 from backend.app.core.usage import limit_status, record_message, set_usage_context, wait_text
 from backend.app.models.db_models import Attachment, Conversation, Message, User
 from backend.app.models.schemas import FeedbackRequest, MessageCreate, MessageResponse
-from backend.app.chains.sequential import execute_sequential_chain, post_turn_update, remember_detail
+from backend.app.chains.sequential import execute_sequential_chain, post_turn_update, remember_status
 from backend.app.core.context_manager import count_tokens
 from backend.app.core.attachments import first_tokens
 from backend.app.core.config import settings
@@ -195,7 +195,8 @@ async def stream_chat_turn(
             memory_user_message=_with_file_excerpts(user_query, files),
             user_message_id=user_message_id
         )
-        yield _stage("remember", remember_detail(post_update_result.get("memory_update")))
+        remember_ok, remember_line = remember_status(post_update_result.get("memory_update"))
+        yield _stage("remember", remember_line, ok=remember_ok)
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"
     except Exception as e:
         logger.exception(f"Post-turn memory update failed for conversation {conversation_id}: {e}")

@@ -143,3 +143,33 @@ def test_regenerate_fails_loudly_and_leaves_the_saved_summary(client, user, monk
     r = client.post(url, headers=user["headers"])
     assert r.status_code == 502 and "unchanged" in r.json()["detail"]
     assert _stored_summary(conv["id"]) == "GOOD ONE"
+
+
+# ---- the switch tells the page when the recap failed, and why (fixed words only)
+def test_patch_says_when_the_recap_failed_and_that_no_groq_key_is_the_reason(client, user, monkeypatch):
+    from backend.app.core.config import settings
+    conv = _chat_with_messages(client, user, "buffer")
+    _summarizer(monkeypatch, None)
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
+    r = client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"memory_type": "entity"})
+    assert r.status_code == 200 and r.json()["memory_type"] == "entity"
+    assert r.json()["summary_failed"] is True and r.json()["summary_failed_reason"] == "no_key"
+
+
+def test_patch_reports_a_plain_error_when_a_key_is_set_but_the_helper_did_not_answer(client, user, monkeypatch):
+    from backend.app.core.config import settings
+    conv = _chat_with_messages(client, user, "buffer")
+    _summarizer(monkeypatch, None)
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_FAKE-KEY-VALUE")
+    r = client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"memory_type": "entity"})
+    assert r.json()["summary_failed"] is True and r.json()["summary_failed_reason"] == "error"
+    assert "gsk_FAKE" not in r.text  # the key never appears in a response
+
+
+def test_patch_does_not_flag_a_good_switch_or_a_rename(client, user, monkeypatch):
+    conv = _chat_with_messages(client, user, "buffer")
+    _summarizer(monkeypatch, "A RECAP")
+    r = client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"memory_type": "kg"})
+    assert r.json()["summary_failed"] is False and r.json()["summary_failed_reason"] is None
+    r = client.patch(f"/api/conversations/{conv['id']}", headers=user["headers"], json={"title": "New name"})
+    assert r.json()["summary_failed"] is False

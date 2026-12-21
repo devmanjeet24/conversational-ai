@@ -515,7 +515,16 @@ export default function Chat() {
       setActive((a) => ({ ...a, ...updated }));
       setMemoryKey((k) => k + 1);
       loadConversations();
-      toast.success(`Memory type: ${MEMORY_TYPES.find((m) => m.id === type)?.label || type}`, { description: "Applies from your next message." });
+      const label = MEMORY_TYPES.find((m) => m.id === type)?.label || type;
+      if (updated?.summary_failed) {
+        // The switch worked, but the recap of the earlier messages could not be made; the old recap (if any) is kept
+        const why = updated.summary_failed_reason === "no_key"
+          ? "No Groq key is set, so no recap of the earlier messages could be made."
+          : "The helper model did not answer, so no recap of the earlier messages could be made.";
+        toast.warning(`Switched to ${label}, but the summary failed`, { description: `${why} Your old summary (if any) is kept.` });
+      } else {
+        toast.success(`Memory type: ${label}`, { description: "Applies from your next message." });
+      }
     } catch (e) {
       setError(e.message);
     } finally {

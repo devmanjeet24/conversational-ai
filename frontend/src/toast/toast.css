@@ -27,6 +27,7 @@
 .toast__icon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--text-2); }
 .toast[data-type="success"] .toast__icon { color: var(--success); }
 .toast[data-type="error"] .toast__icon { color: var(--danger); }
+.toast[data-type="warning"] .toast__icon { color: #d97706; }
 .toast__body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
 .toast__title { font-size: var(--fs-13); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
 .toast__desc { font-size: var(--fs-13); line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
