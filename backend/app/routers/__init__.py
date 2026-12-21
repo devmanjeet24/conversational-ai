@@ -7,6 +7,7 @@ from backend.app.routers.search import router as search_router
 from backend.app.routers.usage import router as usage_router
 from backend.app.routers.attachments import router as attachments_router
 from backend.app.routers.shared import router as shared_router
+from backend.app.routers.user_memory import router as user_memory_router
 
 __all__ = [
     "auth_router",
@@ -17,5 +18,6 @@ __all__ = [
     "search_router",
     "usage_router",
     "attachments_router",
-    "shared_router"
+    "shared_router",
+    "user_memory_router"
 ]

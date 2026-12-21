@@ -11,8 +11,10 @@ import EntitiesTab from "./EntitiesTab.jsx";
 import SummaryTab from "./SummaryTab.jsx";
 import BufferView from "./BufferView.jsx";
 import GraphTab from "./GraphTab.jsx";
+import AboutTab from "./AboutTab.jsx";
+import { useToast } from "../toast/ToastProvider.jsx";
 
-const TAB_ORDER = ["entities", "graph", "summary", "buffer"];
+const TAB_ORDER = ["entities", "graph", "summary", "buffer", "about"];
 // Which tab each memory type actually fills
 const USED_BY = { entity: ["entities"], kg: ["graph"], summary: ["summary"], buffer: ["buffer"], hybrid: ["entities", "graph", "summary"] };
 
@@ -28,6 +30,8 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   const [graph, setGraph] = useState({ nodes: [], links: [] });
   const [summary, setSummary] = useState(null);
   const [buffer, setBuffer] = useState(null);
+  const [about, setAbout] = useState(null); // { facts, max_active, prompt_max_facts } about the person, or null when it could not be loaded
+  const { toast } = useToast();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false); // every memory request failed: say so instead of showing an empty panel
   const [retryN, setRetryN] = useState(0);
@@ -90,8 +94,10 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       soft(api.graph(conversationId), { nodes: [], links: [] }),
       soft(api.summary(conversationId), null),
       wantBuffer ? soft(api.buffer(conversationId), null) : Promise.resolve(null),
-    ]).then(([e, g, s, b]) => {
+      api.aboutYou().catch(() => null), // its own failure does not count: it is not part of this chat
+    ]).then(([e, g, s, b, a]) => {
       if (seq !== loadSeq.current) return;
+      setAbout((cur) => a || cur); // keep what was shown if this refresh failed
       setFailed(bad >= (wantBuffer ? 4 : 3));
       setEntities(e);
       memoryStore.setEntities(e);
@@ -157,9 +163,32 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
     listRef.current?.querySelector(`[data-tab="${next}"]`)?.focus();
   };
 
+  // Forget one fact (or all): it leaves the list at once and comes back if the server says no
+  const forget = async (id) => {
+    const before = about;
+    setAbout((a) => a && { ...a, facts: a.facts.filter((f) => f.id !== id) });
+    try {
+      await api.forgetAboutYouFact(id);
+    } catch (e) {
+      setAbout(before);
+      toast.error("Could not forget that", { description: e.message });
+    }
+  };
+  const forgetAll = async () => {
+    const before = about;
+    setAbout((a) => a && { ...a, facts: [] });
+    try {
+      await api.forgetAllAboutYou();
+      toast.success("Forgot everything about you");
+    } catch (e) {
+      setAbout(before);
+      toast.error("Could not forget everything", { description: e.message });
+    }
+  };
+
   const showSkel = useSkeleton(!loaded);
-  const LABEL = { entities: "Entities", graph: "Graph", summary: "Summary", buffer: "Buffer" };
-  const COUNT = { entities: entities.length, graph: graph.links.length };
+  const LABEL = { entities: "Entities", graph: "Graph", summary: "Summary", buffer: "Buffer", about: "About you" };
+  const COUNT = { entities: entities.length, graph: graph.links.length, about: about?.facts.some((f) => f.status === "active") ? about.facts.filter((f) => f.status === "active").length : undefined }; // a count only when there is something to count
   const cur = MEMORY_TYPES.find((m) => m.id === memoryType) || MEMORY_TYPES[0];
 
   let body;
@@ -172,6 +201,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
         <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => { setLoaded(false); setFailed(false); setRetryN((n) => n + 1); }}>Try again</button>
       </div>
     );
+  else if (tab === "about") body = <AboutTab about={about} loaded onForget={forget} onForgetAll={forgetAll} />;
   else if (tab === "entities") body = <EntitiesTab entities={entities} loaded memoryType={memoryType} />;
   else if (tab === "graph") body = <GraphTab graph={graph} entities={entities} loaded memoryType={memoryType} visible={visible} />;
   else if (tab === "summary") body = <SummaryTab summary={summary} loaded memoryType={memoryType} history={history} />;
@@ -203,7 +233,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       <div className="mp-tabs-wrap">
       <div className="mp-tabs" role="tablist" aria-label="Memory views" ref={listRef} onKeyDown={onTabKey}>
         {tabs.map((t) => {
-          const dimmed = t !== "buffer" ? !(USED_BY[memoryType] || []).includes(t) : false;
+          const dimmed = t !== "buffer" && t !== "about" ? !(USED_BY[memoryType] || []).includes(t) : false; // "About you" works in every chat type
           const show = (e) => dimmed && setHint({ tab: t, x: e.currentTarget.offsetLeft + e.currentTarget.offsetWidth / 2 });
           return (
             <button

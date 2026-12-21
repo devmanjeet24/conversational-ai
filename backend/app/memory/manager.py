@@ -9,6 +9,8 @@ from backend.app.memory.knowledge_graph import KGMemory
 from backend.app.memory.hybrid import HybridMemory
 from backend.app.models.db_models import Conversation, Message
 from backend.app.llm.client import llm_client
+from backend.app.core.profile import name_for_conversation
+from backend.app.core.user_memory import active_facts, apply_facts, context_block, looks_personal
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,11 @@ class MemoryManager:
     ) -> str:
         parts = []
 
+        # "About you": what the person told us about themselves, read in EVERY chat of theirs (any memory type)
+        about_you = context_block(db, conversation.user_id)
+        if about_you:
+            parts.append(about_you)
+
         # Prepend the pre-switch summary if the user previously switched memory types mid-conversation
         if conversation.pre_switch_summary:
             parts.append(
@@ -74,16 +81,40 @@ class MemoryManager:
         user_message: str, 
         assistant_message: str, 
         source_message_id: str,
-        db: Session
+        db: Session,
+        typed_message: Optional[str] = None
     ) -> Dict[str, Any]:
+        # typed_message = only what the person typed (user_message may also carry excerpts of attached files)
+        about_you, learned_about_you = await self._learn_about_user(conversation, typed_message if typed_message is not None else user_message, source_message_id, db)
         strategy = self.get_memory_strategy(conversation.memory_type)
-        return await strategy.update_memory(
+        extra = {"skip_user_scope": learned_about_you} if conversation.memory_type in ("entity", "kg", "hybrid") else {}
+        result = await strategy.update_memory(
             conversation_id=conversation.id,
             user_message=user_message,
             assistant_message=assistant_message,
             source_message_id=source_message_id,
-            db=db
+            db=db,
+            **extra
         )
+        if about_you is not None:
+            result["about_you"] = about_you
+            if about_you.get("failed"):
+                result["failed"] = list(result.get("failed", [])) + ["about_you"]
+        return result
+
+    # "About you" learning: a small, separate helper call on what the person typed, only when it sounds personal, in every chat type.
+    # Returns (counts or None, whether it ran). When it ran, facts the full extractor labelled "user" are not stored again in the chat.
+    async def _learn_about_user(self, conversation: Conversation, typed_message: str, source_message_id: str, db: Session):
+        if not conversation.user_id or not looks_personal(typed_message):
+            return None, False
+        try:
+            known = [(f.key, f.value) for f in active_facts(db, conversation.user_id)[:30]]
+            facts = await llm_client.extract_about_user(typed_message, name_for_conversation(db, conversation.id), known)
+            return apply_facts(db, conversation.user_id, facts, source_message_id), True
+        except Exception:
+            db.rollback()  # a failure here must not stop the chat's own memory from being updated
+            logger.exception("About-you learning failed for conversation %s", conversation.id)
+            return {"failed": True}, False
 
     # Memory Type Switcher: Generates a summary of past messages and stores it before switching to the new memory technique
     async def switch_memory_type(

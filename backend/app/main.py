@@ -18,7 +18,8 @@ from backend.app.routers import (
     search_router,
     usage_router,
     attachments_router,
-    shared_router
+    shared_router,
+    user_memory_router
 )
 
 # Configure logging
@@ -87,6 +88,7 @@ app.include_router(personas_router, dependencies=_verified)
 app.include_router(search_router, dependencies=_verified)
 app.include_router(usage_router, dependencies=_verified)
 app.include_router(attachments_router, dependencies=_verified)
+app.include_router(user_memory_router, dependencies=_verified)
 
 # Root Endpoint: Returns high-level API metadata, documentation URLs, and supported memory strategies
 @app.get("/", tags=["System"])

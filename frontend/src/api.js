@@ -127,6 +127,10 @@ export const api = {
   deleteConversation: (id) => request(`/api/conversations/${id}`, { method: "DELETE" }),
   togglePin: (id) => request(`/api/conversations/${id}/pin`, { method: "POST" }),
   toggleArchive: (id) => request(`/api/conversations/${id}/archive`, { method: "POST" }),
+  // "About you": facts about the signed-in person, read in every chat (not tied to one chat)
+  aboutYou: () => request(`/api/me/memory`),
+  forgetAboutYouFact: (id) => request(`/api/me/memory/${id}`, { method: "DELETE" }),
+  forgetAllAboutYou: () => request(`/api/me/memory?confirm=DELETE`, { method: "DELETE" }),
   exportMemory: (id) => request(`/api/conversations/${id}/memory/export`),
   exportConversation: (id) => request(`/api/conversations/${id}/export`),
 

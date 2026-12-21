@@ -74,7 +74,7 @@ test("header: 20px serif title, memory type chip, tabs with counts", async ({ pa
   expect(r.font).toContain("Instrument Serif");
   expect(r.size).toBe("20px");
   expect(r.chip).toContain("Knowledge graph");
-  expect(r.tabs).toEqual(["Entities5", "Graph4", "Summary"]);
+  expect(r.tabs).toEqual(["Entities5", "Graph4", "Summary", "About you"]);
   await expect(page.locator(".mp-bar")).toHaveAttribute("data-ready", "true");
 });
 

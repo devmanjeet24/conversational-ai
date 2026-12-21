@@ -234,3 +234,23 @@
 
 .mem-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) 0; color: var(--muted); font-size: var(--fs-14); }
 .mem-error p { margin: 0; }
+
+/* ---- About you (user-level memory) ---- */
+.about-tab { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); }
+.about-note { margin: 0; color: var(--muted); font-size: var(--fs-12); line-height: 1.5; text-wrap: pretty; }
+.about-note strong { color: var(--text-2); font-weight: 500; }
+.about-empty { margin-top: var(--space-3); }
+.about-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.about-row { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 4px 4px 4px 10px; border-radius: var(--r-md); }
+.about-row:hover, .about-row:focus-within { background: var(--sunken); }
+.about-text { flex: 1; min-width: 0; font-size: var(--fs-14); line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.about-meta { flex: none; font: 400 var(--fs-11)/1 var(--font-mono); color: var(--muted); }
+.about-del { flex: none; opacity: 0; transition: opacity var(--dur-fade, 120ms) linear; }
+.about-row:hover .about-del, .about-row:focus-within .about-del, .about-del:focus-visible { opacity: 1; }
+@media (hover: none) { .about-del { opacity: 1; } }
+.about-list--earlier .about-text { color: var(--muted); }
+.about-by { color: var(--text-2); }
+.about-earlier { display: flex; flex-direction: column; gap: var(--space-2); }
+.about-toggle { align-self: flex-start; }
+.about-all { margin-top: var(--space-2); }
+.about-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-13); color: var(--text-2); }

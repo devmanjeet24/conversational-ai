@@ -171,6 +171,26 @@ class Entity(Base):
     history = relationship("EntityHistory", back_populates="entity", cascade="all, delete-orphan", order_by="EntityHistory.version")
 
 
+# Memory Technique: "About you" (user-level memory). Stable personal facts (name, pets, city, tastes) that belong to the PERSON, not to
+# one chat: they are read in every chat of that user. One row per fact. A fact that changes ("I moved to Mumbai") is not edited:
+# the old row becomes status "earlier" and points at the new one, so the AI only ever sees what is true now.
+class UserFact(Base):
+    __tablename__ = "user_facts"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    key = Column(String(60), nullable=False, index=True)  # what the fact is about, e.g. "lives_in", "dog_name": the same key means "replace"
+    value = Column(String(100), nullable=False)  # e.g. "Mumbai"
+    text = Column(String(120), nullable=False)  # the line shown to the person and the AI, e.g. "Lives in Mumbai"
+    status = Column(String(10), nullable=False, default="active")  # "active" | "earlier" (replaced or no longer true; never sent to the AI)
+    replaced_by = Column(Integer, nullable=True)  # id of the row that replaced this one
+    source_message_id = Column(String(36), ForeignKey("messages.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=get_utc_now, onupdate=get_utc_now, nullable=False)
+
+    __table_args__ = (Index("ix_user_facts_user_status", "user_id", "status"),)
+
+
 # Memory Technique: Entity Memory Evolution Timeline (records fact snapshots v1 -> v2 as dialogue progresses)
 class EntityHistory(Base):
     """

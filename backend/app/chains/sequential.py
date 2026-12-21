@@ -137,6 +137,15 @@ def remember_detail(result: Dict[str, Any]) -> str:
             parts.append(f"{n} fact{'s' if n != 1 else ''} linked in the graph")
         if x.get("summarized"):
             parts.append("summary updated")
+    about = r.get("about_you") if isinstance(r.get("about_you"), dict) else {}
+    if about.get("saved"):
+        parts.append(f"{about['saved']} fact{'s' if about['saved'] != 1 else ''} about you saved")
+    if about.get("replaced"):
+        parts.append(f"{about['replaced']} about-you fact{'s' if about['replaced'] != 1 else ''} changed (the old value is kept as earlier)")
+    if about.get("removed"):
+        parts.append(f"{about['removed']} about-you fact{'s' if about['removed'] != 1 else ''} taken back")
+    if about.get("full"):
+        parts.append("About you is full (100 facts): delete some to add more")
     return ", ".join(parts).capitalize() if parts else "This turn is saved. Nothing new to remember"
 
 
@@ -252,7 +261,8 @@ async def post_turn_update(
         user_message=memory_user_message or user_message,
         assistant_message=assistant_message,
         source_message_id=user_msg.id,
-        db=db
+        db=db,
+        typed_message=user_message
     )
 
     return {

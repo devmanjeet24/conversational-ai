@@ -173,6 +173,24 @@ class EntityResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class UserFactResponse(BaseModel):
+    id: int
+    key: str
+    value: str
+    text: str
+    status: str  # "active" | "earlier"
+    replaced_by: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class UserMemoryResponse(BaseModel):
+    facts: List[UserFactResponse]  # newest first; the panel splits them into active and earlier
+    max_active: int
+    prompt_max_facts: int
+
 class KGTripleCreate(BaseModel):
     subject: str = Field(..., min_length=1, max_length=150, example="Alice")
     predicate: str = Field(..., min_length=1, max_length=100, example="manages")

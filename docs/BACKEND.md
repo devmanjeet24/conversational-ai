@@ -81,7 +81,7 @@ All primary keys are UUID strings (`generate_uuid`) except `entities`, `entity_h
 |---|---|---|
 | `users` | An account | `email` (unique), `password_hash` (null for Google-only), `google_sub`, `avatar_url` / `avatar_data`, `token_version`, `email_verified_at` |
 | `auth_tokens` | One-time tokens for password reset and email verification | `user_id`, `token_hash` (unique; only the hash is stored), `kind`, expiry |
-| `usage_events` | One row per AI call and per answered message | `user_id`, `conversation_id`, `kind` (chat / extract / summary / intent / message), `provider`, `model`, `input_tokens`, `output_tokens`, `estimated`. Indexed on `(user_id, created_at)` |
+| `usage_events` | One row per AI call and per answered message | `user_id`, `conversation_id`, `kind` (chat / extract / about_user / summary / intent / message), `provider`, `model`, `input_tokens`, `output_tokens`, `estimated`. Indexed on `(user_id, created_at)` |
 
 **Chat**
 
@@ -100,6 +100,7 @@ All primary keys are UUID strings (`generate_uuid`) except `entities`, `entity_h
 | `entities` | People, projects, tools, dates... with a description | `conversation_id`, `user_id`, `name`, `entity_type`, `description`, `message_count`, `is_global`, `last_updated` |
 | `entity_history` | Every version of an entity's description | `entity_id`, `version`, `description_snapshot`, `source_message_id` |
 | `kg_triples` | Knowledge-graph facts (subject, predicate, object) | `conversation_id`, `subject`, `predicate`, `object`, `source_message_id` |
+| `user_facts` | **"About you"**: stable facts about the person, read in every chat of theirs (see 9.5) | `user_id`, `key`, `value`, `text`, `status` (`active` / `earlier`), `replaced_by`, `source_message_id`. Indexed on `(user_id, status)` |
 
 ### 3.3 Relationships and deletion
 
@@ -171,6 +172,8 @@ Routes under `/api/conversations/{conversation_id}/...` (messages and memory rou
 
 **Memory** (`/api/conversations/{id}/memory`)
 `GET /export`, `GET|POST /entities`, `DELETE /entities/{id}`, `GET /learned`, `DELETE /learned/entity/{history_id}`, `GET|POST /graph`, `DELETE /graph/{triple_id}`, `GET /summary`, `POST /summary/regenerate`, `GET /buffer`, `GET /tokens`.
+
+**About you** (`/api/me/memory`): `GET ""` (all of the signed-in person's facts, active and earlier), `DELETE /{id}` (forget one), `DELETE ""?confirm=DELETE` (forget all). Not tied to a chat.
 
 **Personas** (`/api/personas`): `GET ""`, `GET /{id}`, `POST ""`, `DELETE /{id}` (own personas only).
 **Search** (`/api/search`): `GET ""` searches message text across the user's chats and returns snippets.
@@ -275,7 +278,8 @@ The reply never waits long for classification.
 
 - Extraction asks Groq for JSON (`response_format=json_object`), strips code fences, and parses it. Timeout 25 s.
 - If the utility LLM is missing or fails, `_heuristic_extraction` returns up to 3 capitalised words as "concept" entities and no triples.
-- Summaries have a 25 s timeout; on failure a generic placeholder sentence is returned.
+- Summaries have a 25 s timeout; on failure `summarize_conversation` returns `None` and the caller keeps the summary it already has (the old placeholder sentence is gone). The turn's Remember step then reports the failure.
+- The fact extractor reads **only the person's own message** (never the assistant's reply), is told the person's name so "I / my / mera" mean them, and labels every entity and triple `scope: "user"` or `"chat"`. A separate, smaller call (`extract_about_user`, usage kind `about_user`, 20 s timeout) lists stable personal facts for "About you"; without a helper model, simple rules in `_heuristic_about_user` handle sentences like "my name is ...", "my dog is ...", "I live in ...".
 - With no Gemini key the app streams a built-in "development preview" message instead, so the UI still works.
 
 ### 8.4 Usage accounting
@@ -303,7 +307,7 @@ All strategies extend `BaseMemory` with two methods:
 
 ### 9.1 Switching memory type
 
-`PATCH /conversations/{id}` with a new `memory_type` calls `switch_memory_type`: it summarises the whole chat once with Groq, stores that in `conversation.pre_switch_summary`, then changes the type. The old summary text stays in every later prompt, so nothing is lost on a switch.
+`PATCH /conversations/{id}` with a new `memory_type` calls `switch_memory_type`: it summarises the whole chat once with Groq, stores that in `conversation.pre_switch_summary`, then changes the type. The old summary text stays in every later prompt, so nothing is lost on a switch. If no new summary can be made, the switch still happens, the old recap is kept, and the result carries `summary_failed: true`.
 
 ### 9.2 Smart middle truncation (`core/context_manager.py`)
 
@@ -316,6 +320,17 @@ Because each triple and entity version stores its `source_message_id`, `learned_
 ### 9.4 Memory inspection API (`routers/memory.py`)
 
 Lets the frontend show and edit memory: list / add / delete entities and triples by hand, the graph for the visualiser, the summary (and force-regenerate), the buffer view with the truncation applied, the token usage numbers, and a clean JSON export of one chat's memory.
+
+### 9.5 "About you": user-level memory (`core/user_memory.py`, `routers/user_memory.py`)
+
+Facts that belong to the **person**, not to one chat (name, home city, pets, tastes). They live in `user_facts` and are read in **every** chat, whatever its memory type.
+
+- **Learning.** After each turn `MemoryManager.update` runs `_learn_about_user` first. It only runs when the typed message looks personal (`looks_personal`: I, my, me, mera, main, mujhe ...; attached-file text is never used for this), so other messages cost no extra model call. The helper gets the message (as quoted data) plus the person's current facts, and returns `{key, value, text, op}` items.
+- **Changes and corrections.** The same `key` means "replace": the old row becomes `status = "earlier"` with `replaced_by` pointing at the new one; a different key is a different fact; `op: "remove"` takes a fact back ("I no longer have a dog"); the same value again only refreshes the row. Earlier facts are shown in the panel but never sent to the AI.
+- **Scope.** In Entity / Graph / Hybrid chats the full extractor labels each item `user` or `chat`. When the About-you call ran for that message, items labelled `user` are not stored again in the chat (`without_user_scope`); if it did not run, nothing is dropped.
+- **Limits.** At most 100 active facts per person (a replacement still fits when full), 10 facts per message. One prompt gets at most 12 facts and about 250 tokens, newest first, as one `[ABOUT THE USER]` block marked as data, not instructions. Each stored line is cleaned to one short plain line (no brackets, quotes, new lines).
+- **Privacy.** Shared links return only the messages; both exports and every per-chat memory route filter by `conversation_id`, and `user_facts` has none, so these facts cannot appear there (tests check this). Deleting the account deletes them. Every `/api/me/memory` route works on the signed-in person's rows only.
+- **Known limits.** Two things with the same key (for example two dogs) share one slot: the newer value replaces the older. A fact the person only says to the AI inside a chat is still part of that chat's transcript, and is shared or exported with it.
 
 ---
 
@@ -353,7 +368,7 @@ These are design gaps in the current code, not bugs fixed here:
 - Database calls are synchronous inside async handlers, so a slow query blocks the event loop.
 - Summary memory re-summarises the whole chat on every turn once the chat reaches 5 messages (`last_summarized_message_id` is saved but not used).
 - Entity and graph lookup is substring matching with a "latest items" fallback; there is no semantic search.
-- Memory updates run while the user waits, and the user message is saved only after the reply finishes.
+- Memory updates run while the user waits (a personal message adds the extra "About you" call). The user message itself is saved *before* the model is called, so a crash keeps it; a turn that fails before any reply keeps nothing.
 - Rate limits and the daily-limit check are in-process / not atomic, so they do not hold across several servers or parallel requests.
 - Only `memory_budget` for Hybrid is enforced; Summary, Entity and Graph blocks, system prompt and attachments are not trimmed to their budgets, and the generation budget is not sent to Gemini as a max output.
 - Attachments are stored in the database; schema changes use a startup column-adder instead of migrations; dependencies are unpinned.

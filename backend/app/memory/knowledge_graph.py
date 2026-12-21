@@ -5,6 +5,7 @@ from backend.app.memory.base import BaseMemory
 from backend.app.models.db_models import KGTriple, Message
 from backend.app.llm.client import llm_client
 from backend.app.core.profile import name_for_conversation
+from backend.app.core.user_memory import without_user_scope
 
 logger = logging.getLogger(__name__)
 
@@ -69,11 +70,14 @@ class KGMemory(BaseMemory):
         assistant_message: str, 
         source_message_id: str,
         db: Session,
-        extraction: Optional[Dict[str, Any]] = None
+        extraction: Optional[Dict[str, Any]] = None,
+        skip_user_scope: bool = False
     ) -> Dict[str, Any]:
         # Extract relationship triples from the dialogue turn using Groq utility LLM (Hybrid memory passes one it already made)
         if extraction is None:
             extraction = await llm_client.extract_entities_and_triples(user_message=user_message, user_name=name_for_conversation(db, conversation_id))
+            if skip_user_scope:
+                extraction = without_user_scope(extraction)  # those facts went to "About you"
 
         triples_data = extraction.get("triples", [])
         if not triples_data:
