@@ -30,7 +30,7 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   const [graph, setGraph] = useState({ nodes: [], links: [] });
   const [summary, setSummary] = useState(null);
   const [buffer, setBuffer] = useState(null);
-  const [about, setAbout] = useState(null); // { facts, max_active, prompt_max_facts } about the person, or null when it could not be loaded
+  const [about, setAbout] = useState(undefined); // "About you": undefined = still loading, null = could not be loaded, else { facts, max_active, prompt_max_facts }
   const { toast } = useToast();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false); // every memory request failed: say so instead of showing an empty panel
@@ -94,10 +94,8 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       soft(api.graph(conversationId), { nodes: [], links: [] }),
       soft(api.summary(conversationId), null),
       wantBuffer ? soft(api.buffer(conversationId), null) : Promise.resolve(null),
-      api.aboutYou().catch(() => null), // its own failure does not count: it is not part of this chat
-    ]).then(([e, g, s, b, a]) => {
+    ]).then(([e, g, s, b]) => {
       if (seq !== loadSeq.current) return;
-      setAbout((cur) => a || cur); // keep what was shown if this refresh failed
       setFailed(bad >= (wantBuffer ? 4 : 3));
       setEntities(e);
       memoryStore.setEntities(e);
@@ -111,6 +109,13 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
       setLoaded(true);
     });
   }, [conversationId, refreshKey, memoryType, retryN]);
+
+  // "About you" belongs to the person, not to the chat, so it loads on its own: a slow answer from it never holds up the chat's memory
+  useEffect(() => {
+    let live = true;
+    api.aboutYou().then((a) => live && setAbout(a)).catch(() => live && setAbout((cur) => (cur === undefined ? null : cur))); // keep what was shown if a refresh fails
+    return () => { live = false; };
+  }, [conversationId, refreshKey]);
 
   // back online: try again by itself
   useEffect(() => {
@@ -192,7 +197,8 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
   const cur = MEMORY_TYPES.find((m) => m.id === memoryType) || MEMORY_TYPES[0];
 
   let body;
-  if (showSkel) body = tab === "graph" ? <GraphSkeleton /> : tab === "entities" ? <EntityRowsSkeleton /> : <SummarySkeleton />;
+  if (tab === "about") body = <AboutTab about={about} loaded={about !== undefined} onForget={forget} onForgetAll={forgetAll} />;
+  else if (showSkel) body = tab === "graph" ? <GraphSkeleton /> : tab === "entities" ? <EntityRowsSkeleton /> : <SummarySkeleton />;
   else if (!loaded) body = null;
   else if (failed)
     body = (
@@ -201,7 +207,6 @@ export default function MemoryPanel({ conversationId, refreshKey, memoryType, on
         <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => { setLoaded(false); setFailed(false); setRetryN((n) => n + 1); }}>Try again</button>
       </div>
     );
-  else if (tab === "about") body = <AboutTab about={about} loaded onForget={forget} onForgetAll={forgetAll} />;
   else if (tab === "entities") body = <EntitiesTab entities={entities} loaded memoryType={memoryType} />;
   else if (tab === "graph") body = <GraphTab graph={graph} entities={entities} loaded memoryType={memoryType} visible={visible} />;
   else if (tab === "summary") body = <SummaryTab summary={summary} loaded memoryType={memoryType} history={history} />;

@@ -166,3 +166,18 @@ test("keyboard: arrows reach the tab, and the forget button works from the keybo
   await expect(page.getByText("Lives in Mumbai")).toHaveCount(0);
   await expect.poll(() => state.calls).toContain("DELETE /api/me/memory/1");
 });
+
+test("a slow About you request never holds up the chat's own memory (no skeleton, no waiting)", async ({ page }) => {
+  const empty = { entities: [], graph: { nodes: [], links: [] }, summary: null, buffer: null };
+  await page.route(/\/memory\/(entities|graph|summary|buffer)$/, (r) => r.fulfill({ json: empty[new URL(r.request().url()).pathname.split("/").pop()] }));
+  await page.route("**/api/me/memory", async (route) => {
+    await new Promise((x) => setTimeout(x, 1500)); // a slow server
+    route.fulfill({ json: { facts: FACTS(), max_active: 100, prompt_max_facts: 12 } });
+  });
+  await openChat(page, "Graph chat");
+  await expect(page.locator(".mem-empty")).toBeVisible(); // the chat's own (empty) memory is there at once
+  await page.waitForTimeout(400);
+  await expect(page.locator(".mem-skel")).toHaveCount(0);
+  await openAbout(page);
+  await expect(page.getByText("Lives in Mumbai")).toBeVisible({ timeout: 3000 }); // and About you fills in when it arrives
+});
