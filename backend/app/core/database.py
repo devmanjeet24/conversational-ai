@@ -71,9 +71,57 @@ def init_db():
     """
     # Imports will be registered here when models are defined
     from backend.app.models import db_models  # noqa
-    Base.metadata.create_all(bind=engine)
+    ready = _prepare_vector_support()
+    # Without pgvector the knowledge-base tables cannot be created (their column type does not exist); everything else still is
+    skip = set() if ready else {"documents", "document_chunks"}
+    Base.metadata.create_all(bind=engine, tables=[t for t in Base.metadata.sorted_tables if t.name not in skip])
     _add_missing_columns()
+    if ready:
+        _prepare_vector_index()
     logger.info("Database tables initialized.")
+
+
+# Set at startup: can the knowledge base be used? (PostgreSQL with the pgvector extension, or SQLite for the tests)
+vector_ready = False
+
+
+def _prepare_vector_support() -> bool:
+    """Turn pgvector on (CREATE EXTENSION IF NOT EXISTS: harmless when it is already on). SQLite needs nothing.
+    Never raises: if the extension cannot be made, the rest of the app works and only the knowledge base is off."""
+    global vector_ready
+    from sqlalchemy import text
+    if engine.dialect.name != "postgresql":
+        vector_ready = True
+        return True
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        vector_ready = True
+    except Exception as e:
+        vector_ready = False
+        logger.error("pgvector could not be enabled, so the knowledge base is switched off: %s", type(e).__name__)
+    return vector_ready
+
+
+def _prepare_vector_index() -> None:
+    """On PostgreSQL: check the stored vector size equals EMBED_DIM and add the HNSW (fast nearest-neighbour) index."""
+    global vector_ready
+    from sqlalchemy import text
+    if engine.dialect.name != "postgresql":
+        return
+    try:
+        with engine.begin() as conn:
+            size = conn.execute(text(
+                "SELECT atttypmod FROM pg_attribute WHERE attrelid = 'document_chunks'::regclass AND attname = 'embedding'"
+            )).scalar()
+        if size is not None and size != settings.EMBED_DIM:
+            vector_ready = False
+            logger.error("The knowledge base stores %s-number vectors but EMBED_DIM is %s: it is switched off until they match.", size, settings.EMBED_DIM)
+            return
+        with engine.begin() as conn:
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chunks_embedding_hnsw ON document_chunks USING hnsw (embedding vector_cosine_ops)"))
+    except Exception as e:  # without the index a search is still correct (exact), only slower on very large tables
+        logger.warning("Could not prepare the vector index: %s", type(e).__name__)
 
 
 # Columns added after the first release. create_all() does not alter existing tables,
@@ -87,6 +135,7 @@ _ADDED_COLUMNS = [
     ("users", "token_version", "INTEGER NOT NULL DEFAULT 0", False),
     ("users", "email_verified_at", "TIMESTAMP WITH TIME ZONE", False),
     ("messages", "feedback", "VARCHAR(4)", False),
+    ("messages", "sources", "JSON", False),
     ("conversations", "share_token", "VARCHAR(64)", True),
     ("conversations", "shared_at", "TIMESTAMP WITH TIME ZONE", False),
 ]

@@ -67,6 +67,24 @@ class Settings:
     # Attachments (files and images in a chat message)
     MAX_ATTACHMENT_BYTES: int = int(os.getenv("MAX_ATTACHMENT_MB", "5")) * 1024 * 1024
     MAX_ATTACHMENTS_PER_MESSAGE: int = int(os.getenv("MAX_ATTACHMENTS_PER_MESSAGE", "3"))
+
+    # Knowledge base (documents the person uploads, searched by meaning). EMBED_DIM is the size of the vector column in the database:
+    # changing it means every document must be indexed again, so the startup checks it matches the table.
+    EMBED_MODEL: str = os.getenv("EMBED_MODEL", "gemini-embedding-001")
+    EMBED_DIM: int = int(os.getenv("EMBED_DIM", "768"))
+    EMBED_BATCH: int = int(os.getenv("EMBED_BATCH", "50"))  # pieces sent to the embedding service in one request
+    EMBED_QUERY_TIMEOUT: float = float(os.getenv("EMBED_QUERY_TIMEOUT", "8"))  # seconds the chat waits to embed a question
+    EMBED_BATCH_TIMEOUT: float = float(os.getenv("EMBED_BATCH_TIMEOUT", "30"))  # seconds for one batch while a document is indexed
+    EMBED_PRICE_INPUT: float = float(os.getenv("EMBED_PRICE_INPUT_PER_M", "0.15"))  # USD per million tokens, for the usage estimate only: check Google's price page
+    RAG_MAX_FILE_BYTES: int = int(os.getenv("RAG_MAX_FILE_MB", "10")) * 1024 * 1024  # one knowledge-base file
+    RAG_MAX_DOCUMENTS: int = int(os.getenv("RAG_MAX_DOCUMENTS", "20"))  # per account
+    RAG_MAX_CHUNKS: int = int(os.getenv("RAG_MAX_CHUNKS", "500"))  # pieces in one document (about 250,000 tokens)
+    RAG_MAX_PROCESSING: int = int(os.getenv("RAG_MAX_PROCESSING", "3"))  # documents being indexed at the same time, per account
+    RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))  # at most this many pieces are brought to a question
+    RAG_MIN_SCORE: float = float(os.getenv("RAG_MIN_SCORE", "0.55"))  # cosine similarity (0..1) a piece needs to count as relevant; tune on real documents
+    RAG_MAX_TOKENS: int = int(os.getenv("RAG_MAX_TOKENS", "1200"))  # all retrieved pieces together, so documents never crowd out the chat
+    RAG_CHUNK_TOKENS: int = int(os.getenv("RAG_CHUNK_TOKENS", "500"))  # target size of one piece of a document
+    RAG_CHUNK_OVERLAP: int = int(os.getenv("RAG_CHUNK_OVERLAP", "80"))  # the end of one piece is repeated at the start of the next
     # How much of a file's text the AI reads in one message (the rest is cut and the reader is told). Gemini takes far more than the
     # 4,000-token chat budget, but every token is billed, so this keeps one upload from costing a lot.
     ATTACHMENT_MAX_TOKENS: int = int(os.getenv("ATTACHMENT_MAX_TOKENS", "8000"))

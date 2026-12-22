@@ -87,12 +87,13 @@ def _plain_text(data: bytes) -> str:
     return text
 
 
-def read_upload(filename: str, data: bytes) -> dict:
+def read_upload(filename: str, data: bytes, max_bytes: Optional[int] = None) -> dict:
     """Check and read an uploaded file. Returns the fields of an Attachment row, or raises AttachmentError."""
     if not data:
         raise AttachmentError("This file is empty.")
-    if len(data) > settings.MAX_ATTACHMENT_BYTES:
-        raise AttachmentError(f"This file is larger than {settings.MAX_ATTACHMENT_BYTES // (1024 * 1024)} MB.")
+    limit = max_bytes or settings.MAX_ATTACHMENT_BYTES
+    if len(data) > limit:
+        raise AttachmentError(f"This file is larger than {limit // (1024 * 1024)} MB.")
     name = clean_filename(filename)
     mime = _image_mime(data)
     if mime:

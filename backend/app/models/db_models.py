@@ -6,6 +6,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship, deferred
 from backend.app.core.database import Base
+from backend.app.core.config import settings
+from backend.app.core.vectors import Vector
 
 # Global Helper: Generates unique UUID keys across all memory tables and messages
 def generate_uuid() -> str:
@@ -141,6 +143,7 @@ class Message(Base):
     token_count = Column(Integer, nullable=False, default=0)
     has_entity_definition = Column(Boolean, default=False, nullable=False)  # Never middle-truncated if True
     feedback = Column(String(4), nullable=True)  # the reader's thumb on a reply: "up", "down" or NULL
+    sources = Column(JSON, nullable=True)  # for a reply that used the knowledge base: [{document_id, filename, position, snippet, score}]
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
     # Relationship
@@ -189,6 +192,41 @@ class UserFact(Base):
     updated_at = Column(DateTime(timezone=True), default=get_utc_now, onupdate=get_utc_now, nullable=False)
 
     __table_args__ = (Index("ix_user_facts_user_status", "user_id", "status"),)
+
+
+# Knowledge base: a document the person uploaded (searched by meaning at question time) and its pieces.
+# Both tables carry user_id, so a search is filtered by owner inside the database query itself, and deleting a document
+# or the account deletes the pieces too.
+class Document(Base):
+    __tablename__ = "documents"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename = Column(String(255), nullable=False)
+    mime = Column(String(100), nullable=False, default="")
+    size_bytes = Column(Integer, nullable=False, default=0)
+    status = Column(String(12), nullable=False, default="processing")  # "processing" | "ready" | "failed"
+    error = Column(String(200), nullable=True)  # a fixed plain sentence when status is "failed", never provider error text
+    chunk_count = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=get_utc_now, onupdate=get_utc_now, nullable=False)
+
+    chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")  # the ORM deletes the pieces itself, so it also works where the database does not enforce foreign keys (SQLite)
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (Index("ix_chunks_document_position", "document_id", "position"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    position = Column(Integer, nullable=False, default=0)  # the piece's place in the document, from 0
+    text = Column(Text, nullable=False)
+    token_count = Column(Integer, nullable=False, default=0)
+    embedding = Column(Vector(settings.EMBED_DIM), nullable=True)  # NULL until the piece has been embedded
+
+    document = relationship("Document", back_populates="chunks")
 
 
 # Memory Technique: Entity Memory Evolution Timeline (records fact snapshots v1 -> v2 as dialogue progresses)

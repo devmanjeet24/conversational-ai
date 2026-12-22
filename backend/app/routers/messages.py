@@ -12,7 +12,7 @@ from backend.app.core.security import get_current_user, require_conversation_acc
 from backend.app.core.usage import limit_status, record_message, set_usage_context, wait_text
 from backend.app.models.db_models import Attachment, Conversation, Message, User
 from backend.app.models.schemas import FeedbackRequest, MessageCreate, MessageResponse
-from backend.app.chains.sequential import execute_sequential_chain, post_turn_update, remember_status
+from backend.app.chains.sequential import INTENT_LABELS, execute_sequential_chain, post_turn_update, remember_status
 from backend.app.core.context_manager import count_tokens
 from backend.app.core.attachments import first_tokens
 from backend.app.core.config import settings
@@ -67,7 +67,7 @@ def discard_unanswered_message(message_id: Optional[str]) -> None:
 
 # When the reader stops the reply (Stop button / closed tab) keep what was said: save the user message and the partial reply.
 # The memory update (summary / entities / triples) is skipped for a turn that was cut short.
-def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None, user_message_id: Optional[str] = None) -> None:
+def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None, user_message_id: Optional[str] = None, sources: Optional[List[Dict[str, Any]]] = None) -> None:
     if not partial_reply.strip():
         discard_unanswered_message(user_message_id)
         return  # nothing was said yet: keep nothing, the client gives the text back
@@ -79,7 +79,7 @@ def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str,
             bg_db.flush()
             if attachment_ids:
                 bg_db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
-        bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply)))
+        bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply), sources=sources or None))
         bg_db.commit()
     except Exception as e:
         bg_db.rollback()
@@ -132,7 +132,7 @@ async def stream_chat_turn(
         user_query=user_query,
         db=db,
         files=files,
-        on_stage=lambda name, detail: queue.put_nowait((name, detail)),
+        on_stage=lambda name, detail, ok=True: queue.put_nowait((name, detail, ok)),
         exclude_message_id=user_message_id,
     ))
     try:
@@ -140,13 +140,13 @@ async def stream_chat_turn(
             waiter = asyncio.create_task(queue.get())
             await asyncio.wait({chain, waiter}, return_when=asyncio.FIRST_COMPLETED)
             if waiter.done():
-                name, detail = waiter.result()
-                yield _stage(name, detail)
+                name, detail, ok = waiter.result()
+                yield _stage(name, detail, ok)
                 continue
             waiter.cancel()
             break
         while not queue.empty():
-            yield _stage(*queue.get_nowait())
+            yield _stage(*queue.get_nowait())  # (name, detail, ok)
         token_stream, metadata = chain.result()  # raises here if the chain failed, as before
     except BaseException:
         discard_unanswered_message(user_message_id)  # no reply was started: keep nothing
@@ -164,13 +164,15 @@ async def stream_chat_turn(
         async for token_chunk in token_stream:
             if not accumulated_tokens:
                 used = (metadata.get("token_audit") or {}).get("total_used_tokens")
-                yield _stage("reason", f"{used:,} tokens sent to the model" if used else "The model started answering")
+                kind = INTENT_LABELS.get(metadata.get("intent"), "")  # what kind of message it looked like: this is the Reason step's, not Lookup's
+                sent = f"{used:,} tokens sent to the model" if used else "The model started answering"
+                yield _stage("reason", f"{kind}. {sent}" if kind else sent)
             accumulated_tokens.append(token_chunk)
             yield f"data: {json.dumps({'type': 'token', 'token': token_chunk})}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
         if accumulated_tokens:
             record_message()  # a reply that was cut short still counts
-        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids, user_message_id)
+        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids, user_message_id, metadata.get("sources"))
         raise
     except Exception as e:
         # The real error (it can name the provider, a key or a URL) goes to the server log only
@@ -193,7 +195,8 @@ async def stream_chat_turn(
             db=bg_db,
             attachment_ids=attachment_ids,
             memory_user_message=_with_file_excerpts(user_query, files),
-            user_message_id=user_message_id
+            user_message_id=user_message_id,
+            sources=metadata.get("sources")
         )
         remember_ok, remember_line = remember_status(post_update_result.get("memory_update"))
         yield _stage("remember", remember_line, ok=remember_ok)

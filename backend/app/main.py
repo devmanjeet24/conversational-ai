@@ -19,7 +19,8 @@ from backend.app.routers import (
     usage_router,
     attachments_router,
     shared_router,
-    user_memory_router
+    user_memory_router,
+    documents_router
 )
 
 # Configure logging
@@ -36,6 +37,14 @@ async def lifespan(app: FastAPI):
     warn_if_not_ready()
     logger.info("Initializing database schema...")
     init_db()
+
+    # Documents left "processing" by a server that stopped can never finish
+    from backend.app.core import database as _database
+    if _database.vector_ready:
+        from backend.app.core.knowledge import fail_interrupted
+        n = fail_interrupted()
+        if n:
+            logger.info("%d unfinished document(s) marked as failed after the restart.", n)
 
     # Pre-seed default personas on initial startup
     db = SessionLocal()
@@ -89,6 +98,7 @@ app.include_router(search_router, dependencies=_verified)
 app.include_router(usage_router, dependencies=_verified)
 app.include_router(attachments_router, dependencies=_verified)
 app.include_router(user_memory_router, dependencies=_verified)
+app.include_router(documents_router, dependencies=_verified)
 
 # Root Endpoint: Returns high-level API metadata, documentation URLs, and supported memory strategies
 @app.get("/", tags=["System"])

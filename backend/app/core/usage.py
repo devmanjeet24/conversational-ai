@@ -100,6 +100,8 @@ def wait_text(seconds: int) -> str:
 
 # ---------- report ----------
 def cost_usd(provider: str, input_tokens: int, output_tokens: int) -> float:
+    if provider == "gemini-embedding":  # embeddings are billed on input only, at their own (lower) price
+        return input_tokens * settings.EMBED_PRICE_INPUT / 1_000_000
     pin, pout = (
         (settings.GEMINI_PRICE_INPUT, settings.GEMINI_PRICE_OUTPUT) if provider == "gemini" else (settings.GROQ_PRICE_INPUT, settings.GROQ_PRICE_OUTPUT)
     )

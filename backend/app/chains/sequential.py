@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import logging
 from typing import Callable, Dict, Any, List, AsyncIterator, Tuple, Optional
@@ -8,7 +9,8 @@ from backend.app.core.attachments import prompt_block
 from backend.app.core.profile import profile_for_conversation
 from backend.app.models.db_models import Attachment, Conversation, Message, Persona
 from backend.app.memory.manager import memory_manager
-from backend.app.chains.router import route_intent, assemble_system_prompt
+from backend.app.chains.router import route_intent, assemble_system_prompt, knowledge_block
+from backend.app.core.retrieval import Retrieval, lookup_detail, retrieve, sources_of
 from backend.app.core.context_manager import context_manager, count_tokens
 from backend.app.llm.client import llm_client
 
@@ -165,37 +167,50 @@ def remember_detail(result: Dict[str, Any]) -> str:
     return ", ".join(parts).capitalize() if parts else "This turn is saved. Nothing new to remember"
 
 
+async def _no_owner() -> Retrieval:
+    return Retrieval("no_documents")  # an old chat with no owner has no documents to search
+
+
 # Pipeline Orchestrator: Executes the end-to-end sequential LCEL chain and streams tokens from Gemini
 async def execute_sequential_chain(
     conversation_id: str, 
     user_query: str, 
     db: Session,
     files: Optional[List[Dict[str, Any]]] = None,
-    on_stage: Optional[Callable[[str, str], None]] = None,
+    on_stage: Optional[Callable[..., None]] = None,
     exclude_message_id: Optional[str] = None
 ) -> Tuple[AsyncIterator[str], Dict[str, Any]]:
-    # on_stage(name, detail) tells the caller each step as it finishes (the "how I answered" strip); it never changes the answer
-    report = on_stage or (lambda name, detail: None)
+    # on_stage(name, detail, ok) tells the caller each step as it finishes (the "how I answered" strip); it never changes the answer
+    report = on_stage or (lambda name, detail, ok=True: None)
 
     # Step 1: Prepare context, truncate history, and fetch memory
     ctx = prepare_chain_context(conversation_id, user_query, db, exclude_message_id=exclude_message_id)
     report("context", context_detail(ctx))
 
-    # Step 2: Classify intent via router (factual_recall, analysis, instruction, small_talk)
-    intent = await route_intent(user_query)
-    report("lookup", INTENT_LABELS.get(intent, "a general message"))
+    # Step 2: Classify intent (what kind of message is it) and, at the same time, search the person's documents (the real Lookup).
+    # retrieve() never raises: a failed search is a result that the Lookup step and the prompt both report honestly.
+    owner = ctx["conversation"].user_id
+    intent, found = await asyncio.gather(
+        route_intent(user_query),
+        retrieve(owner, user_query) if owner else _no_owner(),
+    )
+    lookup_ok, lookup_line = lookup_detail(found)
+    report("lookup", lookup_line, lookup_ok)
 
-    # Step 3: Assemble dynamically routed system prompt with intent modifier and memory block
+    # Step 3: Assemble dynamically routed system prompt with intent modifier, memory block and (if any) document excerpts
+    knowledge = knowledge_block(found)
     full_system_prompt = assemble_system_prompt(
         base_prompt=ctx["base_system_prompt"],
         intent=intent,
         memory_context=ctx["memory_context"],
-        user_profile=ctx["user_profile"]
+        user_profile=ctx["user_profile"],
+        knowledge=knowledge
     )
 
-    # Step 4: Calculate real-time token breakdown for UI telemetry
+    # Step 4: Calculate real-time token breakdown for UI telemetry. The excerpts are counted on their own line: the 4,000-token
+    # budget is for the chat itself, and Gemini's window holds the documents on top of it.
     token_audit = context_manager.calculate_token_breakdown(
-        system_prompt=full_system_prompt,
+        system_prompt=full_system_prompt.replace(knowledge, "") if knowledge else full_system_prompt,
         memory_context=ctx["memory_context"],
         messages=ctx["truncated_messages"],
         conversation_id=conversation_id
@@ -216,7 +231,9 @@ async def execute_sequential_chain(
         "memory_type": ctx["conversation"].memory_type,
         "was_truncated": ctx["was_truncated"],
         "pruned_count": ctx["pruned_count"],
-        "token_audit": token_audit
+        "token_audit": {**token_audit, "knowledge_tokens": count_tokens(knowledge) if knowledge else 0},
+        "lookup": found.status,
+        "sources": sources_of(found.hits),
     }
 
     # Step 6: Create async token stream from Gemini
@@ -235,8 +252,10 @@ async def post_turn_update(
     db: Session,
     attachment_ids: Optional[List[str]] = None,
     memory_user_message: Optional[str] = None,
-    user_message_id: Optional[str] = None
+    user_message_id: Optional[str] = None,
+    sources: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
+    # sources: the document pieces the reply was based on, saved with it so they can be shown again later
     # user_message_id: the question was already saved before the model was called, so only the reply is saved here
     conversation = db.query(Conversation).filter(Conversation.id == conversation_id).first()
     if not conversation:
@@ -266,7 +285,8 @@ async def post_turn_update(
         conversation_id=conversation_id,
         role="assistant",
         content=assistant_message,
-        token_count=asst_token_count
+        token_count=asst_token_count,
+        sources=sources or None
     )
     db.add(asst_msg)
     db.commit()

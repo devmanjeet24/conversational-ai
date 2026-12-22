@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app.core import database
 from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal, get_db
 from backend.app.core.mailer import send_email
@@ -21,7 +22,7 @@ from backend.app.core.security import (
     bearer_scheme, decode_access_claims, set_session_cookie, verify_password
 )
 from backend.app.models.db_models import (
-    AuthToken, Attachment, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User, UserFact
+    AuthToken, Attachment, Document, DocumentChunk, UsageEvent, Conversation, ConversationSummary, Entity, EntityHistory, KGTriple, Message, Persona, User, UserFact
 )
 from backend.app.models.schemas import (
     AvatarRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, NoticeResponse, RegisterRequest,
@@ -402,6 +403,9 @@ def delete_me(response: Response, confirm: str = "", user: User = Depends(get_cu
     db.query(KGTriple).filter(KGTriple.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(ConversationSummary).filter(ConversationSummary.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(UserFact).filter(UserFact.user_id == user.id).delete(synchronize_session=False)
+    if database.vector_ready:  # the knowledge-base tables exist only where pgvector is on
+        db.query(DocumentChunk).filter(DocumentChunk.user_id == user.id).delete(synchronize_session=False)  # pieces first, then documents
+        db.query(Document).filter(Document.user_id == user.id).delete(synchronize_session=False)
     db.query(Attachment).filter(Attachment.user_id == user.id).delete(synchronize_session=False)
     db.query(Message).filter(Message.conversation_id.in_(chat_ids)).delete(synchronize_session=False)
     db.query(Conversation).filter(Conversation.user_id == user.id).delete(synchronize_session=False)

@@ -72,3 +72,26 @@ def _fresh_rate_limits():
     reset_limiter.clear()
     outbox.clear()
     yield
+
+
+@pytest.fixture()
+def fake_embedder(monkeypatch):
+    """Replaces the Gemini embedding calls with the offline fake: no key, no network, no cost. Counts the calls it gets."""
+    from backend.app.core.config import settings
+    from backend.app.llm.embeddings import embedder
+    from tests.rag_helpers import fake_embed
+
+    calls = {"documents": [], "query": []}
+
+    async def docs(texts):
+        calls["documents"].append(list(texts))
+        return [fake_embed(t) for t in texts]
+
+    async def query(text):
+        calls["query"].append(text)
+        return fake_embed(text)
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "fake-key-for-tests")
+    monkeypatch.setattr(embedder, "embed_documents", docs)
+    monkeypatch.setattr(embedder, "embed_query", query)
+    return calls

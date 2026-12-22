@@ -85,6 +85,35 @@ class AttachmentInfo(BaseModel):
         from_attributes = True
 
 
+class DocumentInfo(BaseModel):
+    id: str
+    filename: str
+    size_bytes: int
+    status: str  # "processing" | "ready" | "failed"
+    error: Optional[str] = None  # a plain sentence when status is "failed"
+    chunk_count: int = 0
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class DocumentList(BaseModel):
+    documents: List[DocumentInfo]
+    max_documents: int
+    max_file_mb: int
+    max_chunks: int
+    available: bool = True  # False when this server has no vector database (the knowledge base is switched off)
+
+
+class SourceInfo(BaseModel):
+    document_id: str
+    filename: str
+    position: int
+    snippet: str
+    score: float
+
+
 class MessageResponse(BaseModel):
     id: str
     conversation_id: str
@@ -94,6 +123,7 @@ class MessageResponse(BaseModel):
     created_at: datetime
     attachments: List[AttachmentInfo] = []
     feedback: Optional[str] = None
+    sources: Optional[List[SourceInfo]] = None  # the document pieces a reply was based on (only replies that used the knowledge base)
 
     class Config:
         from_attributes = True
