@@ -46,6 +46,12 @@
   transition: border-color var(--dur-1) var(--ease-out);
 }
 .sb .sb-search:hover { border-color: var(--text-2); }
+.sb .sb-knowledge {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; height: var(--h-36); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--fs-13); text-align: left; color: var(--text-2); background: transparent;
+  border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer;
+}
+.sb .sb-knowledge:hover { background: var(--row-hover); color: var(--text); }
 .sb-search__label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* ---------- Scroll area: thin scrollbar on hover, edge fades only where there is more ---------- */

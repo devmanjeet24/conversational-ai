@@ -1,0 +1,45 @@
+/* ==========================================================================
+   KNOWLEDGE BASE dialog. Tokens only, no gradients. Opens as a native <dialog> (focus trap and Esc from the browser).
+   ========================================================================== */
+.ui-dialog.kb { width: min(560px, calc(100vw - var(--space-8))); padding: var(--space-5) var(--space-5) var(--space-6); }
+.kb__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.kb__title { margin: 0; font-size: var(--fs-22); font-weight: 400; }
+.kb__intro { margin: 0 0 var(--space-1); font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.kb__privacy { margin: 0 0 var(--space-4); font-size: var(--fs-13); color: var(--muted); }
+
+.kb__drop {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-4);
+  font-size: var(--fs-14); color: var(--text-2); background: var(--sunken); border: 1px dashed var(--control-border); border-radius: var(--r-md);
+}
+.kb__drop[data-drag] { border-color: var(--accent); background: var(--accent-soft); }
+.kb__drop[data-disabled] { opacity: .7; }
+.kb__drop > span { flex: 1; min-width: 0; }
+
+.kb__sending { margin: var(--space-3) 0 0; font-size: var(--fs-13); color: var(--muted); overflow-wrap: anywhere; }
+.kb__problems { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); list-style: none; font-size: var(--fs-13); color: var(--danger); background: var(--danger-soft); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.kb__notice { margin: var(--space-3) 0 0; font-size: var(--fs-13); color: var(--text-2); }
+
+.kb__count { margin: var(--space-5) 0 var(--space-2); }
+.kb__empty { margin: 0; padding: var(--space-4) 0; font-size: var(--fs-14); color: var(--muted); }
+.kb__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.kb__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.kb__row:first-child { border-top-color: transparent; }
+.kb__icon { color: var(--muted); }
+.kb__main { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.kb__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-14); font-weight: 500; }
+.kb__meta { font-size: var(--fs-12); color: var(--muted); }
+.kb__error { font-size: var(--fs-13); color: var(--danger); overflow-wrap: anywhere; }
+
+.kb__chip { display: inline-flex; align-items: center; height: var(--h-28); padding: 0 var(--space-2); font-size: var(--fs-12); border-radius: var(--r-chip); color: var(--text-2); background: var(--sunken); white-space: nowrap; }
+.kb__chip[data-status="ready"] { color: var(--success); background: var(--success-soft); }
+.kb__chip[data-status="failed"] { color: var(--danger); background: var(--danger-soft); }
+/* a small dot beats next to "Reading…": the words themselves stay at full strength so their contrast never dips */
+.kb__chip[data-status="processing"]::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .kb__chip[data-status="processing"]::before { animation: kb-pulse 1.2s ease-in-out infinite; } }
+@keyframes kb-pulse { 50% { opacity: .25; } }
+.kb__confirm { display: inline-flex; gap: var(--space-1); }
+
+@media (max-width: 480px) {
+  .kb__row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .kb__chip { grid-column: 2; justify-self: start; }
+}

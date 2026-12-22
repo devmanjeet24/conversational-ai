@@ -50,6 +50,19 @@ html[data-motion="reduced"] .messages[data-reveal] .m-turn { animation: none !im
   background: var(--sunken); border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl);
 }
 /* "Remembered" chips under a reply: what the memory picked up from the message above it */
+.m-sources { display: flex; flex-direction: column; gap: var(--space-1); margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-12); color: var(--muted); }
+.m-sources__toggle { display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start; max-width: 100%; min-height: var(--h-28); padding: 0 var(--space-2); font: inherit; color: var(--text-2); background: var(--sunken); border: 0; border-radius: var(--r-chip); cursor: pointer; }
+.m-sources__toggle:hover { color: var(--text); }
+.m-sources__label { flex: none; font-weight: 500; }
+.m-sources__files { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.m-sources__chev { flex: none; transition: transform 160ms var(--ease-out); }
+.m-sources__toggle[aria-expanded="true"] .m-sources__chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .m-sources__chev { transition: none; } }
+.m-sources__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.m-sources__item { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 var(--space-2); padding: var(--space-2) var(--space-3); background: var(--sunken); border-radius: var(--r-md); }
+.m-sources__file { font-weight: 500; color: var(--text-2); overflow-wrap: anywhere; }
+.m-sources__place { color: var(--muted); }
+.m-sources__snippet { grid-column: 1 / -1; margin-top: 2px; color: var(--text-2); line-height: 1.45; overflow-wrap: anywhere; }
 .m-learned { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-12); color: var(--muted); }
 .m-learned__label { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-1); }
 .m-learned__chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; height: var(--h-28); padding: 0 var(--space-2); gap: var(--space-1); color: var(--text-2); background: var(--sunken); border-radius: var(--r-chip); }

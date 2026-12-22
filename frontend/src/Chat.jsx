@@ -27,6 +27,7 @@ import ShareDialog from "./topbar/ShareDialog.jsx";
 import { parseRoute, pathFor } from "./route.js";
 const CommandPalette = lazy(() => import("./sidebar/CommandPalette.jsx"));
 const ShortcutsDialog = lazy(() => import("./sidebar/ShortcutsDialog.jsx"));
+const KnowledgeDialog = lazy(() => import("./knowledge/KnowledgeDialog.jsx"));
 import TopBar from "./topbar/TopBar.jsx";
 import MemoryPanel from "./memory/MemoryPanel.jsx";
 import { EXPORT_FORMATS, MEMORY_EXPORTS, download, fileName, render, renderMemory } from "./topbar/exportChat.js";
@@ -75,11 +76,13 @@ export default function Chat() {
   const [switching, setSwitching] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Rarely used layers load on first open, then stay mounted so they can animate out
   const seen = useRef({});
   if (settingsOpen) seen.current.settings = true;
   if (shortcutsOpen) seen.current.shortcuts = true;
+  if (knowledgeOpen) seen.current.knowledge = true;
   if (paletteOpen) seen.current.palette = true;
   const [removing, setRemoving] = useState([]); // [{ id, view }] rows collapsed while their Undo toast is showing
   const [loadingList, setLoadingList] = useState(true);
@@ -842,6 +845,7 @@ export default function Chat() {
       onViewChange={setShowArchived}
       onOpenSettings={() => setSettingsOpen(true)}
       onOpenShortcuts={() => setShortcutsOpen(true)}
+      onOpenKnowledge={() => setKnowledgeOpen(true)}
       onLogout={logoutNow}
       list={{
         conversations: loadingList ? [] : conversations,
@@ -1000,6 +1004,11 @@ export default function Chat() {
           <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} mod={mod} keys={keys} />
         </Suspense>
       )}
+      {seen.current.knowledge && (
+        <Suspense fallback={null}>
+          <KnowledgeDialog open={knowledgeOpen} onClose={() => setKnowledgeOpen(false)} />
+        </Suspense>
+      )}
       {seen.current.palette && (
         <Suspense fallback={null}>
       <CommandPalette
@@ -1014,6 +1023,7 @@ export default function Chat() {
           { id: "new", label: "New chat", icon: "plus", shortcut: keys.newChat, run: newChat },
           { id: "theme", label: "Toggle theme", icon: "sun", run: () => cycleTheme() },
           { id: "settings", label: "Open settings", icon: "settings", run: () => setSettingsOpen(true) },
+          { id: "knowledge", label: "Open knowledge base", icon: "book", run: () => setKnowledgeOpen(true) },
           ...(active ? [{ id: "export", label: "Export chat", icon: "export", run: () => exportChat() }] : []),
           ...(active ? [{ id: "memory", label: "Toggle memory panel", icon: "memory", shortcut: `${mod}.`, run: shell.toggleMemory }] : []),
           { id: "logout", label: "Log out", icon: "logout", run: logoutNow },

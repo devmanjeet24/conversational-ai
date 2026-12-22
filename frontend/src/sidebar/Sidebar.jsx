@@ -31,6 +31,7 @@ export default function Sidebar({
   list, // props for <ConversationList>
   onOpenSettings,
   onOpenShortcuts,
+  onOpenKnowledge,
   onLogout,
 }) {
   const { preference, setPreference } = useTheme();
@@ -109,6 +110,11 @@ export default function Sidebar({
           <Icon name="search" />
           <span className="sb-search__label">Search chats and commands</span>
           <Kbd aria-hidden="true">{keys.search}</Kbd>
+        </button>
+
+        <button type="button" className="sb-knowledge" onClick={onOpenKnowledge} aria-haspopup="dialog">
+          <Icon name="book" />
+          <span className="sb-search__label">Knowledge base</span>
         </button>
 
         <Segmented label="Show" size="sm" options={VIEWS} value={showArchived ? "archived" : "chats"} onChange={(v) => onViewChange(v === "archived")} />

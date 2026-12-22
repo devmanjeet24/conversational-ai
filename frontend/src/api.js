@@ -93,6 +93,14 @@ export const api = {
   shareCreate: (id) => request(`/api/conversations/${id}/share`, { method: "POST" }),
   shareStop: (id) => request(`/api/conversations/${id}/share`, { method: "DELETE" }),
   sharedChat: (token) => request(`/api/shared/${encodeURIComponent(token)}`, { auth: false }),
+  // knowledge base: documents that are searched when you ask about them
+  documents: () => request("/api/documents"),
+  uploadDocument: (file) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return request("/api/documents", { method: "POST", form });
+  },
+  deleteDocument: (id) => request(`/api/documents/${id}`, { method: "DELETE" }),
   deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
   // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)
   attachmentBlob: async (id) => {

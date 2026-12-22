@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { AiAvatar, Button, Icon, IconButton, IconSwap, Menu, Tooltip } from "../ui";
 import { parseDate } from "../sidebar/grouping.js";
 import { copyText } from "./clipboard.js";
@@ -124,6 +124,35 @@ function Learned({ items, onForget }) {
   );
 }
 
+// The document pieces a reply was based on: a one-line summary that opens into file, place and a short snippet for each.
+function Sources({ items }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const files = [...new Set(items.map((s) => s.filename))];
+  const summary = files.length > 2 ? `${files.slice(0, 2).join(", ")} +${files.length - 2}` : files.join(", ");
+  return (
+    <div className="m-sources" role="group" aria-label="Sources for this reply">
+      <button type="button" className="m-sources__toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)}>
+        <Icon name="book" size={14} />
+        <span className="m-sources__label">Sources ({items.length})</span>
+        <span className="m-sources__files">{summary}</span>
+        <Icon name="chevronDown" size={14} className="m-sources__chev" />
+      </button>
+      {open && (
+        <ol id={listId} className="m-sources__list">
+          {items.map((s, i) => (
+            <li className="m-sources__item" key={`${s.document_id}-${s.position}-${i}`} title={`Match ${Math.round(s.score * 100)}%`}>
+              <span className="m-sources__file">{s.filename}</span>
+              <span className="m-sources__place">part {s.position + 1}</span>
+              <span className="m-sources__snippet">{s.snippet}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 // Reads the reply out loud (and stops). Not shown in browsers that cannot speak.
 function ReadAloud({ id, getBody }) {
   const [reading, toggle] = useReadAloud(id, () => speakableText(getBody()));
@@ -216,6 +245,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
           <Markdown text={message.content} streaming={streaming} fresh={fresh} marks={marks} dot={dot} />
         </div>
       ) : null}
+      {!streaming && message.sources?.length > 0 && <Sources items={message.sources} />}
       {!streaming && learned?.length > 0 && <Learned items={learned} onForget={onForget} />}
       {!streaming && message.content && (
         <div className="m-actions">
