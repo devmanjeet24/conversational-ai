@@ -136,7 +136,7 @@ def test_a_document_with_too_many_pieces_fails_instead_of_being_half_indexed(cli
     assert d["status"] == "failed" and d["error"] == knowledge.TOO_LONG and chunks_of(d["id"]) == []
 
 
-def test_an_embedding_failure_marks_the_document_failed_with_a_fixed_sentence_and_stores_nothing(client, user, monkeypatch):
+def test_an_embedding_failure_marks_the_document_failed_and_keeps_only_the_text(client, user, monkeypatch):
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "fake-key-for-tests")
 
     async def boom(texts):
@@ -144,7 +144,8 @@ def test_an_embedding_failure_marks_the_document_failed_with_a_fixed_sentence_an
     monkeypatch.setattr(embedder, "embed_documents", boom)
     upload(client, user)
     [d] = docs(client, user)
-    assert d["status"] == "failed" and d["error"] == REASON_TEXT["rate_limit"] and chunks_of(d["id"]) == []
+    assert d["status"] == "failed" and d["error"] == REASON_TEXT["rate_limit"] and d["can_retry"] is True
+    assert chunks_of(d["id"]) and all(c.embedding is None for c in chunks_of(d["id"]))  # kept for Retry; never searched (see test_rag_lookup_finish)
 
 
 def test_any_other_crash_is_reported_plainly_and_never_leaks(client, user, monkeypatch, caplog):
@@ -164,7 +165,7 @@ def test_any_other_crash_is_reported_plainly_and_never_leaks(client, user, monke
 def test_at_most_20_documents_per_account(client, user, fake_embedder, monkeypatch):
     monkeypatch.setattr(settings, "RAG_MAX_DOCUMENTS", 2)
     for i in range(2):
-        assert upload(client, user, f"d{i}.txt").status_code == 202
+        assert upload(client, user, f"d{i}.txt", RESUME + str(i).encode()).status_code == 202
     r = upload(client, user, "d3.txt")
     assert r.status_code == 409 and "2 documents" in r.json()["detail"] and len(docs(client, user)) == 2
 

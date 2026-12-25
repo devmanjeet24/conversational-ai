@@ -1,4 +1,4 @@
-"""Knowledge base: indexing an uploaded document (read it, cut it, embed the pieces, store them) and keeping the shelf tidy.
+"""Knowledge base: indexing an uploaded document (read it, cut it, save the pieces, embed them) and keeping the shelf tidy.
 
 Runs after the upload has already been answered, so a big file never makes the page wait. The slow parts that hold the CPU
 (PDF reading, cutting) and the database writes run in a worker thread, so the event loop (every other person's chat) keeps moving.
@@ -21,17 +21,18 @@ logger = logging.getLogger(__name__)
 
 NO_TEXT = "No readable text was found in this file."
 TOO_LONG = "This document is too long. Split it into smaller files."
-BROKEN = "Something went wrong while reading this file. Please try again."
+BROKEN = "Something went wrong while indexing this file. Please try again."
 INTERRUPTED = "The server restarted while this file was being read. Please upload it again."
+INTERRUPTED_RETRY = "The server restarted while this file was being indexed. Press Retry to finish it."
 IMAGE_REFUSED = "Images cannot go in the knowledge base. Upload a PDF or a text file."
 
 
-def _set_status(document_id: str, status: str, error: Optional[str] = None, chunk_count: int = 0) -> None:
+def _set_status(document_id: str, status: str, error: Optional[str] = None) -> None:
     db = SessionLocal()
     try:
         doc = db.get(Document, document_id)
         if doc:  # it may have been deleted while it was being read
-            doc.status, doc.error, doc.chunk_count = status, error, chunk_count
+            doc.status, doc.error = status, error  # chunk_count stays: it says whether the text was saved
             db.commit()
     finally:
         db.close()
@@ -56,23 +57,65 @@ def _extract_and_cut(filename: str, data: bytes):
     return chunks, None
 
 
-def _store(document_id: str, user_id: str, chunks, vectors) -> bool:
-    """Save the pieces and mark the document ready, in one transaction. False if the document was deleted meanwhile."""
+def _save_pieces(document_id: str, user_id: str, chunks) -> bool:
+    """Save the text pieces, still without vectors, all in one transaction. False if the document was deleted meanwhile.
+
+    They are saved BEFORE the embedding calls so that a failure there can be retried without uploading the file again.
+    Pieces of a document that is not "ready" are never searched."""
     db = SessionLocal()
     try:
         doc = db.get(Document, document_id)
         if not doc or doc.user_id != user_id:
             return False
         db.add_all([
-            DocumentChunk(document_id=document_id, user_id=user_id, position=c.position, text=c.text, token_count=c.token_count, embedding=v)
-            for c, v in zip(chunks, vectors)
+            DocumentChunk(document_id=document_id, user_id=user_id, position=c.position, text=c.text, token_count=c.token_count)
+            for c in chunks
         ])
-        doc.status, doc.error, doc.chunk_count = "ready", None, len(chunks)
+        doc.chunk_count = len(chunks)
         db.commit()
         return True
     except Exception:
         db.rollback()
         raise
+    finally:
+        db.close()
+
+
+def _next_pieces(document_id: str, user_id: str):
+    """[(id, text)] of the next pieces that have no vector yet, at most one batch."""
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(DocumentChunk.id, DocumentChunk.text)
+            .filter(DocumentChunk.document_id == document_id, DocumentChunk.user_id == user_id, DocumentChunk.embedding.is_(None))
+            .order_by(DocumentChunk.position).limit(max(1, settings.EMBED_BATCH)).all()
+        )
+        return [(r.id, r.text) for r in rows]
+    finally:
+        db.close()
+
+
+def _save_vectors(ids, vectors) -> None:
+    db = SessionLocal()
+    try:
+        by_id = dict(zip(ids, vectors))
+        for row in db.query(DocumentChunk).filter(DocumentChunk.id.in_(ids)).all():
+            row.embedding = by_id[row.id]
+        db.commit()
+    finally:
+        db.close()
+
+
+def _finish(document_id: str) -> bool:
+    """Mark the document ready. False if it was deleted meanwhile."""
+    db = SessionLocal()
+    try:
+        doc = db.get(Document, document_id)
+        if not doc:
+            return False
+        doc.status, doc.error = "ready", None
+        db.commit()
+        return True
     finally:
         db.close()
 
@@ -86,17 +129,22 @@ def _drop_chunks(document_id: str) -> None:
         db.close()
 
 
-async def ingest_document(document_id: str, user_id: str, filename: str, data: bytes) -> None:
-    """Index one uploaded document. Never raises: every outcome ends in the document's status."""
+async def _embed_pieces(document_id: str, user_id: str) -> None:
+    """Give every piece that has no vector one, batch by batch (finished batches stay saved), then mark the document ready."""
+    while True:
+        batch = await run_in_threadpool(_next_pieces, document_id, user_id)
+        if not batch:
+            break
+        vectors = await embedder.embed_documents([text for _, text in batch])
+        await run_in_threadpool(_save_vectors, [i for i, _ in batch], vectors)
+    if not await run_in_threadpool(_finish, document_id):  # deleted while it was being indexed: nothing may stay behind
+        await run_in_threadpool(_drop_chunks, document_id)
+
+
+async def _or_failed(document_id: str, work) -> None:
+    """Run the indexing work. Never raises: a problem ends in the document's status as one plain sentence."""
     try:
-        set_usage_context(user_id, None)  # the embedding calls are written down for this person
-        chunks, problem = await run_in_threadpool(_extract_and_cut, filename, data)
-        if problem:
-            return await run_in_threadpool(_set_status, document_id, "failed", problem)
-        vectors = await embedder.embed_documents([c.text for c in chunks])
-        stored = await run_in_threadpool(_store, document_id, user_id, chunks, vectors)
-        if not stored:  # deleted while it was being indexed: nothing may stay behind
-            await run_in_threadpool(_drop_chunks, document_id)
+        await work
     except EmbeddingError as e:
         logger.warning("Indexing a document failed: embedding (%s)", e.reason)
         await run_in_threadpool(_set_status, document_id, "failed", e.text)
@@ -108,11 +156,34 @@ async def ingest_document(document_id: str, user_id: str, filename: str, data: b
             logger.error("Could not mark a document as failed")
 
 
+async def ingest_document(document_id: str, user_id: str, filename: str, data: bytes) -> None:
+    """Index one uploaded document. Never raises: every outcome ends in the document's status."""
+    async def work():
+        set_usage_context(user_id, None)  # the embedding calls are written down for this person
+        chunks, problem = await run_in_threadpool(_extract_and_cut, filename, data)
+        if problem:
+            return await run_in_threadpool(_set_status, document_id, "failed", problem)
+        if await run_in_threadpool(_save_pieces, document_id, user_id, chunks):
+            await _embed_pieces(document_id, user_id)
+    await _or_failed(document_id, work())
+
+
+async def retry_document(document_id: str, user_id: str) -> None:
+    """Finish a failed document whose text was already saved: only the pieces without a vector are sent. Never raises."""
+    async def work():
+        set_usage_context(user_id, None)
+        await _embed_pieces(document_id, user_id)
+    await _or_failed(document_id, work())
+
+
 def fail_interrupted() -> int:
     """At startup: documents still "processing" belong to a server that stopped, so they can never finish. Mark them failed."""
     db = SessionLocal()
     try:
-        n = db.query(Document).filter(Document.status == "processing").update(
+        stuck = db.query(Document).filter(Document.status == "processing")
+        n = stuck.filter(Document.chunk_count > 0).update(
+            {Document.status: "failed", Document.error: INTERRUPTED_RETRY}, synchronize_session=False)
+        n += stuck.filter(Document.chunk_count == 0).update(
             {Document.status: "failed", Document.error: INTERRUPTED}, synchronize_session=False)
         db.commit()
         return n

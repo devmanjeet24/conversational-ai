@@ -137,6 +137,7 @@ _ADDED_COLUMNS = [
     ("messages", "feedback", "VARCHAR(4)", False),
     ("messages", "sources", "JSON", False),
     ("messages", "tools", "JSON", False),
+    ("documents", "content_hash", "VARCHAR(64)", False),
     ("conversations", "share_token", "VARCHAR(64)", True),
     ("conversations", "shared_at", "TIMESTAMP WITH TIME ZONE", False),
 ]

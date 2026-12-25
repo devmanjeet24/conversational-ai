@@ -1,7 +1,8 @@
 """Embeddings: turning text into a vector (a list of 768 numbers that stands for its meaning), with Gemini.
 
 Two jobs, two "task types" (Gemini makes slightly different vectors for each, so a question lands near the pieces that answer it):
-  - embed_documents: the pieces of an uploaded file. Runs in the background, in batches, patient (30 s per batch, one retry).
+  - embed_documents: the pieces of an uploaded file. Runs in the background, in batches, patient (30 s per batch; one retry, or
+    up to 3 with growing waits when the service says "too many requests").
   - embed_query: the question of a chat message. Runs while the person waits, so it is impatient (8 s, no retry).
 
 Both either return vectors or raise EmbeddingError. They never return made-up numbers and never leak the provider's error text:
@@ -10,6 +11,7 @@ search means the chat answers without documents; a failed document ends as "fail
 """
 import asyncio
 import logging
+import random
 from typing import List, Optional
 
 from backend.app.core.config import settings
@@ -27,6 +29,19 @@ REASON_TEXT = {
     "error": "The embedding service did not answer.",
 }
 _TRANSIENT = ("timeout", "rate_limit", "busy")
+_RATE_LIMIT_WAITS = (5.0, 15.0, 30.0)  # seconds before try 2, 3, 4...: a per-minute quota needs time, asking again at once only makes it worse
+
+
+def retry_wait(reason: str, attempt: int) -> Optional[float]:
+    """Seconds to wait before trying again after failed try number `attempt` (from 1), or None to give up."""
+    if reason == "rate_limit":
+        if attempt >= settings.EMBED_RATE_LIMIT_ATTEMPTS:
+            return None
+        base = _RATE_LIMIT_WAITS[min(attempt, len(_RATE_LIMIT_WAITS)) - 1]
+        return base + random.uniform(0, base * 0.2)  # a little randomness, so several documents do not all come back at the same moment
+    if reason in _TRANSIENT and attempt == 1:
+        return 1.5
+    return None
 
 
 async def _pause(seconds: float) -> None:
@@ -102,8 +117,9 @@ class Embedder:
         return out
 
     async def _batch_with_retry(self, batch: List[str]) -> List[List[float]]:
-        last = "error"
-        for attempt in (1, 2):
+        attempt = 0
+        while True:
+            attempt += 1
             try:
                 vectors = await asyncio.wait_for(
                     self._client().aembed_documents(batch, task_type="RETRIEVAL_DOCUMENT", output_dimensionality=settings.EMBED_DIM),
@@ -117,11 +133,10 @@ class Embedder:
             except Exception as e:
                 last = reason_of(e)
             logger.warning("Embedding a batch of %d failed (%s), attempt %d", len(batch), last, attempt)
-            if attempt == 1 and last in _TRANSIENT:
-                await _pause(1.5)
-                continue
-            break
-        raise EmbeddingError(last)
+            wait = retry_wait(last, attempt)
+            if wait is None:
+                raise EmbeddingError(last)
+            await _pause(wait)
 
     async def embed_query(self, text: str) -> List[float]:
         """The vector of a question. Raises EmbeddingError quickly instead of making the chat wait."""

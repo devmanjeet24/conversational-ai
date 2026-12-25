@@ -208,9 +208,14 @@ class Document(Base):
     size_bytes = Column(Integer, nullable=False, default=0)
     status = Column(String(12), nullable=False, default="processing")  # "processing" | "ready" | "failed"
     error = Column(String(200), nullable=True)  # a fixed plain sentence when status is "failed", never provider error text
-    chunk_count = Column(Integer, nullable=False, default=0)
+    chunk_count = Column(Integer, nullable=False, default=0)  # pieces saved. On a failed document: > 0 means the text was read, so it can be retried
+    content_hash = Column(String(64), nullable=True)  # SHA-256 of the file, to notice the same file again (NULL on documents from before this existed)
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=get_utc_now, onupdate=get_utc_now, nullable=False)
+
+    @property
+    def can_retry(self) -> bool:
+        return self.status == "failed" and (self.chunk_count or 0) > 0
 
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")  # the ORM deletes the pieces itself, so it also works where the database does not enforce foreign keys (SQLite)
 

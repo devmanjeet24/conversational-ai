@@ -27,7 +27,7 @@ class Settings:
     
     # Primary LLM: Google Gemini (Chat Streaming)
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     
     # Secondary Utility LLM: Groq (Extraction, Summaries, KG)
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
@@ -75,6 +75,7 @@ class Settings:
     EMBED_BATCH: int = int(os.getenv("EMBED_BATCH", "50"))  # pieces sent to the embedding service in one request
     EMBED_QUERY_TIMEOUT: float = float(os.getenv("EMBED_QUERY_TIMEOUT", "8"))  # seconds the chat waits to embed a question
     EMBED_BATCH_TIMEOUT: float = float(os.getenv("EMBED_BATCH_TIMEOUT", "30"))  # seconds for one batch while a document is indexed
+    EMBED_RATE_LIMIT_ATTEMPTS: int = int(os.getenv("EMBED_RATE_LIMIT_ATTEMPTS", "4"))  # tries for one batch when the service says "too many requests"
     EMBED_PRICE_INPUT: float = float(os.getenv("EMBED_PRICE_INPUT_PER_M", "0.15"))  # USD per million tokens, for the usage estimate only: check Google's price page
     RAG_MAX_FILE_BYTES: int = int(os.getenv("RAG_MAX_FILE_MB", "10")) * 1024 * 1024  # one knowledge-base file
     RAG_MAX_DOCUMENTS: int = int(os.getenv("RAG_MAX_DOCUMENTS", "20"))  # per account

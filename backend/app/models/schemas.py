@@ -93,6 +93,7 @@ class DocumentInfo(BaseModel):
     status: str  # "processing" | "ready" | "failed"
     error: Optional[str] = None  # a plain sentence when status is "failed"
     chunk_count: int = 0
+    can_retry: bool = False  # failed after its text was read: indexing can be tried again without a new upload
     created_at: datetime
 
     class Config:
