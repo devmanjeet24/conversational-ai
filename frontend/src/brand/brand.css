@@ -1,0 +1,103 @@
+/* Brand: mark, wordmark, lockup and logo motion. Tokens only (no hex).
+   Animated properties: transform and opacity only. Every loop is disabled under reduced motion. */
+
+/* ---------- Mark ---------- */
+.logo-mark { flex: none; color: var(--text); overflow: visible; }
+.logo-dot {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.logo-tail {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* ---------- Wordmark ---------- */
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4em;
+  font-family: var(--font-display);
+  font-size: 1em;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.wordmark__tag {
+  font-family: var(--font-mono);
+  font-size: .5em;            /* 10px at the 20px wordmark */
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+  padding: .1em .5em;         /* 1px 5px at md */
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+}
+
+/* ---------- Lockup ---------- */
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  font-size: var(--fs-wordmark);
+  line-height: 1;
+}
+.lockup--lg { font-size: var(--fs-28); }
+.lockup .logo-mark { width: 1.2em; height: 1.2em; }   /* 24px at md */
+.lockup--mark { gap: 0; }
+
+/* ---------- Motion (no-preference only) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. First load: dot 0 -> 1.15 -> 1, 500ms, 150ms delay */
+  .logo-mark[data-intro="true"] .logo-dot {
+    animation: logo-intro 500ms var(--ease-out) 150ms backwards;
+  }
+
+  /* 2. Generating: the dot breathes (scale 1 -> 1.25 -> 1, opacity .7 -> 1), 1.2s, infinite */
+  .logo-mark[data-phase="breathing"] .logo-dot,
+  .logo-mark[data-phase="stopping"] .logo-dot {
+    animation: logo-breathe 1200ms var(--ease-in-out) infinite;
+  }
+  /* ...and ends smoothly: finish the breath, then ease opacity back to rest */
+  .logo-mark[data-phase="settling"] .logo-dot {
+    animation: logo-settle var(--dur-2) var(--ease-out) both;
+  }
+
+  /* 3. Hover over the lockup: the tail wiggles 6deg once, 300ms */
+  .lockup:hover .logo-tail,
+  .logo-mark:hover .logo-tail {
+    animation: logo-wiggle 300ms var(--ease-out);
+  }
+}
+
+@keyframes logo-intro {
+  0%   { transform: scale(0); }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes logo-breathe {
+  0%   { transform: scale(1);    opacity: .7; }
+  50%  { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1);    opacity: .7; }
+}
+@keyframes logo-settle {
+  from { opacity: .7; }
+  to   { opacity: 1; }
+}
+@keyframes logo-wiggle {
+  0%   { transform: rotate(0deg); }
+  35%  { transform: rotate(6deg); }
+  70%  { transform: rotate(-4deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Reduced motion: no loops. The live logo's dot only turns accent while generating. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark--live .logo-dot { fill: currentColor; }
+  .logo-mark--live[data-generating="true"] .logo-dot { fill: var(--accent); }
+}

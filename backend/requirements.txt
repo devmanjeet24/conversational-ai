@@ -1,0 +1,24 @@
+# Runtime dependencies. Lower bounds are the major versions this code was built and tested on.
+# LangChain is used only for message types (langchain-core) and the Gemini / Groq model wrappers.
+# The `langchain` main package, `groq`, `google-genai` and `httpx` are NOT listed: the code never imports them
+# (the two wrappers bring `groq` and `google-genai` themselves).
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+sqlalchemy>=2.0.0
+alembic>=1.16.0          # database migrations (backend/migrations)
+psycopg2-binary>=2.9.9
+tiktoken>=0.8.0
+langchain-core>=1.0.0
+langchain-google-genai>=4.0.0
+langchain-groq>=1.0.0
+python-dotenv>=1.0.1
+
+bcrypt>=4.2.0
+PyJWT>=2.9.0
+google-auth>=2.35.0
+requests>=2.32.0        # needed by google.auth.transport.requests (Google sign-in)
+python-multipart>=0.0.9 # needed by FastAPI for file uploads (never imported by our code)
+pypdf>=5.0.0
+certifi>=2024.2.2       # trusted certificates for the email sender (core/mailer.py)
+tzdata>=2024.1          # time zone names for the date tool (some systems ship none)

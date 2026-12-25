@@ -1,0 +1,65 @@
+/* ==========================================================================
+   LEGACY screen styles (Login / Chat). NOT yet redesigned.
+   The old variables are aliased to the new tokens so these screens keep working.
+   Delete this file once every screen uses tokens + primitives directly.
+   ========================================================================== */
+
+:root {
+  --panel: var(--surface);
+  --panel-2: var(--sunken);
+  --accent-text: var(--on-accent);
+  --danger-bg: var(--danger-soft);
+}
+
+button:not([class*="ui-"]) {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  padding: 7px 12px;
+  cursor: pointer;
+}
+button:not([class*="ui-"]):hover:not(:disabled) { border-color: var(--accent); }
+button:not([class*="ui-"]):disabled { opacity: 0.55; cursor: not-allowed; }
+button.primary:not([class*="ui-"]) { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button.primary:not([class*="ui-"]):hover:not(:disabled) { filter: brightness(1.08); }
+
+input:not([class*="ui-"]), select, textarea:not([class*="ui-"]) {
+  background: var(--panel);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-chip);
+  padding: 8px 10px;
+  width: 100%;
+}
+input:not([class*="ui-"]):focus, select:focus, textarea:not([class*="ui-"]):focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
+select { width: auto; }
+
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-12); }
+.center { text-align: center; }
+.pad { padding: 14px; }
+.chip {
+  display: inline-block; font-size: var(--fs-11); padding: 1px 8px; border-radius: var(--r-full);
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); margin-left: 4px;
+}
+.error { background: var(--danger-bg); color: var(--danger); padding: 9px 12px; border-radius: var(--r-chip); font-size: var(--fs-14); }
+.error.banner { margin: 10px 16px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.error.banner .ui-iconbtn { color: inherit; flex: none; }
+
+/* ---------- Auth ---------- */
+.center-screen { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.tabs { display: flex; gap: 6px; background: var(--panel-2); padding: 4px; border-radius: var(--r-md); margin-bottom: 14px; }
+.tabs button { flex: 1; border: none; background: transparent; padding: 7px; }
+.tabs button.active { background: var(--panel); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); font-weight: 600; }
+
+/* ---------- Layout ---------- */
+.btn-icon-label { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; }
+.btn-icon-label .icon { color: currentColor; }
+
+
+
+.content { flex: 1; display: flex; min-height: 0; }
+.chat { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+
+
+

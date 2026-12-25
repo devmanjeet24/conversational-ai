@@ -1,0 +1,36 @@
+/* 404 / error page and the offline banner. Tokens only. Animated: transform and opacity. */
+.status-page { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-6) var(--gutter); background: var(--bg); color: var(--text); }
+.status-page__col { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); width: 100%; max-width: 440px; }
+.status-page__code { margin: var(--space-4) 0 0; color: var(--muted); }
+.status-page__title { margin: 0; font-size: var(--fs-40); line-height: 1.1; font-weight: 400; text-wrap: balance; }
+.status-page__text { margin: 0; font-size: var(--fs-16); line-height: 1.55; text-wrap: pretty; }
+.status-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+@media (max-width: 719.98px) { .status-page__title { font-size: var(--fs-28); } }
+@media (prefers-reduced-motion: no-preference) {
+  .status-page__col > * { animation: fade-up var(--dur-4) var(--ease-out) backwards; }
+  .status-page__col > :nth-child(2) { animation-delay: 60ms; }
+  .status-page__col > :nth-child(3) { animation-delay: 120ms; }
+  .status-page__col > :nth-child(4) { animation-delay: 180ms; }
+  .status-page__col > :nth-child(5) { animation-delay: 240ms; }
+}
+
+.offline {
+  position: fixed; z-index: calc(var(--z-toast) - 1); top: max(var(--space-2), env(safe-area-inset-top)); left: 50%;
+  display: flex; align-items: center; gap: var(--space-2); max-width: calc(100vw - 2 * var(--space-4)); padding: 8px var(--space-4);
+  font-size: var(--fs-13); color: var(--text); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  transform: translate(-50%, calc(-100% - 16px)); opacity: 0; pointer-events: none;
+}
+.offline > svg { flex: none; color: var(--warn); }
+.offline[data-open] { transform: translate(-50%, 0); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .offline { transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out); }
+  .offline:not([data-open]) { transition-timing-function: var(--ease-in); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offline { transform: translate(-50%, 0); transition: opacity var(--dur-fade) linear; }
+}
+/* On phones the toasts are at the top too: they step below the banner while it is showing */
+@media (max-width: 719.98px) {
+  html[data-offline] .toasts { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 48px); }
+}

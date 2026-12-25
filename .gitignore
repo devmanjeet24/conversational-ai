@@ -1,0 +1,34 @@
+# Secrets: never commit real env files (keep only *.example)
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Local databases
+*.db
+
+.DS_Store
+.neon
+node_modules/
+dist/
+
+# Playwright output
+test-results/
+playwright-report/
+
+# QA output
+qa/shots*/
+test-results/
+playwright-report/
+
+# Test caches
+.pytest_cache/
+
+# Internal docs (keep local)
+docs/BACKEND.md

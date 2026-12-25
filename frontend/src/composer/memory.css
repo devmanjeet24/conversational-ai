@@ -1,0 +1,54 @@
+/* ==========================================================================
+   MEMORY CHIP in the message box, its popover, the five pictures, and the colour of each memory type.
+   Tokens only. Part of the Login / Home look (DESIGN.md exception).
+   ========================================================================== */
+
+/* One colour per memory type, reused by the chip, the sidebar dots, the Continue cards and the top bar */
+[data-mem] { --mem-c: var(--accent); }
+[data-mem="buffer"] { --mem-c: var(--ent-4); }
+[data-mem="summary"] { --mem-c: var(--ent-3); }
+[data-mem="entity"] { --mem-c: var(--ent-1); }
+[data-mem="kg"] { --mem-c: var(--ent-5); }
+[data-mem="hybrid"] { --mem-c: var(--accent); }
+.type-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--r-full); background: var(--mem-c); }
+
+/* ---------- The chip ---------- */
+.cmp .cmp__mem { flex: none; gap: 6px; max-width: 100%; padding-inline: var(--space-2); color: var(--text-2); }
+.cmp__mem-dot { flex: none; width: 8px; height: 8px; border-radius: var(--r-full); background: var(--mem-c); }
+.cmp__mem-key { color: var(--text-2); }
+.cmp__mem-val { color: var(--text); font-weight: 500; }
+.cmp .cmp__mem[aria-expanded="true"] { background: var(--row-hover); }
+@media (max-width: 479.98px) { .cmp__mem-key { display: none; } }
+
+/* ---------- The popover (top layer, built by ui/Menu with variant "listbox") ---------- */
+.mem-menu:popover-open { display: flex; flex-direction: column; gap: var(--space-1); }
+.mem-menu { width: min(380px, calc(100vw - 16px)); max-width: none; padding: var(--space-2); box-shadow: var(--glass-shadow), var(--shadow-pop); }
+.mem-menu .ui-menu__item { align-items: center; gap: var(--space-3); min-height: 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px solid transparent; border-radius: var(--r-lg); }
+.mem-menu .ui-menu__icon { display: grid; place-items: center; width: 72px; height: 52px; background: var(--sunken); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted); }
+.mem-menu .ui-menu__text { gap: 2px; }
+.mem-menu .ui-menu__name { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-14); font-weight: 500; }
+.mem-menu .ui-menu__desc { font-size: var(--fs-12); line-height: 1.4; color: var(--text-2); }
+.ui-menu__badge { padding: 1px 7px; font-size: var(--fs-11); font-weight: 500; line-height: 16px; color: var(--on-accent); background: var(--accent); border-radius: var(--r-full); }
+/* selected: accent border, a soft glow, and the check */
+.mem-menu .ui-menu__item[aria-selected="true"] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.mem-menu .ui-menu__item[aria-selected="true"] .ui-menu__icon { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.mem-menu .ui-menu__check { color: var(--accent); }
+.mem-menu .ui-menu__item:hover:not(:disabled):not([aria-selected="true"]) { border-color: var(--border-strong); }
+.mem-menu .ui-menu__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- The five pictures ---------- */
+.mi { display: block; }
+.mi__box { fill: var(--surface); stroke: var(--control-border); stroke-width: 1; }
+.mi__box--hot { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); stroke: var(--accent); }
+.mi__bar { fill: var(--muted); }
+.mi__bar--hot { fill: var(--accent); }
+.mi__arrow { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mi__dot--1 { fill: var(--ent-1); }
+.mi__dot--2 { fill: var(--ent-2); }
+.mi__dot--5 { fill: var(--ent-5); }
+.mi__edge { fill: none; stroke: var(--control-border); stroke-width: 1.2; stroke-linecap: round; }
+.mi__node { fill: var(--surface); stroke: var(--control-border); stroke-width: 1.2; }
+.mi__node--hot { fill: var(--accent); stroke: var(--accent); }

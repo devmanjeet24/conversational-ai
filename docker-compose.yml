@@ -1,0 +1,61 @@
+# The whole app on this computer: PostgreSQL with pgvector, the migrations, the API and the website.
+#   cp .env.docker.example .env.docker        (once; then put your AI keys in it)
+#   docker compose up --build                 website http://localhost:8080, API http://localhost:8000
+#   docker compose down                       stop (add -v to delete the database too)
+name: conversational-ai
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:  # a local database that is not reachable from outside compose
+      POSTGRES_USER: cai
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: cai
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cai -d cai"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Its own step on purpose: the server never changes the schema, it only checks it
+  migrate:
+    build: ./backend
+    command: ["alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+    environment:
+      DATABASE_URL: &database postgresql://cai:local-only@db:5432/cai
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: ./backend  # the same image as "migrate", so the second build is instant
+    env_file: .env.docker
+    environment:  # these win over .env.docker
+      DATABASE_URL: *database
+      DEBUG: "false"
+      COOKIE_SECURE: "false"  # http://localhost has no https
+      EMAIL_BACKEND: console
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      CORS_ORIGINS: http://localhost:8080
+      FRONTEND_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db:
