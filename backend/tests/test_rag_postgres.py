@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 
-pytestmark = pytest.mark.skipif(os.getenv("RUN_PG_TESTS") != "1", reason="opt-in: set RUN_PG_TESTS=1 (uses the database in backend/.env)")
+pytestmark = [pytest.mark.skipif(os.getenv("RUN_PG_TESTS") != "1", reason="opt-in: set RUN_PG_TESTS=1 (uses the database in backend/.env)"), pytest.mark.integration]
 
 
 @pytest.fixture()

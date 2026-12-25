@@ -197,7 +197,15 @@ test("welcome: the box sits under the greeting; the first send opens a chat and 
   expect(box.y).toBeGreaterThan(head.y + head.height - 1); // below the greeting
   expect(box.y).toBeLessThan(600); // roughly centred, not at the bottom
   await expect(page.locator(".cmp__hints")).not.toHaveAttribute("data-done", /.*/);
-  await page.route("**/api/conversations/*/messages", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 200, contentType: "text/event-stream", body: sse(["Hello from the mock."]) }) : r.continue()));
+  let sent = false;
+  await page.route("**/api/conversations/*/messages", (r) => (r.request().method() === "POST" ? (sent = true, r.fulfill({ status: 200, contentType: "text/event-stream", body: sse(["Hello from the mock."]) })) : r.continue()));
+  // The app reloads the chat after a reply. The mocked reply was never saved, so the reload must be mocked too (else the message vanishes again)
+  await page.route(/\/api\/conversations\/[\w-]+$/, async (r) => {
+    if (r.request().method() !== "GET") return r.continue();
+    const real = await (await r.fetch()).json();
+    const msg = (id, role, content) => ({ id, conversation_id: real.id, role, content, token_count: 5, created_at: new Date().toISOString(), attachments: [], feedback: null, sources: null, tools: null });
+    return r.fulfill({ json: { ...real, messages: sent ? [msg("m1", "user", "Hi from the welcome screen"), msg("m2", "assistant", "Hello from the mock.")] : real.messages } });
+  });
   await area(page).fill("Hi from the welcome screen");
   await recordAnimations(page);
   await page.keyboard.press("Enter");

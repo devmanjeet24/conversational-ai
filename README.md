@@ -61,6 +61,7 @@ Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Ent
 |---|---|
 | `frontend/` | React + Vite app (jo browser mein dikhti hai) |
 | `backend/` | FastAPI server (login, chats, memory, AI calls) |
+| `TESTING.md`, `scripts/test.sh` | Testing ki guide, aur saare tests ki ek command |
 | `backend/tests/` | Backend ke automatic tests |
 | `frontend/e2e/` | Browser tests (Playwright) |
 | `DESIGN.md` | Design ke saare rules (colours, sizes, animations) |
@@ -99,36 +100,17 @@ cd frontend && npm run dev
 
 ## Test kaise karein
 
-### 1. Backend ke tests (sabse tez, 25 second)
+Ek hi command, project ki root se (poori jaankari aur "kis feature ka test kahan hai" [TESTING.md](TESTING.md) mein):
 
 ```bash
-cd backend && ../.venv/bin/python -m pytest -q
+scripts/test.sh unit          # sabse tez
+scripts/test.sh integration   # backend API
+scripts/test.sh e2e           # asli browser
+scripts/test.sh all           # teeno, isi order mein
 ```
 
-Ye ek alag temporary database aur nakli AI use karte hain. **Aapka asli database nahi chhuate aur AI ka paisa kharch nahi hota.** Kuch bhi fail ho to ye command batayega kaun sa test aur kyu.
+**Aapka asli database kabhi nahi chhuta:** har stage apna temporary database banata hai. Browser tests ke liye port 8000 aur 4173 khaali rakho, script apna backend khud chalati aur band karti hai.
 
-### 2. Frontend ke unit tests (1 second)
-
-```bash
-cd frontend && npm test
-```
-
-### 3. Browser tests (lagbhag 3 minute)
-
-Ye asli browser kholte hain aur click karke dekhte hain. **Backend (`:8000`) chalu hona chahiye.**
-
-```bash
-cd frontend
-npx playwright install chromium            # sirf pehli baar
-npx playwright test                        # saare tests
-npx playwright test e2e/settings.spec.js   # sirf ek file
-```
-
-Agar `playwright install` nahi karna, to apna Chrome use karo:
-`CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npx playwright test`
-
-Ye tests apne temporary accounts banate hain aur khatam hone par delete kar dete hain.
-Agar aapke `backend/.env` mein asli email (`EMAIL_BACKEND=smtp` ya `resend`) set hai, to email verification on ho jaati hai aur wo accounts "Confirm your email" par atak jaate hain. Tests ke liye backend ko aise chalao (project ki root se): `REQUIRE_EMAIL_VERIFICATION=false .venv/bin/python -m uvicorn backend.app.main:app --port 8000`
 Agar design jaan-boojhkar badla ho aur screenshot tests fail hon, to: `npx playwright test e2e/visual.spec.js --update-snapshots`.
 
 ### 4. Production build check

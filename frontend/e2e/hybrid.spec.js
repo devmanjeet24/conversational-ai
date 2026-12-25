@@ -51,6 +51,7 @@ test("a Hybrid chat shows Hybrid in the top bar and uses all three memory tabs",
 test("Hybrid can be chosen from the command palette", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 2 })).toBeVisible(); // the app is up
+  await page.waitForTimeout(300); // the shortcut is listened for just after the first paint
   await page.keyboard.press("Control+k");
   const d = page.locator("dialog.palette");
   await expect(d.getByRole("combobox")).toBeFocused();

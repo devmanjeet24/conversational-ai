@@ -23,6 +23,28 @@ from fastapi.testclient import TestClient  # noqa: E402
 from backend.app.main import app  # noqa: E402
 
 
+def _needs(item, name, seen=None):
+    """Every fixture a test asks for by name, and the ones those ask for (not the automatic ones, which every test gets)."""
+    seen = set() if seen is None else seen
+    if name not in seen:
+        seen.add(name)
+        for d in item._fixtureinfo.name2fixturedefs.get(name, ())[-1:]:
+            for n in d.argnames:
+                _needs(item, n, seen)
+    return seen
+
+
+def pytest_collection_modifyitems(items):
+    """Marks every test "unit" or "integration", so nobody has to remember to. Run one kind with:  pytest -m unit"""
+    for item in items:
+        if item.get_closest_marker("unit") or item.get_closest_marker("integration"):
+            continue  # a test may say it itself
+        needs = set()
+        for name in item._fixtureinfo.argnames:
+            _needs(item, name, needs)
+        item.add_marker("integration" if "client" in needs else "unit")
+
+
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app) as c:  # runs startup: creates tables, seeds the built-in personas

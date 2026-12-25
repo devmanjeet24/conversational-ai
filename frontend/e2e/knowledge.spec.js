@@ -92,7 +92,9 @@ test("it also opens from the command palette", async ({ page }) => {
   await mockDocs(page);
   await page.goto("/");
   await page.locator(".sb-search").focus();
+  await page.waitForTimeout(300); // the shortcut is listened for just after the first paint
   await page.keyboard.press("Control+k");
+  await expect(page.locator("dialog.palette").getByRole("combobox")).toBeFocused();
   await page.keyboard.type("knowledge");
   await page.getByRole("option", { name: /Open knowledge base/ }).click();
   await expect(dialog(page)).toBeVisible();

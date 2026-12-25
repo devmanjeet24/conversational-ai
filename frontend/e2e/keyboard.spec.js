@@ -52,8 +52,16 @@ test("palette: Ctrl+K opens it with focus inside, Esc closes it and focus return
 });
 
 test("new chat by keyboard, type, send, and Stop ends a reply that never finishes", async ({ page }) => {
+  // New chat reuses an open chat that has no messages (see newchat.spec.js), so Alpha chat gets one here
+  await page.route(/\/api\/conversations\/[\w-]+$/, async (r) => {
+    if (r.request().method() !== "GET") return r.continue();
+    const real = await (await r.fetch()).json();
+    if (real.title !== "Alpha chat") return r.fulfill({ json: real });
+    return r.fulfill({ json: { ...real, messages: [{ id: "m1", conversation_id: real.id, role: "user", content: "An earlier message", token_count: 5, created_at: new Date().toISOString(), attachments: [], feedback: null, sources: null, tools: null }] } });
+  });
   await page.locator(".sb-row", { hasText: "Alpha chat" }).locator(".sb-row__main").click();
   await expect(page.locator(".stage")).toHaveAttribute("data-mode", "chat");
+  await expect(page.getByText("An earlier message")).toBeVisible();
   const rows = await page.locator("li.sb-row").count();
   await page.keyboard.press("Control+Shift+o"); // new chat: it is created and opened, with the cursor in the message box
   await expect(page.locator("li.sb-row")).toHaveCount(rows + 1);
@@ -135,7 +143,8 @@ test("200% zoom (720px wide) and the 18px text size keep every screen free of ho
   await page.evaluate(() => localStorage.setItem("cai_prefs", JSON.stringify({ textSize: 18 })));
   await page.setViewportSize({ width: 720, height: 450 }); // 1440 x 900 at 200%
   await page.reload();
-  await page.waitForSelector(".sb-row, .welcome__head");
+  await expect(page.locator(".welcome__head")).toBeVisible(); // not .sb-row: at this width the rows are in the closed drawer
+  await page.waitForTimeout(300); // the shortcut is listened for just after the first paint
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   expect(await fits()).toBe(true);
   await page.keyboard.press("Control+,");

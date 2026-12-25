@@ -349,8 +349,9 @@ test("names the memory knows get a dotted underline in replies, and hovering lin
   });
   await page.locator("#message-input").fill("tell me");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".m-turn--ai .ent-ref").first()).toBeVisible();
-  const ref = page.locator(".m-turn--ai .ent-ref").first();
+  // The saved reply (a1) takes the place of the streamed one: look at that one, not at a row that is about to be replaced
+  const ref = page.locator('[data-message-id="a1"] .ent-ref').first();
+  await expect(ref).toBeVisible();
   const st = await ref.evaluate((e) => { const cs = getComputedStyle(e); return { line: cs.textDecorationLine, style: cs.textDecorationStyle, ent: e.dataset.ent }; });
   expect(st).toEqual({ line: "underline", style: "dotted", ent: "priya" });
   expect(await page.locator(".m-turn--ai code .ent-ref").count()).toBe(0);

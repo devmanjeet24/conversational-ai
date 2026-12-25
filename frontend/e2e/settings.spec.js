@@ -154,7 +154,8 @@ test("shortcuts and personas lists", async ({ page }) => {
 test("phones: the nav becomes a horizontal strip and rows stack", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.waitForSelector(".sb-row, .welcome__head");
+  await expect(page.locator(".welcome__head")).toBeVisible(); // not .sb-row: on a phone the rows are in the closed drawer
+  await page.waitForTimeout(300); // the shortcut is listened for just after the first paint
   await page.keyboard.press("Control+,");
   await expect(page.locator(".sp")).toBeVisible();
   const dir = await page.locator(".sp__nav").evaluate((e) => getComputedStyle(e).flexDirection);

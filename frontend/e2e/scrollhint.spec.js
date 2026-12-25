@@ -61,6 +61,7 @@ test("settings tab strip on a phone shows there are more tabs", async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: /open sidebar/i })).toBeVisible(); // the app has loaded
+  await page.waitForTimeout(300); // the shortcut is listened for just after the first paint
   await page.keyboard.press("Control+,");
   const nav = page.locator(".sp__nav");
   await expect(nav).toBeVisible();

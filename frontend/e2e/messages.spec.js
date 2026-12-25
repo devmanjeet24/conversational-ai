@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
+import { seedMessages } from "./seed.js";
 
 // Message rendering: markdown, code blocks, actions, error + Retry, autoscroll pill.
-// Needs the backend on :8000 and DATABASE_URL (read from backend/.env) to seed assistant messages; skipped otherwise.
+// Run with scripts/test.sh e2e: assistant messages are seeded into its throw-away database (see seed.js).
 const API = "http://localhost:8000";
 let token = "";
 let convId = "";
@@ -12,27 +11,27 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 const PY = Array.from({ length: 13 }, (_, i) => `def step_${i + 1}(x):\n    return x + ${i + 1}`).join("\n");
 const REPLY = `# Trip plan\n\nA **short** plan with \`inline code\` and a [link](https://example.com).\n\n- Rain jacket\n- Dry bag\n\n| City | Days |\n|------|------|\n| Goa | 3 |\n\n- [x] Tickets\n- [ ] Insurance\n\n\`\`\`python\n${PY}\n\`\`\`\n\n<script>window.__pwned = true</script>\n\nDone.`;
 
-function dbUrl() {
-  const env = fs.readFileSync(new URL("../../backend/.env", import.meta.url), "utf8");
-  return env.match(/^DATABASE_URL=(.*)$/m)[1];
-}
-
 test.beforeAll(async ({ request }) => {
   try {
     const r = await request.post(`${API}/api/auth/register`, { data: { email: `e2e-msg-${Date.now()}@example.com`, password: "E2eMessages#2026", name: "E2E Messages" } });
     token = (await r.json()).access_token || "";
     const c = await (await request.post(`${API}/api/conversations`, { headers: auth(), data: { persona_id: "general_assistant", memory_type: "buffer", title: "Rendering check" } })).json();
     convId = c.id;
-    const q = (s) => `'${s.replace(/'/g, "''")}'`;
-    const row = (role, text, mins) => `insert into messages (id, conversation_id, role, content, token_count, has_entity_definition, created_at) values (gen_random_uuid()::text, '${convId}', '${role}', ${q(text)}, 10, false, now() - interval '${mins} minutes');`;
-    execFileSync("psql", [dbUrl(), "-c", [row("user", "Plan a monsoon trip", 5), row("assistant", REPLY, 4), row("user", "Thanks", 3), row("assistant", "Pack light.", 2)].join("\n")], { stdio: "pipe" });
-  } catch {
+    const ago = (mins) => new Date(Date.now() - mins * 60_000);
+    seedMessages(convId, [
+      { role: "user", content: "Plan a monsoon trip", at: ago(5) },
+      { role: "assistant", content: REPLY, at: ago(4) },
+      { role: "user", content: "Thanks", at: ago(3) },
+      { role: "assistant", content: "Pack light.", at: ago(2) },
+    ]);
+  } catch (e) {
+    console.error(`messages.spec: setup failed, its tests will be skipped: ${e.message}`);
     token = "";
   }
 });
 
 test.beforeEach(async ({ page }) => {
-  test.skip(!token, "backend or psql not reachable");
+  test.skip(!token, "setup failed: run with scripts/test.sh e2e");
   await page.addInitScript((t) => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cai_token", t); sessionStorage.setItem("seeded", "1"); } }, token);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
