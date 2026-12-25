@@ -5,6 +5,7 @@ import { copyText } from "./clipboard.js";
 import { useFeedback } from "./feedback.js";
 import Markdown from "./Markdown.jsx";
 import Attachments from "./Attachments.jsx";
+import { toolLabel } from "../pipeline/steps.js";
 import { useToast } from "../toast/ToastProvider.jsx";
 import { readAloudSupported, speakableText, useReadAloud } from "../voice/speech.js";
 
@@ -153,6 +154,18 @@ function Sources({ items }) {
   );
 }
 
+// Which tools the answer used (names only: the server never keeps what was typed into them or what came back).
+function ToolsUsed({ items }) {
+  const labels = items.map((t) => `${toolLabel(t.name)}${t.ok === false ? " (failed)" : ""}`);
+  return (
+    <p className="m-tools" aria-label="Tools used for this reply">
+      <Icon name="wrench" size={14} />
+      <span className="m-tools__label">Tools</span>
+      <span className="m-tools__names">{labels.join(", ")}</span>
+    </p>
+  );
+}
+
 // Reads the reply out loud (and stops). Not shown in browsers that cannot speak.
 function ReadAloud({ id, getBody }) {
   const [reading, toggle] = useReadAloud(id, () => speakableText(getBody()));
@@ -245,6 +258,7 @@ function Message({ message, persona, latest = false, live = false, settling = fa
           <Markdown text={message.content} streaming={streaming} fresh={fresh} marks={marks} dot={dot} />
         </div>
       ) : null}
+      {!streaming && message.tools?.length > 0 && <ToolsUsed items={message.tools} />}
       {!streaming && message.sources?.length > 0 && <Sources items={message.sources} />}
       {!streaming && learned?.length > 0 && <Learned items={learned} onForget={onForget} />}
       {!streaming && message.content && (

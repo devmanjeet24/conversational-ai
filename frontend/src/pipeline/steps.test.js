@@ -41,3 +41,21 @@ describe("pipeline steps", () => {
     expect(detailLine(end)).toBe("Remember: remember detail");
   });
 });
+
+import { applyTool, detailLine as dl, toolLabel, stepStates as ss } from "./steps.js";
+describe("tool event", () => {
+  it("start means a tool is in use, done clears it, junk is ignored", () => {
+    expect(applyTool({ name: "calculator", status: "start" })).toEqual({ name: "calculator" });
+    expect(applyTool({ name: "calculator", status: "done", ok: true })).toBeNull();
+    expect(applyTool(null)).toBeNull();
+    expect(applyTool({ status: "start" })).toBeNull();
+  });
+  it("friendly names, unknown names stay readable", () => {
+    expect(toolLabel("get_current_datetime")).toBe("date and time");
+    expect(toolLabel("some_new_tool")).toBe("some new tool");
+  });
+  it("the line says Using … while a tool runs", () => {
+    expect(dl(ss({}), null, { name: "calculator" })).toBe("Using calculator…");
+    expect(dl(ss({}), null, null)).toBe("Message…");
+  });
+});

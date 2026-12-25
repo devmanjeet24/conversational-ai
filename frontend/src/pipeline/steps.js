@@ -30,8 +30,24 @@ export function stepStates(stages) {
   });
 }
 
+// Friendly names for the tools the server may report. An unknown name is shown as sent (with _ turned into spaces).
+export const TOOL_LABELS = {
+  calculator: "calculator",
+  get_current_datetime: "date and time",
+  search_memory: "memory",
+  search_knowledge_base: "documents",
+};
+export const toolLabel = (name) => TOOL_LABELS[name] || String(name || "tool").replace(/_/g, " ").slice(0, 40);
+
+// The "tool" event: { name, status: "start" | "done", ok }. Returns the tool being used now, or null once it finished.
+export function applyTool(ev) {
+  if (!ev || typeof ev.name !== "string") return null;
+  return ev.status === "start" ? { name: ev.name } : null;
+}
+
 // The one line under the row: the picked step, else the step in progress, else the last finished one.
-export function detailLine(steps, picked) {
+export function detailLine(steps, picked, tool = null) {
+  if (tool) return `Using ${toolLabel(tool.name)}…`;
   const pick = picked && steps.find((s) => s.name === picked && (s.state === "done" || s.state === "failed"));
   if (pick) return `${pick.label}: ${pick.detail}`;
   const active = steps.find((s) => s.state === "active");

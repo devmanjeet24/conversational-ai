@@ -4,10 +4,10 @@ import { STATE_WORD, detailLine, stepStates } from "./steps.js";
 
 // "How I answered": the six steps of one reply (message, context, lookup, reason, stream, remember), lit up as the server finishes each.
 // Press a finished step to read what it did. One line below always says what is happening or what happened last.
-export default function PipelineStrip({ stages, live }) {
+export default function PipelineStrip({ stages, live, tool = null }) {
   const steps = useMemo(() => stepStates(stages), [stages]);
   const [picked, setPicked] = useState(null);
-  const line = detailLine(steps, picked);
+  const line = detailLine(steps, picked, live ? tool : null);
 
   return (
     <div className="pipe" role="group" aria-label="How this answer was made" data-live={live || undefined}>
@@ -34,7 +34,7 @@ export default function PipelineStrip({ stages, live }) {
           );
         })}
       </ol>
-      <p className="pipe__line">{line}</p>
+      <p className="pipe__line" aria-live="polite">{line}</p>
     </div>
   );
 }

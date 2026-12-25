@@ -154,12 +154,21 @@ export const api = {
   tokens: (id) => request(`/api/conversations/${id}/memory/tokens`),
 };
 
+// The browser's time zone name (for the date tool), or undefined if it cannot be read.
+function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Streams a chat turn over Server-Sent Events. Calls handlers.onMeta / onToken / onDone / onError.
 export async function streamMessage(conversationId, content, handlers, signal, attachmentIds = []) {
   const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
     method: "POST",
     ...ask({ "Content-Type": "application/json" }, "POST"),
-    body: JSON.stringify({ content, attachment_ids: attachmentIds }),
+    body: JSON.stringify({ content, attachment_ids: attachmentIds, timezone: browserTimezone() }),
     signal,
   });
   if (res.status === 401) onUnauthorized();
@@ -193,6 +202,7 @@ export async function streamMessage(conversationId, content, handlers, signal, a
       }
       if (data.type === "metadata") handlers.onMeta?.(data.data);
       else if (data.type === "stage") handlers.onStage?.(data);
+      else if (data.type === "tool") handlers.onTool?.(data);
       else if (data.type === "token") handlers.onToken?.(data.token);
       else if (data.type === "done") handlers.onDone?.(data);
       else if (data.type === "error") handlers.onError?.(data.error);

@@ -62,7 +62,7 @@ const MessageList = forwardRef(function MessageList(
       onForget={onForget}
     />
   ));
-  const strip = pipeline && showSteps ? <PipelineStrip key="pipeline" stages={pipeline.stages} live={streaming} /> : null;
+  const strip = pipeline && showSteps ? <PipelineStrip key="pipeline" stages={pipeline.stages} live={streaming} tool={pipeline.tool} /> : null;
   if (strip && !streaming && lastAi >= 0) rows.splice(lastAi, 0, strip);
   if (strip && streaming) rows.push(strip);
   if (streaming) {

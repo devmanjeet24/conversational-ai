@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./chatStyles.js";
 import { api, streamMessage } from "./api";
-import { applyStage } from "./pipeline/steps.js";
+import { applyStage, applyTool } from "./pipeline/steps.js";
 import { useAuth } from "./auth.jsx";
 import { LogoMark } from "./brand/Logo.jsx";
 import { prefersReducedMotion } from "./motion.js";
@@ -345,6 +345,7 @@ export default function Chat() {
         {
           onMeta: (meta) => mine() && setAudit(meta.token_audit),
           onStage: (ev) => mine() && setPipe((p) => (p && p.cid === cid ? { ...p, stages: applyStage(p.stages, ev) } : p)),
+          onTool: (ev) => mine() && setPipe((p) => (p && p.cid === cid ? { ...p, tool: applyTool(ev) } : p)),
           onToken: (tok) => {
             pending += tok;
             if (!raf) raf = requestAnimationFrame(flush);
