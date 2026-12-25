@@ -29,6 +29,13 @@ router = APIRouter(
 
 GENERIC_STREAM_ERROR = "The assistant could not answer right now. Please try again in a moment."
 GENERIC_MEMORY_ERROR = "Your message was answered, but the memory could not be updated."
+NOT_SAVED_ERROR = "Your answer could not be saved. Please try again."
+
+
+# A failure before the model is asked. The reader is told which step it was; the reason itself stays in the server log.
+def _preparing_error(reported: set) -> str:
+    step = "Context" if "context" not in reported else "Lookup" if "lookup" not in reported else "Reason"
+    return f"Could not prepare the answer ({step} step). Please try again."
 
 
 # The question is written down BEFORE the model is called, so a crash or a restart during the answer cannot lose it.
@@ -130,12 +137,18 @@ async def stream_chat_turn(
     # It runs as a task so its context and lookup steps can be reported while it is still working.
     queue: asyncio.Queue = asyncio.Queue()
     trace = ToolTrace()  # what the tools did this turn (filled in while the reply streams)
+    reported: set = set()  # the steps that finished, so a failure can name the one that did not
+
+    def on_stage(name: str, detail: str, ok: bool = True) -> None:
+        reported.add(name)
+        queue.put_nowait((name, detail, ok))
+
     chain = asyncio.create_task(execute_sequential_chain(
         conversation_id=conversation_id,
         user_query=user_query,
         db=db,
         files=files,
-        on_stage=lambda name, detail, ok=True: queue.put_nowait((name, detail, ok)),
+        on_stage=on_stage,
         exclude_message_id=user_message_id,
         tool_trace=trace,
         timezone=timezone,
@@ -153,9 +166,14 @@ async def stream_chat_turn(
         while not queue.empty():
             yield _stage(*queue.get_nowait())  # (name, detail, ok)
         token_stream, metadata = chain.result()  # raises here if the chain failed, as before
-    except BaseException:
+    except (asyncio.CancelledError, GeneratorExit):
         discard_unanswered_message(user_message_id)  # no reply was started: keep nothing
         raise
+    except Exception as e:
+        logger.exception(f"Preparing the answer failed for conversation {conversation_id}: {e}")
+        discard_unanswered_message(user_message_id)  # as for a model error: nothing is kept, so the reader can simply retry
+        yield f"data: {json.dumps({'type': 'error', 'error': _preparing_error(reported)})}\n\n"
+        return
     finally:
         if not chain.done():
             chain.cancel()  # the reader left while we were still preparing
@@ -197,6 +215,7 @@ async def stream_chat_turn(
     words = len(assistant_full_reply.split())
     yield _stage("stream", f"{words:,} word{'s' if words != 1 else ''} streamed")
     bg_db = SessionLocal()
+    saved: List[bool] = []  # set once the reply is really in the database
     try:
         post_update_result = await post_turn_update(
             conversation_id=conversation_id,
@@ -207,14 +226,23 @@ async def stream_chat_turn(
             memory_user_message=_with_file_excerpts(user_query, files),
             user_message_id=user_message_id,
             sources=all_sources(),
-            tools=trace.saved()
+            tools=trace.saved(),
+            on_saved=lambda: saved.append(True)
         )
+        if not saved:  # (the chat was deleted while the answer was being written)
+            raise RuntimeError("the reply was not saved")
         post_update_result["tools"] = trace.saved() or []  # the page shows these under the reply right away (it reads them from here)
         post_update_result["sources"] = all_sources() or []
         remember_ok, remember_line = remember_status(post_update_result.get("memory_update"))
         yield _stage("remember", remember_line, ok=remember_ok)
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"
     except Exception as e:
+        if not saved:
+            logger.exception(f"Saving the reply failed for conversation {conversation_id}: {e}")
+            bg_db.rollback()
+            discard_unanswered_message(user_message_id)  # no half turn: the question goes too, and the reader can retry
+            yield f"data: {json.dumps({'type': 'error', 'error': NOT_SAVED_ERROR})}\n\n"
+            return
         logger.exception(f"Post-turn memory update failed for conversation {conversation_id}: {e}")
         yield _stage("remember", "Memory could not be updated this time", ok=False)
         yield f"data: {json.dumps({'type': 'done', 'error': GENERIC_MEMORY_ERROR})}\n\n"

@@ -322,6 +322,7 @@ export default function Chat() {
     abortRef.current = controller;
     let failed = null;
     let stopped = false;
+    let cut = false; // the stream ended without "done" or "error"
 
     // Tokens are collected and shown once per animation frame; each batch remembers where it starts (those chunks fade in)
     let pending = "";
@@ -359,7 +360,10 @@ export default function Chat() {
       );
     } catch (err) {
       if (err.name === "AbortError") stopped = true;
-      else failed = err.message;
+      else {
+        failed = err.message;
+        cut = !!err.cut;
+      }
     }
     cancelAnimationFrame(raf);
     if (!mine()) {
@@ -388,11 +392,12 @@ export default function Chat() {
     };
     try {
       let detail = await api.getConversation(cid);
-      for (let i = 0; stopped && shown && !savedPartial(detail) && i < 10; i++) {
+      for (let i = 0; (stopped || cut) && shown && !savedPartial(detail) && i < 10; i++) {
         await new Promise((r) => setTimeout(r, 300));
         detail = await api.getConversation(cid);
       }
       if (!mine()) return;
+      if (cut && shown && savedPartial(detail)) setTurnError(null); // the connection broke, but the server has the turn: no Retry, it would ask twice
       const keepLocal = stopped && shown && !savedPartial(detail); // the server did not keep it: show it anyway until the next reload
       setMessages(keepLocal ? [...detail.messages, { id: "local-u", role: "user", content }, { id: "local-a", role: "assistant", content: shown }] : detail.messages);
       setActive(detail);

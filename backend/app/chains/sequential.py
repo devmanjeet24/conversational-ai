@@ -276,8 +276,10 @@ async def post_turn_update(
     memory_user_message: Optional[str] = None,
     user_message_id: Optional[str] = None,
     sources: Optional[List[Dict[str, Any]]] = None,
-    tools: Optional[List[Dict[str, Any]]] = None
+    tools: Optional[List[Dict[str, Any]]] = None,
+    on_saved: Optional[Callable[[], None]] = None
 ) -> Dict[str, Any]:
+    # on_saved: called once the reply is committed, so the caller can tell "not saved" from "saved, but the memory update failed"
     # sources: the document pieces the reply was based on, saved with it so they can be shown again later
     # user_message_id: the question was already saved before the model was called, so only the reply is saved here
     conversation = db.query(Conversation).filter(Conversation.id == conversation_id).first()
@@ -314,6 +316,8 @@ async def post_turn_update(
     )
     db.add(asst_msg)
     db.commit()
+    if on_saved:
+        on_saved()
 
     # Trigger post-turn memory update (summary condensation, entity evolution, or KG triples extraction)
     memory_update_result = await memory_manager.update(

@@ -164,6 +164,8 @@ function browserTimezone() {
   }
 }
 
+export const STREAM_CUT = "The connection ended before the answer was finished.";
+
 // Streams a chat turn over Server-Sent Events. Calls handlers.onMeta / onToken / onDone / onError.
 export async function streamMessage(conversationId, content, handlers, signal, attachmentIds = []) {
   const res = await fetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
@@ -186,6 +188,7 @@ export async function streamMessage(conversationId, content, handlers, signal, a
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let finished = false; // the server ends every turn with "done" or "error"
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -205,8 +208,14 @@ export async function streamMessage(conversationId, content, handlers, signal, a
       else if (data.type === "stage") handlers.onStage?.(data);
       else if (data.type === "tool") handlers.onTool?.(data);
       else if (data.type === "token") handlers.onToken?.(data.token);
-      else if (data.type === "done") handlers.onDone?.(data);
-      else if (data.type === "error") handlers.onError?.(data.error);
+      else if (data.type === "done") {
+        finished = true;
+        handlers.onDone?.(data);
+      } else if (data.type === "error") {
+        finished = true;
+        handlers.onError?.(data.error);
+      }
     }
   }
+  if (!finished) throw Object.assign(new Error(STREAM_CUT), { cut: true });
 }
