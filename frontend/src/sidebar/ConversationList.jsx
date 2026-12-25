@@ -250,10 +250,11 @@ export default function ConversationList({
     const sec = el.querySelector(".sb-group");
     if (rows.length >= 2 && sec) {
       const pitch = rows[1].offsetTop - rows[0].offsetTop;
-      const n = sec.querySelectorAll("li.sb-row").length;
-      if (pitch > 20 && (Math.abs(pitch - metrics.pitch) > 0.5 || n)) setMetrics((m) => ({ pitch, over: Math.max(0, sec.offsetHeight - n * pitch) || m.over }));
+      const list = sec.querySelector(".sb-group__list");
+      // Everything in the group that is not the list. (The list itself holds spacers for the rows that are not rendered, so it must be left out.)
+      if (pitch > 20) setMetrics((m) => ({ pitch, over: Math.max(0, sec.offsetHeight - list.offsetHeight) || m.over }));
     }
-  }, [virtual, groups.length, conversations.length]);
+  }, [virtual, groups.length, conversations.length, loading, showSkel]); // the list is only there to measure once the skeleton is gone
   const hint = useRowHint();
   const tops = useRef(new Map()); // id -> layout top at the last render
   const indTop = useRef(null);
