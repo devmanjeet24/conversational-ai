@@ -138,10 +138,12 @@ def test_report_groups_by_the_readers_day_and_prices_each_provider(client, user,
     _add(uid, "extract", when=late, provider="groq", ti=2_000_000, to=1_000_000, estimated=True)  # 1 + 1 = $2.00
     utc = _usage(client, user, tz=0)
     ist = _usage(client, user, tz=-330)
-    day = lambda rep, back: next(d for d in rep["days"] if d["date"] == (rep["days"][-1]["date"] and (datetime.fromisoformat(rep["days"][-1]["date"]).date() - timedelta(days=back)).isoformat()))  # noqa: E731
-    assert day(utc, 2)["messages"] == 1 and day(ist, 2)["messages"] == 0
-    assert day(ist, 1)["messages"] == 1  # the same message, one local day later
-    d = day(utc, 2)
+    # real dates, not "days ago": from 18:30 to midnight UTC it is already tomorrow in India, so the two reports end on different days
+    day = lambda rep, date: next(d for d in rep["days"] if d["date"] == date.isoformat())  # noqa: E731
+    utc_day, next_day = late.date(), late.date() + timedelta(days=1)
+    assert day(utc, utc_day)["messages"] == 1 and day(ist, utc_day)["messages"] == 0
+    assert day(ist, next_day)["messages"] == 1  # the same message, one local day later
+    d = day(utc, utc_day)
     assert (d["input_tokens"], d["output_tokens"]) == (3_000_000, 1_500_000)
     assert d["cost_usd"] == pytest.approx(4.0)
     assert d["estimated_tokens"] is True
