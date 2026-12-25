@@ -146,38 +146,37 @@ def test_every_chunk_must_have_an_owner(client, user):
 
 # ---- startup
 def test_on_sqlite_the_knowledge_base_is_ready_without_any_extension():
-    assert database._prepare_vector_support() is True and database.vector_ready is True
+    assert database._check_vector_support() is True and database.vector_ready is True
 
 
-def test_if_pgvector_cannot_be_enabled_the_app_still_starts_and_only_the_knowledge_base_is_off(monkeypatch):
-    class _Dialect: name = "postgresql"
+class _Broken:
+    """A PostgreSQL engine whose every connection fails, with a secret in the error text."""
+    class dialect: name = "postgresql"
 
-    class _Engine:
-        dialect = _Dialect()
-
-        def begin(self):
-            raise RuntimeError("permission denied for extension vector  password=hunter2")
-
-    monkeypatch.setattr(database, "engine", _Engine())
-    assert database._prepare_vector_support() is False
-    assert database.vector_ready is False
-    monkeypatch.undo()
-    database._prepare_vector_support()  # leave the module flag as it was for the other tests
-    assert database.vector_ready is True
+    def connect(self):
+        raise RuntimeError("secret-connection-string://user:hunter2@host")
 
 
-def test_the_log_for_a_failed_extension_never_carries_the_error_text(monkeypatch, caplog):
-    class _Dialect: name = "postgresql"
-
-    class _Engine:
-        dialect = _Dialect()
-
-        def begin(self):
-            raise RuntimeError("secret-connection-string://user:hunter2@host")
-
-    monkeypatch.setattr(database, "engine", _Engine())
+def test_if_the_vector_column_cannot_be_checked_only_the_knowledge_base_is_off_and_the_log_has_no_error_text(monkeypatch, caplog):
+    monkeypatch.setattr(database, "vector_ready", True)
+    monkeypatch.setattr(database, "engine", _Broken())
     with caplog.at_level("ERROR"):
-        database._prepare_vector_support()
+        assert database._check_vector_support() is False
+    assert database.vector_ready is False
     assert "hunter2" not in caplog.text and "RuntimeError" in caplog.text
-    monkeypatch.undo()
-    database._prepare_vector_support()
+
+
+def test_vectors_of_another_size_switch_the_knowledge_base_off(monkeypatch, caplog):
+    class _Conn:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def execute(self, *a): return self
+        def scalar(self): return 1536
+
+    class _Engine(_Broken):
+        def connect(self): return _Conn()
+
+    monkeypatch.setattr(database, "vector_ready", True)
+    monkeypatch.setattr(database, "engine", _Engine())
+    assert database._check_vector_support() is False and database.vector_ready is False
+    assert "1536" in caplog.text

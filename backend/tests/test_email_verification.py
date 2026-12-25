@@ -163,24 +163,6 @@ def test_google_sign_in_proves_the_email(client, required, monkeypatch):
     assert r.json()["user"]["email_verified"] is True
 
 
-def test_the_upgrade_marks_existing_accounts_verified():
-    """Adding the column to a database that already has users must not lock them out."""
-    from sqlalchemy import create_engine, text
-    from backend.app.core import database
-    eng = create_engine("sqlite://")
-    with eng.begin() as c:
-        c.execute(text("CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, email VARCHAR(255), created_at TIMESTAMP)"))
-        c.execute(text("INSERT INTO users VALUES ('u1', 'old@example.com', '2025-01-01 10:00:00')"))
-    original = database.engine
-    database.engine = eng
-    try:
-        database._add_missing_columns()
-    finally:
-        database.engine = original
-    with eng.begin() as c:
-        assert c.execute(text("SELECT email_verified_at FROM users WHERE id = 'u1'")).scalar() == "2025-01-01 10:00:00"
-
-
 def test_deleting_the_account_removes_its_links(client, required):
     _, headers, user = _signup(client)
     assert client.delete("/api/auth/me?confirm=DELETE", headers=headers).status_code == 200

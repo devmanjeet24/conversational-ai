@@ -238,19 +238,3 @@ def test_reindex_refuses_another_vector_size(client, user, fake_embedder, monkey
     doc_id = upload(client, user).json()["id"]
     monkeypatch.setattr(settings, "EMBED_DIM", 1536)
     assert _run(reindex(apply=True, only=[doc_id])) == 2
-
-
-# ---- upgrading a database that already has documents
-def test_an_old_documents_table_gets_the_hash_column_and_keeps_its_rows(monkeypatch, tmp_path):
-    from sqlalchemy import create_engine, inspect, text
-    from backend.app.core import database
-    old = create_engine(f"sqlite:///{tmp_path}/old.db")
-    with old.begin() as c:
-        c.execute(text("CREATE TABLE documents (id VARCHAR(36) PRIMARY KEY, filename VARCHAR(255))"))
-        c.execute(text("INSERT INTO documents VALUES ('d1', 'resume.pdf')"))
-    monkeypatch.setattr(database, "engine", old)
-    database._add_missing_columns()
-    database._add_missing_columns()  # a second start changes nothing
-    assert "content_hash" in {c["name"] for c in inspect(old).get_columns("documents")}
-    with old.begin() as c:
-        assert c.execute(text("SELECT id, filename, content_hash FROM documents")).all() == [("d1", "resume.pdf", None)]

@@ -6,6 +6,7 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.10.0
 sqlalchemy>=2.0.0
+alembic>=1.16.0          # database migrations (backend/migrations)
 psycopg2-binary>=2.9.9
 tiktoken>=0.8.0
 langchain-core>=1.0.0

@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from backend.app.core.config import settings
@@ -65,98 +66,92 @@ def get_db():
     finally:
         db.close()
 
+ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
+UPGRADE_COMMAND = "alembic -c backend/alembic.ini upgrade head"
+
+
 def init_db():
+    """Makes sure the schema is the one this code was written for. Migrations (backend/migrations) are the only thing that changes it.
+
+    SQLite (tests, local files): they run by themselves.
+    PostgreSQL: the server never changes the schema. It checks the version and refuses to start when it does not match, because
+    code running on an older schema fails later, in the middle of somebody's request.
     """
-    Creates all registered tables in the database if they do not exist.
-    """
-    # Imports will be registered here when models are defined
-    from backend.app.models import db_models  # noqa
-    ready = _prepare_vector_support()
-    # Without pgvector the knowledge-base tables cannot be created (their column type does not exist); everything else still is
-    skip = set() if ready else {"documents", "document_chunks"}
-    Base.metadata.create_all(bind=engine, tables=[t for t in Base.metadata.sorted_tables if t.name not in skip])
-    _add_missing_columns()
-    if ready:
-        _prepare_vector_index()
-    logger.info("Database tables initialized.")
+    from alembic import command
+    if engine.dialect.name == "sqlite":
+        with engine.connect() as conn:
+            if _current_revision(conn) is None and _has_tables(conn):
+                raise RuntimeError(
+                    f"The SQLite file {engine.url.database} is from before migrations existed. Move it away to start with an empty one."
+                )
+        with engine.begin() as conn:
+            config = _alembic_config()
+            config.attributes["connection"] = conn  # see migrations/env.py
+            command.upgrade(config, "head")
+    else:
+        problem = schema_problem(engine)
+        if problem:
+            logger.error(problem)
+            raise RuntimeError(problem)
+    _check_vector_support()
+    logger.info("Database schema is up to date.")
 
 
-# Set at startup: can the knowledge base be used? (PostgreSQL with the pgvector extension, or SQLite for the tests)
+def _alembic_config():
+    from alembic.config import Config
+    return Config(str(ALEMBIC_INI))
+
+
+def _current_revision(conn):
+    from alembic.runtime.migration import MigrationContext
+    return MigrationContext.configure(conn).get_current_revision()
+
+
+def _has_tables(conn) -> bool:
+    from sqlalchemy import inspect
+    return inspect(conn).has_table("users")
+
+
+def schema_problem(on_engine):
+    """None when the database is at the newest migration, else one sentence that says what to do. Only reads."""
+    from alembic.script import ScriptDirectory
+    scripts = ScriptDirectory.from_config(_alembic_config())
+    head = scripts.get_current_head()
+    with on_engine.connect() as conn:
+        current = _current_revision(conn)
+        has_tables = _has_tables(conn)
+    if current == head:
+        return None
+    if current is None and has_tables:
+        return (f"The database has tables but no migration version, so it is unknown if it fits this code. Compare it with the baseline "
+                f"(backend/scripts/schema_compare.py) and stamp it, then run: {UPGRADE_COMMAND}")
+    if current is None:
+        return f"The database is empty. Run: {UPGRADE_COMMAND}"
+    if current not in {r.revision for r in scripts.walk_revisions()}:
+        return f"The database is at migration {current}, which this code does not know. Deploy the newer code."
+    return f"The database is at migration {current} but this code needs {head}. Run: {UPGRADE_COMMAND}"
+
+
+# Set at startup: can the knowledge base be used? (PostgreSQL with vectors of the configured size, or SQLite for the tests)
 vector_ready = False
 
 
-def _prepare_vector_support() -> bool:
-    """Turn pgvector on (CREATE EXTENSION IF NOT EXISTS: harmless when it is already on). SQLite needs nothing.
-    Never raises: if the extension cannot be made, the rest of the app works and only the knowledge base is off."""
+def _check_vector_support() -> bool:
+    """On PostgreSQL: does the stored vector size equal EMBED_DIM? Only reads. Never raises: the rest of the app works without it."""
     global vector_ready
     from sqlalchemy import text
+    vector_ready = False
     if engine.dialect.name != "postgresql":
         vector_ready = True
         return True
     try:
-        with engine.begin() as conn:
-            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        vector_ready = True
-    except Exception as e:
-        vector_ready = False
-        logger.error("pgvector could not be enabled, so the knowledge base is switched off: %s", type(e).__name__)
-    return vector_ready
-
-
-def _prepare_vector_index() -> None:
-    """On PostgreSQL: check the stored vector size equals EMBED_DIM and add the HNSW (fast nearest-neighbour) index."""
-    global vector_ready
-    from sqlalchemy import text
-    if engine.dialect.name != "postgresql":
-        return
-    try:
-        with engine.begin() as conn:
+        with engine.connect() as conn:
             size = conn.execute(text(
                 "SELECT atttypmod FROM pg_attribute WHERE attrelid = 'document_chunks'::regclass AND attname = 'embedding'"
             )).scalar()
-        if size is not None and size != settings.EMBED_DIM:
-            vector_ready = False
+        vector_ready = size == settings.EMBED_DIM
+        if not vector_ready:
             logger.error("The knowledge base stores %s-number vectors but EMBED_DIM is %s: it is switched off until they match.", size, settings.EMBED_DIM)
-            return
-        with engine.begin() as conn:
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chunks_embedding_hnsw ON document_chunks USING hnsw (embedding vector_cosine_ops)"))
-    except Exception as e:  # without the index a search is still correct (exact), only slower on very large tables
-        logger.warning("Could not prepare the vector index: %s", type(e).__name__)
-
-
-# Columns added after the first release. create_all() does not alter existing tables,
-# so any of these missing from an already-created table are added here at startup.
-# (table, column, type, indexed). Big text columns must not be indexed.
-_ADDED_COLUMNS = [
-    ("conversations", "user_id", "VARCHAR(36)", True),
-    ("entities", "user_id", "VARCHAR(36)", True),
-    ("personas", "owner_id", "VARCHAR(36)", True),
-    ("users", "avatar_data", "TEXT", False),
-    ("users", "token_version", "INTEGER NOT NULL DEFAULT 0", False),
-    ("users", "email_verified_at", "TIMESTAMP WITH TIME ZONE", False),
-    ("messages", "feedback", "VARCHAR(4)", False),
-    ("messages", "sources", "JSON", False),
-    ("messages", "tools", "JSON", False),
-    ("documents", "content_hash", "VARCHAR(64)", False),
-    ("conversations", "share_token", "VARCHAR(64)", True),
-    ("conversations", "shared_at", "TIMESTAMP WITH TIME ZONE", False),
-]
-
-def _add_missing_columns():
-    from sqlalchemy import inspect, text
-    inspector = inspect(engine)
-    for table, column, col_type, indexed in _ADDED_COLUMNS:
-        if table not in inspector.get_table_names():
-            continue
-        existing = {c["name"] for c in inspector.get_columns(table)}
-        if column in existing:
-            continue
-        with engine.begin() as conn:
-            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
-            if indexed:
-                conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_{column} ON {table} ({column})"))
-        logger.info(f"Added missing column {table}.{column}")
-        if (table, column) == ("users", "email_verified_at"):
-            # Everyone who signed up before verification existed counts as verified, so nobody is locked out by an upgrade
-            with engine.begin() as conn:
-                conn.execute(text("UPDATE users SET email_verified_at = created_at"))
+    except Exception as e:
+        logger.error("The knowledge base could not be checked, so it is switched off: %s", type(e).__name__)
+    return vector_ready

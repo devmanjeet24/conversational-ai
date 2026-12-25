@@ -222,7 +222,11 @@ class Document(Base):
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
-    __table_args__ = (Index("ix_chunks_document_position", "document_id", "position"),)
+    __table_args__ = (
+        Index("ix_chunks_document_position", "document_id", "position"),
+        # pgvector's fast nearest-neighbour index. PostgreSQL only: SQLite (the tests) searches in Python
+        Index("ix_chunks_embedding_hnsw", "embedding", postgresql_using="hnsw", postgresql_ops={"embedding": "vector_cosine_ops"}).ddl_if(dialect="postgresql"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
