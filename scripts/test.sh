@@ -35,21 +35,26 @@ e2e() {
     exit "$result"
   }
   trap cleanup EXIT
-  # These win over backend/.env: a throw-away database and no real email. The AI keys still come from backend/.env.
+  # These win over backend/.env: a throw-away database and no real email. The AI is fake (backend/tests/e2e_server.py) unless
+  # E2E_REAL_AI=1, which runs the plain app with the keys from backend/.env (costs a little).
   export DATABASE_URL="sqlite:///$WORK/e2e.db" EMAIL_BACKEND=console REQUIRE_EMAIL_VERIFICATION=false DEBUG=True
   export CORS_ORIGINS="http://localhost:5173,http://localhost:4173" FRONTEND_URL="http://localhost:4173"
   "$PY" - <<'PYEOF'
 from backend.app.core.config import settings
 assert settings.DATABASE_URL.startswith("sqlite") and settings.EMAIL_BACKEND == "console", "refusing to run: not a throw-away setup"
 PYEOF
-  "$PY" -m uvicorn backend.app.main:app --port 8000 >"$WORK/backend.log" 2>&1 &
+  if [ -n "${E2E_REAL_AI:-}" ]; then
+    "$PY" -m uvicorn backend.app.main:app --port 8000 >"$WORK/backend.log" 2>&1 &
+  else
+    "$PY" -m backend.tests.e2e_server >"$WORK/backend.log" 2>&1 &
+  fi
   SERVER=$!
   for _ in $(seq 60); do curl -fs localhost:8000/health >/dev/null 2>&1 && break; sleep 0.5; done
   # Ours must be the one that answered: if it could not take the port it has already stopped
   kill -0 "$SERVER" 2>/dev/null && curl -fs localhost:8000/health >/dev/null || { echo "The backend did not start:"; tail -20 "$WORK/backend.log"; exit 1; }
   local chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   if [ -z "${CHROMIUM_PATH:-}" ] && [ -x "$chrome" ]; then export CHROMIUM_PATH="$chrome"; fi
-  export E2E_REAL_AI="${E2E_REAL_AI-1}"   # E2E_REAL_AI= scripts/test.sh e2e   skips the real-AI chat
+  export E2E_REAL_AI="${E2E_REAL_AI-}"   # empty = fake AI; the one real-AI chat test is then skipped
   (cd frontend && npx playwright test --workers=1 "$@")
 }
 
