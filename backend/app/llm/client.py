@@ -5,7 +5,7 @@ import asyncio
 import time
 import uuid
 from typing import AsyncIterator, List, Dict, Any, Optional
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import HumanMessage, BaseMessage, ToolMessage
 from backend.app.core.config import settings
 from backend.app.core.usage import record_usage, tokens_of
 from backend.app.core.profile import clean_name, claim_first_person
@@ -122,10 +122,6 @@ class LLMClient:
     # Only these fixed words leave this class, never the provider's error text.
     def helper_problem(self) -> str:
         return "no_key" if not settings.GROQ_API_KEY else "error"
-
-    # Utility Engine: Returns the Groq client for background memory extraction
-    def get_utility_llm(self):
-        return self._utility_llm
 
     # Helper: Gemini may return chunk.content as a string or as a list of content parts
     @staticmethod

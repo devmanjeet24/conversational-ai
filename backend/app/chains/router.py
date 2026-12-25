@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, Any
+from typing import Dict
 from backend.app.llm.client import llm_client
 
 logger = logging.getLogger(__name__)

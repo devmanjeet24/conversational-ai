@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from backend.app.memory.base import BaseMemory
 from backend.app.models.db_models import Conversation, Entity, EntityHistory, Message

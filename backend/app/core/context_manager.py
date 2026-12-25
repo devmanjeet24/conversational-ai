@@ -112,12 +112,6 @@ class ContextManager:
         result = list(head) + combined_middle + list(tail)
         return result, (pruned_count > 0), pruned_count
 
-    def should_trigger_summarization(self, messages: List[Any]) -> bool:
-        """Triggers summarization when buffer approaches 80% of its budget (1,200 tokens)."""
-        total_recent_tokens = sum(getattr(m, "token_count", count_tokens(getattr(m, "content", ""))) for m in messages)
-        threshold = int(self.recent_budget * 0.80)
-        return total_recent_tokens >= threshold
-
     def calculate_token_breakdown(
         self,
         system_prompt: str,

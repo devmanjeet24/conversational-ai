@@ -1,8 +1,8 @@
 import logging
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from backend.app.memory.base import BaseMemory
-from backend.app.models.db_models import KGTriple, Message
+from backend.app.models.db_models import KGTriple
 from backend.app.llm.client import llm_client
 from backend.app.core.profile import name_for_conversation
 from backend.app.core.user_memory import without_user_scope

@@ -56,10 +56,6 @@ def decode_access_claims(token: str) -> Optional[dict]:
     except jwt.PyJWTError:
         return None
 
-def decode_access_token(token: str) -> Optional[str]:
-    claims = decode_access_claims(token)
-    return claims.get("sub") if claims else None
-
 
 # ---- the login cookie ----
 SESSION_COOKIE = "cai_session"

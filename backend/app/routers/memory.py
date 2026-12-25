@@ -1,5 +1,5 @@
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -11,10 +11,10 @@ from backend.app.models.db_models import (
 )
 from backend.app.models.schemas import (
     EntityResponse, EntityCreate, KGTripleResponse, KGTripleCreate,
-    GraphResponse, GraphNode, GraphLink, SummaryResponse, TokenUsageResponse
+    GraphResponse, GraphNode, GraphLink, TokenUsageResponse
 )
 from backend.app.core.context_manager import context_manager, count_tokens
-from backend.app.chains.router import route_intent, assemble_system_prompt
+from backend.app.chains.router import assemble_system_prompt
 from backend.app.core.profile import profile_for_conversation
 from backend.app.memory.manager import memory_manager
 from backend.app.memory.learned import forget_entity_version, learned_items

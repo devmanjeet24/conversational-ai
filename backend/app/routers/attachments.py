@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy.orm import Session, undefer
+from sqlalchemy.orm import Session
 
 from backend.app.core.attachments import AttachmentError, read_upload
 from backend.app.core.config import settings

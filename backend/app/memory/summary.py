@@ -1,8 +1,8 @@
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any
 from sqlalchemy.orm import Session
 from backend.app.memory.base import BaseMemory
-from backend.app.models.db_models import Message, ConversationSummary, Conversation
+from backend.app.models.db_models import Message, ConversationSummary
 from backend.app.llm.client import llm_client
 from backend.app.core.config import settings
 
