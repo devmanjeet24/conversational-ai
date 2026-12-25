@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { AiAvatar, Badge, Kbd } from "../ui";
+import { Kbd } from "../ui";
 import { MEMORY_TYPES } from "../memoryTypes.js";
 import { useToast } from "../toast/ToastProvider.jsx";
 import { DEFAULTS, LIMIT_MAX, LIMIT_MIN, LIMIT_STEP, setPrefs, usePrefs } from "../prefs.js";
@@ -38,27 +38,6 @@ export function MemoryDefaultsSection({ personas }) {
       <Row id="sp-limit" label="Token limit" hint="Used by the counter and the over-limit warning in the message box. The server still builds every prompt for 4,000 tokens.">
         <Stepper id="sp-limit" label="token limit" value={prefs.tokenLimit} min={LIMIT_MIN} max={LIMIT_MAX} step={LIMIT_STEP} format={(v) => v.toLocaleString("en-US")} onChange={(tokenLimit) => change({ tokenLimit })} />
       </Row>
-    </Section>
-  );
-}
-
-// ---- Personas: view only
-export function PersonasSection({ personas }) {
-  return (
-    <Section title="Personas" description="The assistants you can chat with. This list is view only.">
-      <ul className="sp-personas">
-        {personas.map((p) => (
-          <li key={p.id} className="sp-persona">
-            <AiAvatar name={p.name} size={32} tone />
-            <div className="sp-persona__text">
-              <strong>{p.name}</strong>
-              <span className="sp-hint">{p.personality}</span>
-            </div>
-            <Badge>{MEMORY_TYPES.find((m) => m.id === p.default_memory)?.label || p.default_memory}</Badge>
-          </li>
-        ))}
-        {personas.length === 0 && <li className="sp-hint">No personas loaded.</li>}
-      </ul>
     </Section>
   );
 }

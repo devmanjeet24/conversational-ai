@@ -121,6 +121,8 @@ export const api = {
 
   // personas
   personas: () => request("/api/personas"),
+  createPersona: (payload) => request("/api/personas", { method: "POST", body: payload }),
+  deletePersona: (id) => request(`/api/personas/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // conversations
   conversations: (archived = false, search = "") =>

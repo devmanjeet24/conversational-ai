@@ -138,6 +138,14 @@ html[data-accent="clay"] .sp-mini__dot { background: var(--sw-clay); }
 .sp-persona { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
 .sp-persona__text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: var(--fs-14); }
 .sp-persona__text strong { font-weight: 500; }
+.sp-persona { flex-wrap: wrap; }
+.sp-persona__confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-basis: 100%; }
+.sp-persona__confirm .sp-pform__problem { flex-basis: 100%; text-align: right; }
+.sp-section__rows > .ui-btn { align-self: flex-start; margin-top: var(--space-3); }
+.sp-pform { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+.sp-pform .ui-textarea { resize: vertical; }
+.sp-pform__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.sp-pform__problem { margin: 0; font-size: var(--fs-13); color: var(--danger); }
 .sp-keys { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-6); margin: 0; }
 .sp-keys__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; border-top: 1px solid var(--border); }
 .sp-keys dt { font-size: var(--fs-14); }

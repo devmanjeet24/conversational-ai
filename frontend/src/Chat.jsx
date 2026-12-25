@@ -49,6 +49,10 @@ export default function Chat() {
   const [newMemory, setNewMemory] = useState(resolveMemory(prefs.defaultMemory, null));
   // Changing a default in Settings changes what the next new chat starts with
   useEffect(() => setNewPersona(prefs.defaultPersona), [prefs.defaultPersona]);
+  // A persona that was deleted cannot stay picked for the next chat
+  useEffect(() => {
+    if (personas.length && !personas.some((p) => p.id === newPersona)) setNewPersona("general_assistant");
+  }, [personas, newPersona]);
   // "auto" follows the default persona's recommendation (and waits for the persona list to arrive)
   useEffect(() => setNewMemory(resolveMemory(prefs.defaultMemory, personas.find((p) => p.id === prefs.defaultPersona))), [prefs.defaultMemory, prefs.defaultPersona, personas]);
 
@@ -991,6 +995,7 @@ export default function Chat() {
       {seen.current.settings && (
         <Suspense fallback={null}>
       <SettingsPage
+        onPersonasChanged={() => api.personas().then(setPersonas)}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         personas={personas}

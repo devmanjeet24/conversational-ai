@@ -7,7 +7,8 @@ import ProfileSection from "./ProfileSection.jsx";
 import AppearanceSection from "./AppearanceSection.jsx";
 import DataSection from "./DataSection.jsx";
 import UsageSection from "./UsageSection.jsx";
-import { MemoryDefaultsSection, PersonasSection, ShortcutsSection } from "./OtherSections.jsx";
+import { MemoryDefaultsSection, ShortcutsSection } from "./OtherSections.jsx";
+import PersonasSection from "./PersonasSection.jsx";
 import "./settings.css";
 
 const SECTIONS = [
@@ -22,7 +23,7 @@ const SECTIONS = [
 const EXIT_MS = 170; // about 60% of the 280ms enter
 
 // Full-screen settings sheet. Opens from the account menu or Cmd/Ctrl+, ; Esc or the back button closes it.
-export default function SettingsPage({ open, onClose, personas, mod, keys, onChatsChanged }) {
+export default function SettingsPage({ open, onClose, personas, mod, keys, onChatsChanged, onPersonasChanged }) {
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
   const [section, setSection] = useState("profile");
@@ -125,7 +126,7 @@ export default function SettingsPage({ open, onClose, personas, mod, keys, onCha
             {section === "profile" && <ProfileSection />}
             {section === "appearance" && <AppearanceSection />}
             {section === "memory" && <MemoryDefaultsSection personas={personas} />}
-            {section === "personas" && <PersonasSection personas={personas} />}
+            {section === "personas" && <PersonasSection personas={personas} onChanged={onPersonasChanged} />}
             {section === "usage" && <UsageSection />}
             {section === "data" && <DataSection onChatsChanged={onChatsChanged} />}
             {section === "shortcuts" && <ShortcutsSection mod={mod} keys={keys} />}
