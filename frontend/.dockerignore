@@ -1,0 +1,10 @@
+# Never in an image: local settings, packages and output of this computer
+.env
+.env.*
+node_modules
+dist
+e2e
+test-results
+playwright-report
+Dockerfile
+.dockerignore

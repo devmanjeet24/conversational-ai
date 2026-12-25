@@ -1,0 +1,11 @@
+# Never in an image: secrets, local databases, caches
+.env
+.env.*
+*.db
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.venv
+venv
+Dockerfile
+.dockerignore
