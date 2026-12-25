@@ -1,5 +1,7 @@
 # Testing guide
 
+Browser mein haath se test karne ke steps: [MANUAL_TESTING.md](MANUAL_TESTING.md).
+
 Saare tests ek command se, project ki root se:
 
 ```bash

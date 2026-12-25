@@ -64,6 +64,7 @@ Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Ent
 |---|---|
 | `frontend/` | React + Vite app (jo browser mein dikhti hai) |
 | `backend/` | FastAPI server (login, chats, memory, AI calls) |
+| `MANUAL_TESTING.md` | [Haath se test karne ki guide](MANUAL_TESTING.md): kya type karna hai aur kya dikhna chahiye |
 | `TESTING.md`, `scripts/test.sh` | Testing ki guide, aur saare tests ki ek command |
 | `backend/migrations/` | Database ke versioned badlav (Alembic) |
 | `backend/tests/` | Backend ke automatic tests |
