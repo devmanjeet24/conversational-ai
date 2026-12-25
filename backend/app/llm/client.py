@@ -73,7 +73,8 @@ class LLMClient:
                     model=settings.GEMINI_MODEL,
                     google_api_key=settings.GEMINI_API_KEY,
                     temperature=0.7,
-                    streaming=True
+                    streaming=True,
+                    max_output_tokens=settings.MAX_OUTPUT_TOKENS
                 )
                 logger.info(f"Primary LLM initialized with Gemini ({settings.GEMINI_MODEL})")
             except Exception as e:
@@ -112,7 +113,8 @@ class LLMClient:
                 model=settings.GEMINI_MODEL,
                 google_api_key=settings.GEMINI_API_KEY,
                 temperature=temperature,
-                streaming=True
+                streaming=True,
+                max_output_tokens=settings.MAX_OUTPUT_TOKENS
             )
         return None
 

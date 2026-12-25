@@ -125,8 +125,13 @@ class ContextManager:
         messages: List[Any],
         conversation_id: str
     ) -> Dict[str, Any]:
-        """Calculates real-time token audit for the UI progress bar."""
-        sys_tokens = count_tokens(system_prompt)
+        """Calculates real-time token audit for the UI progress bar.
+
+        system_prompt is the FULL prompt, which already contains the memory block (assemble_system_prompt puts it there).
+        The memory is therefore taken out of it before counting, so each token is counted once: in memory_tokens, not twice.
+        """
+        memory_text = (memory_context or "").strip()  # assemble_system_prompt strips it too, so this is the text that is inside
+        sys_tokens = count_tokens(system_prompt.replace(memory_text, "", 1) if memory_text else system_prompt)
         mem_tokens = count_tokens(memory_context)
         recent_tokens = sum(getattr(m, "token_count", count_tokens(getattr(m, "content", ""))) for m in messages)
         total_used = sys_tokens + mem_tokens + recent_tokens

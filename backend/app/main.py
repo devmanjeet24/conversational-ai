@@ -1,6 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, status
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -130,19 +131,22 @@ def root_endpoint():
     }
 
 # Health Check: Validates live database connectivity and reports operational status of core engines
-@app.get("/health", tags=["System"], status_code=status.HTTP_200_OK)
+# 200 when the database answers, 503 when it does not (so a load balancer or uptime monitor can tell). The body never carries
+# the database error: it can name the host or user. Only the kind of error goes to the log.
+@app.get("/health", tags=["System"])
 def health_check(db: Session = Depends(get_db)):
-    db_status = "healthy"
     try:
         db.execute(text("SELECT 1"))
+        db_ok = True
     except Exception as e:
-        logger.error(f"Health check database ping failed: {e}")
-        db_status = f"unhealthy: {e}"
+        logger.error(f"Health check database ping failed: {type(e).__name__}")
+        db_ok = False
 
-    return {
-        "status": "online",
-        "database": db_status,
+    body = {
+        "status": "online" if db_ok else "degraded",
+        "database": "healthy" if db_ok else "unavailable",
         "environment": "development" if settings.DEBUG else "production",
         "primary_model": settings.GEMINI_MODEL,
         "utility_model": settings.GROQ_MODEL
     }
+    return JSONResponse(body, status_code=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE)

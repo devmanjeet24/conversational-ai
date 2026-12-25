@@ -133,7 +133,10 @@ class Settings:
     SYSTEM_PROMPT_BUDGET: int = 500       # Persona instructions
     MEMORY_BUDGET: int = 1000              # Summary + Entities + KG triples
     RECENT_MESSAGES_BUDGET: int = 1500     # Recent verbatim dialogue turns
-    GENERATION_BUDGET: int = 1000          # Output buffer for response
+    GENERATION_BUDGET: int = 1000          # Output buffer for response (only the share shown in the token audit)
+    # The real cap on one Gemini reply, sent to the model. It is much bigger than GENERATION_BUDGET on purpose: Gemini counts its
+    # hidden "thinking" tokens in this limit, so a small number would cut answers off. Set MAX_OUTPUT_TOKENS in the environment to change it.
+    MAX_OUTPUT_TOKENS: int = int(os.getenv("MAX_OUTPUT_TOKENS", "8192"))
     
     # Memory Thresholds
     DEFAULT_SUMMARY_INTERVAL: int = 5      # Condense every 5 messages
