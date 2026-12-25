@@ -100,6 +100,7 @@ export const api = {
     form.append("file", file, file.name);
     return request("/api/documents", { method: "POST", form });
   },
+  retryDocument: (id) => request(`/api/documents/${id}/retry`, { method: "POST" }),
   deleteDocument: (id) => request(`/api/documents/${id}`, { method: "DELETE" }),
   deleteAttachment: (id) => request(`/api/attachments/${id}`, { method: "DELETE" }),
   // an image's bytes as a blob (an <img> cannot send the login header, so it is fetched here)

@@ -47,12 +47,17 @@ async function mockDocs(page, { docs = [], readsFor = 2, available = true, uploa
       });
       return route.fulfill({ json: { documents: state.docs, ...LIMITS, available } });
     }
-    if (req.method() === "POST") {
+    if (req.method() === "POST" && !m) {
       if (uploadError) return route.fulfill({ status: 422, json: { detail: uploadError } });
       const name = /filename="([^"]+)"/.exec(req.postData() || "")?.[1] || "file.txt";
       const d = doc(`new-${state.docs.length}`, name, "processing");
       state.docs = [d, ...state.docs];
       return route.fulfill({ status: 202, json: d });
+    }
+    if (req.method() === "POST" && m?.[1].endsWith("/retry")) {
+      const id = m[1].replace("/retry", "");
+      state.docs = state.docs.map((d) => (d.id === id ? { ...d, status: "processing", error: null, can_retry: false } : d));
+      return route.fulfill({ status: 202, json: state.docs.find((d) => d.id === id) });
     }
     if (req.method() === "DELETE" && m) {
       state.docs = state.docs.filter((d) => d.id !== m[1]);
@@ -125,6 +130,21 @@ test("a document that could not be read says why in plain words", async ({ page 
   await expect(row).toContainText("no selectable text");
 });
 
+test("Retry appears only when the text was read, and finishes the document without a new upload", async ({ page }) => {
+  const state = await mockDocs(page, { readsFor: 2, docs: [
+    doc("f1", "notes.txt", "failed", { error: "The embedding service is rate-limited right now. Try again in a minute.", can_retry: true }),
+    doc("f2", "scan.pdf", "failed", { error: "This PDF has no selectable text (it may be a scan).", can_retry: false }),
+  ] });
+  await openKnowledge(page);
+  await expect(dialog(page).getByRole("button", { name: "Retry scan.pdf" })).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "Retry notes.txt" }).click();
+  const row = dialog(page).getByRole("listitem").filter({ hasText: "notes.txt" });
+  await expect(row.getByRole("status")).toHaveText("Ready", { timeout: 8000 });
+  await expect(dialog(page).getByRole("button", { name: "Retry notes.txt" })).toHaveCount(0);
+  expect(state.calls).toContain("POST /api/documents/f1/retry");
+  expect(state.calls).not.toContain("POST /api/documents");
+});
+
 test("a refused upload shows the reason and adds no row", async ({ page }) => {
   await mockDocs(page, { uploadError: "Images cannot go in the knowledge base. Upload a PDF or a text file." });
   await openKnowledge(page);
@@ -174,7 +194,7 @@ test("a list that cannot be loaded offers Try again", async ({ page }) => {
 });
 
 test("the dialog has no accessibility violations (list, failed row, confirm step)", async ({ page }) => {
-  await mockDocs(page, { docs: [doc("a", "resume.pdf"), doc("b", "scan.pdf", "failed", { error: "No readable text was found in this file." }), doc("c", "new.txt", "processing")] });
+  await mockDocs(page, { docs: [doc("a", "resume.pdf"), doc("b", "scan.pdf", "failed", { error: "No readable text was found in this file.", can_retry: true }), doc("c", "new.txt", "processing")] });
   await openKnowledge(page);
   await dialog(page).getByRole("button", { name: "Delete resume.pdf" }).click();
   const result = await new AxeBuilder({ page }).include("dialog.kb").analyze();

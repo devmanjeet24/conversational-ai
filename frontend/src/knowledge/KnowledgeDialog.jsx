@@ -82,6 +82,21 @@ export default function KnowledgeDialog({ open, onClose }) {
     }
   };
 
+  // A document whose text was already read: only the indexing is done again, the file is not needed
+  const retry = async (doc) => {
+    setBusyId(doc.id);
+    setProblems([]);
+    try {
+      const fresh = await api.retryDocument(doc.id);
+      setData((d) => (d ? { ...d, documents: d.documents.map((x) => (x.id === doc.id ? fresh : x)) } : d));
+    } catch (e) {
+      setProblems([`${doc.filename}: ${e.message}`]);
+      load();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const docs = data?.documents || [];
   const full = data ? docs.length >= data.max_documents : false;
   const off = data && data.available === false;
@@ -100,7 +115,7 @@ export default function KnowledgeDialog({ open, onClose }) {
         Upload your documents and the assistant will search them when you ask about them, then show which file it used.
         {data && !off && <> PDF or text files, up to {data.max_file_mb} MB each, up to {data.max_documents} documents.</>}
       </p>
-      <p className="kb__privacy">Your files are cut into pieces and sent to Google to be indexed. Only you can see them.</p>
+      <p className="kb__privacy">Your files are cut into pieces and sent to Google to be indexed. The text stays here until you delete the document, also when indexing failed. Only you can see it.</p>
 
       {off ? (
         <p className="kb__notice" role="status">The knowledge base is not available on this server.</p>
@@ -170,9 +185,14 @@ export default function KnowledgeDialog({ open, onClose }) {
                       <Button size="xs" variant="ghost" onClick={() => setConfirmId(null)}>Cancel</Button>
                     </span>
                   ) : (
-                    <IconButton size="sm" label={`Delete ${d.filename}`} onClick={() => setConfirmId(d.id)}>
-                      <Icon name="delete" />
-                    </IconButton>
+                    <span className="kb__confirm">
+                      {d.can_retry && (
+                        <Button size="xs" loading={busyId === d.id} onClick={() => retry(d)} aria-label={`Retry ${d.filename}`}>Retry</Button>
+                      )}
+                      <IconButton size="sm" label={`Delete ${d.filename}`} onClick={() => setConfirmId(d.id)}>
+                        <Icon name="delete" />
+                      </IconButton>
+                    </span>
                   )}
                 </li>
               ))}

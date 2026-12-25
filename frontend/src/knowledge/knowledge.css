@@ -37,7 +37,7 @@
 .kb__chip[data-status="processing"]::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
 @media (prefers-reduced-motion: no-preference) { .kb__chip[data-status="processing"]::before { animation: kb-pulse 1.2s ease-in-out infinite; } }
 @keyframes kb-pulse { 50% { opacity: .25; } }
-.kb__confirm { display: inline-flex; gap: var(--space-1); }
+.kb__confirm { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 
 @media (max-width: 480px) {
   .kb__row { grid-template-columns: auto minmax(0, 1fr) auto; }
