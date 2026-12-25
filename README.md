@@ -66,6 +66,8 @@ Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Ent
 | `backend/` | FastAPI server (login, chats, memory, AI calls) |
 | `MANUAL_TESTING.md` | [Haath se test karne ki guide](MANUAL_TESTING.md): kya type karna hai aur kya dikhna chahiye |
 | `TESTING.md`, `scripts/test.sh` | Testing ki guide, aur saare tests ki ek command |
+| `DEPLOY.md` | [Docker, CI/CD aur deploy](DEPLOY.md): steps, settings ke naam, rollback |
+| `docker-compose.yml`, `render.yaml` | Poori app Docker mein; Render ki settings |
 | `backend/migrations/` | Database ke versioned badlav (Alembic) |
 | `backend/tests/` | Backend ke automatic tests |
 | `frontend/e2e/` | Browser tests (Playwright) |
@@ -108,6 +110,17 @@ cd frontend && npm run dev
 - App: http://localhost:5173
 - API ke docs: http://localhost:8000/docs
 - Backend ko pehli baar start hone mein 15 se 20 second lag sakte hain (database se connect hota hai).
+
+### Docker se (ek command)
+
+Docker Desktop chahiye. Isme apna alag database hai, Neon nahi chhuta.
+
+```bash
+cp .env.docker.example .env.docker     # Gemini aur Groq ki key daalo
+docker compose up --build              # http://localhost:8080
+```
+
+Band karna: `docker compose down`. Poori jaankari: [DEPLOY.md](DEPLOY.md).
 
 ## Test kaise karein
 
@@ -168,6 +181,14 @@ cd frontend && npm run build
 | Login par "Too many attempts" | 5 galat password ke baad 15 minute ka lock. Server restart karne se khul jaata hai |
 | AI jawab nahi de raha | `GEMINI_API_KEY` galat ya quota khatam |
 | Browser tests "Executable doesn't exist" | `npx playwright install chromium` chalao |
+
+## Known limitations
+
+- App abhi kahin deploy nahi hai. Docker files Mac par bina Docker ke likhi gayi hain; unka pehla asli test GitHub CI ka **docker** job hai.
+- Render ka free plan 15 minute khaali rehne par so jaata hai; agli request mein kareeb ek minute lagta hai.
+- Ek hi server ke liye bana hai: rate limits memory mein rehti hain aur restart par reset hoti hain.
+- Jawab kitne achhe hain, ye naapa nahi gaya. Tests nakli AI par chalte hain.
+- Baaki list: [INTERVIEW.md](INTERVIEW.md), "Honest limitations".
 
 ## Production ke liye dhyaan
 

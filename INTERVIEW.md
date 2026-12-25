@@ -107,11 +107,12 @@ For each part: one line to open with, a 30-second answer, and the questions that
 - Synchronous database calls can block other requests.
 - Rate limits reset on restart and do not work across several servers. Parallel requests can slip slightly past the daily limit.
 - Attachments are stored in the database.
-- Dependencies have minimum versions, not exact ones.
+- `requirements.txt` has minimum versions. The Docker image and CI use the exact ones in `requirements.lock`.
+- Not deployed yet. The Docker setup has not run on a real Docker until the CI "docker" job is green.
 
 **Tests**
 - Answer quality, heavy load, the Google sign-in window and real email delivery are not tested.
-- The PostgreSQL-only tests and the browser tests are run by hand, not in CI.
+- The PostgreSQL search query is tested by hand, not in CI. The browser tests run in CI only for `main`, and do not block yet.
 
 ## What I would fix first
 
