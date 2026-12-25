@@ -19,7 +19,7 @@ React 18 + Vite, plain CSS with custom properties (no Tailwind). Theme is `<html
 | `src/scroll.js` | `useEdgeFade`, `useStuck` (pinned sticky headers), `useRowReveal` (message rows reveal on scroll) |
 | `src/brand/Logo.jsx`, `src/brand/brand.css` | `LogoMark`, `Wordmark`, `Lockup` and the logo motion |
 | `src/theme/` | `resolve.js` (pure resolver, unit-tested), `dom.js` (apply, view transition, instant fallback), `ThemeProvider.jsx` (`useTheme`), `ThemeControls.jsx` (`ThemeToggle`, `ThemeSegmented`), `theme.css` (reveal CSS) |
-| `src/settings/SettingsDialog.jsx` | Minimal settings dialog: today only Appearance |
+| `src/settings/` | Full-screen Settings: `SettingsPage.jsx` and one file per group of sections (see Settings below) |
 | `e2e/theme.spec.js`, `e2e/login.spec.js`, `e2e/shell.spec.js`, `e2e/sidebar.spec.js`, `e2e/topbar.spec.js`, `playwright.config.js` | Playwright checks (theme: no white flash, toggle, segmented control, view transition, fallbacks. login: layout, static preview, inline errors, tabs) |
 | `src/Login.jsx`, `src/login/` | The redesigned Login / Sign up screen: `parts.jsx` (Collapse, Field, PasswordInput, StrengthMeter, SubmitButton, GoogleSignIn), `PreviewPanel.jsx` (live product preview), `passwordStrength.js` (unit-tested), `hooks.js`, `login.css` |
 | `src/ui/Icon.jsx` | The ONE icon wrapper (`Icon`, `IconSwap`) over Lucide |
@@ -31,7 +31,7 @@ React 18 + Vite, plain CSS with custom properties (no Tailwind). Theme is `<html
 | `src/topbar/` | Chat top bar: `TopBar.jsx`, `TitleEditor.jsx` (inline title, auto-title typing), `exportChat.js` (Markdown / JSON / plain text), `topbar.css` |
 | `src/messages/` | Message rendering: `MessageList.jsx` (log, pill, status), `Message.jsx` (turns + actions), `Markdown.jsx` (react-markdown, per-block memo), `CodeBlock.jsx`, `repair.js` (streaming-safe markdown), `rehypeStream.js` (chunk fade + trailing dot), `highlight.js` (Shiki, lazy), `useAutoscroll.js`, `feedback.js`, `clipboard.js`, `messages.css` |
 | `src/composer/` | Message box and token meter: `Composer.jsx` (box, auto-grow, Send/Stop, FLIP between welcome and chat), `TokenMeter.jsx` (ring + count), `Roll.jsx` (rolling digits), `helpers.js` (drafts, token maths, thresholds), `composer.css` |
-| `src/welcome/` | Empty state: `Welcome.jsx` (greeting, suggestion chips, memory cards with the sliding selection ring, recent chats), `MemoryArt.jsx` (the four 56px illustrations), `helpers.js` (time-aware greeting, persona suggestions; unit-tested), `welcome.css` |
+| `src/welcome/` | Empty state: `Welcome.jsx` (greeting, suggestion cards, Continue cards), `helpers.js` (time-aware greeting, persona suggestions; unit-tested), `welcome.css` |
 | `src/memory/` | Right Memory panel and knowledge graph: `MemoryPanel.jsx` (header, tabs with sliding underline, loading, data), `EntitiesTab.jsx`, `GraphTab.jsx` (toolbar, List/Graph, legend, details sheet, full screen) + `GraphCanvas.jsx` (react-force-graph-2d, lazy chunk), `GraphList.jsx`, `SummaryTab.jsx`, `BufferView.jsx`, `store.js` (shared hover / filters / graph keys), `helpers.js`, `hooks.js`, `memory.css`; `messages/rehypeEntities.js` underlines known names in replies |
 | `src/toast/` | `ToastProvider.jsx` (`useToast`) and `toast.css` |
 | `src/styles/legacy.css` | Old Login/Chat styles. Old variable names are **aliases** of the tokens. Delete when the screens are redesigned |
@@ -732,7 +732,7 @@ There is no `motion` package and no `motion.ts`: the project is plain JS and use
 
 ## Quality pass: accessibility, performance, responsiveness
 
-**Measured** (login page, Lighthouse mobile preset, simulated slow 4G): performance 99, accessibility 100, best practices 100, LCP 1.97s, FCP 1.35s, CLS 0, TBT 0. In the app at 4x CPU throttle the worst event took 32ms (INP-style check) and CLS stayed 0. axe-core (wcag2a, wcag2aa, wcag21aa, wcag22aa, best-practice) reports 0 violations on login, empty state, palette, chat, the memory tabs and all six settings sections, in light and dark, at 1440 and 390 (`frontend/qa/axe.mjs`).
+**Measured** (login page, Lighthouse mobile preset, simulated slow 4G): performance 99, accessibility 100, best practices 100, LCP 1.97s, FCP 1.35s, CLS 0, TBT 0. In the app at 4x CPU throttle the worst event took 32ms (INP-style check) and CLS stayed 0. axe-core (wcag2a, wcag2aa, wcag21aa, wcag22aa, best-practice) reports 0 violations on login, empty state, palette, chat, the memory tabs and all six settings sections, in light and dark, at 1440 and 390 (measured once by a script that is no longer in the repo; today `e2e/knowledge.spec.js` and `e2e/tools.spec.js` run axe on their own screens).
 
 **Bundles.** The app is split: the login page loads `index` only (65 KB gzip JS, 11 KB gzip CSS; before: 166 KB and 24 KB). `Chat` (86 KB), `SettingsPage`, `CommandPalette`, `ShortcutsDialog`, `GraphCanvas`, `Styleguide` and each Shiki language load on demand. A returning user's `Chat` chunk is requested at once from `main.jsx`. Styles of the signed-in app live in `src/chatStyles.js`, loaded with the Chat chunk.
 
@@ -748,7 +748,7 @@ There is no `motion` package and no `motion.ts`: the project is plain JS and use
 
 **Browsers.** Chrome, Firefox and WebKit (Playwright builds) run the same suite. Safari-only findings fixed: the chat title did not stay selected after a click, and focus did not return to the opener. Not testable here: real Safari on iOS (keyboard, `visualViewport`, safe areas).
 
-**Tests.** `e2e/visual.spec.js` keeps 20 baselines (login, empty state, chat with markdown and code, memory graph, settings; light and dark; 1440 and 390). Update them on purpose with `npx playwright test visual --update-snapshots`. `e2e/keyboard.spec.js` covers skip link, palette, new chat, send, Stop, panel shortcuts, Esc on the top-most layer, roving arrows, focus ring, 200% zoom with 18px text. `qa/matrix.mjs` screenshots eight viewports in both themes and checks for horizontal overflow.
+**Tests.** `e2e/visual.spec.js` keeps 20 baselines (login, empty state, chat with markdown and code, memory graph, settings; light and dark; 1440 and 390). Update them on purpose with `scripts/test.sh e2e e2e/visual.spec.js --update-snapshots`. `e2e/keyboard.spec.js` covers skip link, palette, new chat, send, Stop, panel shortcuts, Esc on the top-most layer, roving arrows, focus ring, 200% zoom with 18px text.
 
 ## Banned patterns
 
