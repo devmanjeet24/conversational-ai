@@ -62,8 +62,9 @@ app = FastAPI(
     title="Conversational AI with Memory & Chains",
     description=(
         "Comprehensive backend API demonstrating multi-paradigm memory architectures "
-        "(Buffer, Summary, Entity, Knowledge Graph), LangChain LCEL chains, "
-        "Smart Middle-Truncation within a 4,000-token budget, and Dual-LLM orchestration."
+        "(Buffer, Summary, Entity, Knowledge Graph, Hybrid), a hand-written sequential pipeline in plain Python "
+        "(LangChain is used only for message types and the model wrappers), "
+        "Smart Middle-Truncation within a 4,000-token budget, document search (RAG), tool calling, and Dual-LLM orchestration."
     ),
     version="1.0.0",
     docs_url="/docs",

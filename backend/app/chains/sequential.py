@@ -174,7 +174,7 @@ async def _no_owner() -> Retrieval:
     return Retrieval("no_documents")  # an old chat with no owner has no documents to search
 
 
-# Pipeline Orchestrator: Executes the end-to-end sequential LCEL chain and streams tokens from Gemini
+# Pipeline Orchestrator: runs the steps one after another in plain Python (no LangChain chains) and streams tokens from Gemini
 async def execute_sequential_chain(
     conversation_id: str, 
     user_query: str, 

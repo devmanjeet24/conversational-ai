@@ -483,7 +483,7 @@ Provide only the updated condensed summary paragraph:
 
         return None
 
-    # LangChain LCEL Routing: Classifies message intent (factual_recall, analysis, instruction, small_talk)
+    # Intent routing: asks the helper model to classify the message (factual_recall, analysis, instruction, small_talk)
     async def classify_intent(self, message: str) -> str:
         # The reply cannot start before this is known, so it must be quick: obvious chit-chat skips the helper model completely,
         # and the helper gets a short deadline (a slow or rate-limited provider used to hold the whole reply for up to 25 seconds).

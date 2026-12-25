@@ -126,7 +126,7 @@ async def stream_chat_turn(
     # The "how I answered" strip: one small event as each step finishes (message, context, lookup, reason, stream, remember)
     yield _stage("message", f"{count_tokens(user_query):,} tokens received")
 
-    # Step 1: Execute the sequential LCEL chain to obtain the token stream and turn metadata.
+    # Step 1: Run the sequential pipeline (plain async Python, no LangChain chains) to obtain the token stream and turn metadata.
     # It runs as a task so its context and lookup steps can be reported while it is still working.
     queue: asyncio.Queue = asyncio.Queue()
     trace = ToolTrace()  # what the tools did this turn (filled in while the reply streams)
