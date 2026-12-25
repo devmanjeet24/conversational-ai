@@ -5,6 +5,7 @@
 No key is read for chat or embeddings and nothing is sent anywhere, so every run gives the same answers. The model
   * asks for the calculator when a message holds "12.5% of 84000", and for the date tool for "what day is it",
   * answers "Your dog is <name>." only if the prompt it was given really contains that fact (proof that Context worked),
+  * answers "The code word is <word>." when an attached file (or the message) holds that sentence,
   * otherwise repeats the question back.
 A message containing one of the FAIL words below makes that one step fail, to show what the screen says then.
 """
@@ -65,10 +66,15 @@ class FakeModel:
             yield AIMessageChunk(content="", tool_call_chunks=[{"name": call[0], "args": call[1], "id": "call_1", "index": 0}])
             return
 
-        dog = re.search(r"dog(?:'s name)? is (?:named )?([A-Z][a-z]+)", system)
+        dog = re.search(r"[Dd]og(?:'s name)? is (?:named )?([A-Z][a-z]+)", system)
+        code = re.search(r"code word is (\w+)", asked)
         if results:
             found = re.search(r"<<<RESULT>>>\n(.*?)\n<<<END RESULT>>>", _text(results[-1]), re.S)
             answer = f"The tool said: {found.group(1) if found else 'nothing'}"
+            if "my dog" in asked.lower() and dog:
+                answer += f" Your dog is {dog.group(1)}."
+        elif code:
+            answer = f"The code word is {code.group(1)}."
         elif "what is my dog" in asked.lower():
             answer = f"Your dog is {dog.group(1)}." if dog else "I do not know your dog's name."
         else:
