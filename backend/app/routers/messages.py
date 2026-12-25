@@ -16,6 +16,7 @@ from backend.app.chains.sequential import INTENT_LABELS, execute_sequential_chai
 from backend.app.core.context_manager import count_tokens
 from backend.app.core.attachments import first_tokens
 from backend.app.core.config import settings
+from backend.app.core.tools import ToolEvent, ToolTrace, merge_sources, reason_text
 from backend.app.memory.rewind import rewind_from
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,7 @@ def discard_unanswered_message(message_id: Optional[str]) -> None:
 
 # When the reader stops the reply (Stop button / closed tab) keep what was said: save the user message and the partial reply.
 # The memory update (summary / entities / triples) is skipped for a turn that was cut short.
-def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None, user_message_id: Optional[str] = None, sources: Optional[List[Dict[str, Any]]] = None) -> None:
+def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str, attachment_ids: Optional[List[str]] = None, user_message_id: Optional[str] = None, sources: Optional[List[Dict[str, Any]]] = None, tools: Optional[List[Dict[str, Any]]] = None) -> None:
     if not partial_reply.strip():
         discard_unanswered_message(user_message_id)
         return  # nothing was said yet: keep nothing, the client gives the text back
@@ -79,7 +80,7 @@ def save_partial_turn(conversation_id: str, user_query: str, partial_reply: str,
             bg_db.flush()
             if attachment_ids:
                 bg_db.query(Attachment).filter(Attachment.id.in_(attachment_ids), Attachment.message_id.is_(None)).update({Attachment.message_id: user_msg.id}, synchronize_session=False)
-        bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply), sources=sources or None))
+        bg_db.add(Message(conversation_id=conversation_id, role="assistant", content=partial_reply, token_count=count_tokens(partial_reply), sources=sources or None, tools=tools or None))
         bg_db.commit()
     except Exception as e:
         bg_db.rollback()
@@ -108,7 +109,8 @@ async def stream_chat_turn(
     user_query: str, 
     db: Session,
     user_id: Optional[str] = None,
-    files: Optional[List[Dict[str, Any]]] = None
+    files: Optional[List[Dict[str, Any]]] = None,
+    timezone: Optional[str] = None
 ) -> AsyncIterator[str]:
     files = files or []
     attachment_ids = [f["id"] for f in files]
@@ -127,6 +129,7 @@ async def stream_chat_turn(
     # Step 1: Execute the sequential LCEL chain to obtain the token stream and turn metadata.
     # It runs as a task so its context and lookup steps can be reported while it is still working.
     queue: asyncio.Queue = asyncio.Queue()
+    trace = ToolTrace()  # what the tools did this turn (filled in while the reply streams)
     chain = asyncio.create_task(execute_sequential_chain(
         conversation_id=conversation_id,
         user_query=user_query,
@@ -134,6 +137,8 @@ async def stream_chat_turn(
         files=files,
         on_stage=lambda name, detail, ok=True: queue.put_nowait((name, detail, ok)),
         exclude_message_id=user_message_id,
+        tool_trace=trace,
+        timezone=timezone,
     ))
     try:
         while True:
@@ -160,19 +165,24 @@ async def stream_chat_turn(
 
     # Step 3: Stream generated response tokens in real-time as they are yielded from Gemini
     accumulated_tokens = []
+    all_sources = lambda: merge_sources(metadata.get("sources"), trace.sources) or None  # the automatic search's pieces plus the tool's
     try:
         async for token_chunk in token_stream:
+            if isinstance(token_chunk, ToolEvent):  # a tool is starting or has finished: tell the page ("Using calculator...")
+                yield f"data: {json.dumps({'type': 'tool', 'name': token_chunk.name, 'status': token_chunk.status, 'ok': token_chunk.ok})}\n\n"
+                continue
             if not accumulated_tokens:
                 used = (metadata.get("token_audit") or {}).get("total_used_tokens")
                 kind = INTENT_LABELS.get(metadata.get("intent"), "")  # what kind of message it looked like: this is the Reason step's, not Lookup's
                 sent = f"{used:,} tokens sent to the model" if used else "The model started answering"
-                yield _stage("reason", f"{kind}. {sent}" if kind else sent)
+                tools_ok, what = reason_text(trace)  # what REALLY happened: "Answered directly" or "Used: calculator"
+                yield _stage("reason", f"{kind}. {what}. {sent}" if kind else f"{what}. {sent}", tools_ok)
             accumulated_tokens.append(token_chunk)
             yield f"data: {json.dumps({'type': 'token', 'token': token_chunk})}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
         if accumulated_tokens:
             record_message()  # a reply that was cut short still counts
-        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids, user_message_id, metadata.get("sources"))
+        save_partial_turn(conversation_id, user_query, "".join(accumulated_tokens), attachment_ids, user_message_id, all_sources(), trace.saved())
         raise
     except Exception as e:
         # The real error (it can name the provider, a key or a URL) goes to the server log only
@@ -196,8 +206,11 @@ async def stream_chat_turn(
             attachment_ids=attachment_ids,
             memory_user_message=_with_file_excerpts(user_query, files),
             user_message_id=user_message_id,
-            sources=metadata.get("sources")
+            sources=all_sources(),
+            tools=trace.saved()
         )
+        post_update_result["tools"] = trace.saved() or []  # the page shows these under the reply right away (it reads them from here)
+        post_update_result["sources"] = all_sources() or []
         remember_ok, remember_line = remember_status(post_update_result.get("memory_update"))
         yield _stage("remember", remember_line, ok=remember_ok)
         yield f"data: {json.dumps({'type': 'done', 'data': post_update_result})}\n\n"
@@ -263,7 +276,8 @@ async def send_message(
             user_query=payload.content,
             db=db,
             user_id=user.id,
-            files=files
+            files=files,
+            timezone=payload.timezone
         ),
         media_type="text/event-stream",
         headers={

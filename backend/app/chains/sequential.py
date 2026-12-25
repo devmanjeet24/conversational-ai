@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import json
 import logging
 from typing import Callable, Dict, Any, List, AsyncIterator, Tuple, Optional
 from sqlalchemy.orm import Session
@@ -9,10 +10,12 @@ from backend.app.core.attachments import prompt_block
 from backend.app.core.profile import profile_for_conversation
 from backend.app.models.db_models import Attachment, Conversation, Message, Persona
 from backend.app.memory.manager import memory_manager
-from backend.app.chains.router import route_intent, assemble_system_prompt, knowledge_block
+from backend.app.chains.router import route_intent, assemble_system_prompt, knowledge_block, tool_guidance
+from backend.app.core.config import settings
+from backend.app.core.tools import ToolContext, ToolRun, ToolTrace, offered_tools, specs_for_model
 from backend.app.core.retrieval import Retrieval, lookup_detail, retrieve, sources_of
 from backend.app.core.context_manager import context_manager, count_tokens
-from backend.app.llm.client import llm_client
+from backend.app.llm.client import llm_client, quick_intent
 
 logger = logging.getLogger(__name__)
 
@@ -178,8 +181,12 @@ async def execute_sequential_chain(
     db: Session,
     files: Optional[List[Dict[str, Any]]] = None,
     on_stage: Optional[Callable[..., None]] = None,
-    exclude_message_id: Optional[str] = None
-) -> Tuple[AsyncIterator[str], Dict[str, Any]]:
+    exclude_message_id: Optional[str] = None,
+    tool_trace: Optional[ToolTrace] = None,
+    timezone: Optional[str] = None
+) -> Tuple[AsyncIterator[Any], Dict[str, Any]]:
+    # tool_trace: the caller's record of what the tools did (given = the model may use tools; None = it may not, as before).
+    # timezone: the browser's timezone for the date tool.
     # on_stage(name, detail, ok) tells the caller each step as it finishes (the "how I answered" strip); it never changes the answer
     report = on_stage or (lambda name, detail, ok=True: None)
 
@@ -197,14 +204,27 @@ async def execute_sequential_chain(
     lookup_ok, lookup_line = lookup_detail(found)
     report("lookup", lookup_line, lookup_ok)
 
-    # Step 3: Assemble dynamically routed system prompt with intent modifier, memory block and (if any) document excerpts
+    # Step 2b: Which tools may the model use for this message? None for small talk; the document tool only if there are documents.
+    run = None
+    if tool_trace is not None and settings.TOOLS_ENABLED:
+        names = offered_tools(
+            has_documents=found.status in ("found", "none", "failed", "skipped"),
+            small_talk=found.status == "skipped" or quick_intent(user_query) == "small_talk",
+        )
+        if names:
+            tool_trace.offered = names
+            run = ToolRun(names, ToolContext(owner, conversation_id, timezone), tool_trace, settings.TOOL_MAX_CALLS, settings.TOOL_PHASE_SECONDS)
+    tools_note = tool_guidance(run.names, run.max_calls) if run else ""
+
+    # Step 3: Assemble dynamically routed system prompt with intent modifier, memory block, tool guidance and (if any) document excerpts
     knowledge = knowledge_block(found)
     full_system_prompt = assemble_system_prompt(
         base_prompt=ctx["base_system_prompt"],
         intent=intent,
         memory_context=ctx["memory_context"],
         user_profile=ctx["user_profile"],
-        knowledge=knowledge
+        knowledge=knowledge,
+        tools=tools_note
     )
 
     # Step 4: Calculate real-time token breakdown for UI telemetry. The excerpts are counted on their own line: the 4,000-token
@@ -231,16 +251,18 @@ async def execute_sequential_chain(
         "memory_type": ctx["conversation"].memory_type,
         "was_truncated": ctx["was_truncated"],
         "pruned_count": ctx["pruned_count"],
-        "token_audit": {**token_audit, "knowledge_tokens": count_tokens(knowledge) if knowledge else 0},
+        "token_audit": {**token_audit, "knowledge_tokens": count_tokens(knowledge) if knowledge else 0,
+                        "tools_tokens": count_tokens(json.dumps(specs_for_model(run.names))) if run else 0},
+        "tools_offered": run.names if run else [],
         "lookup": found.status,
         "sources": sources_of(found.hits),
     }
 
     # Step 6: Create async token stream from Gemini
-    token_stream = llm_client.astream_chat(
-        messages=llm_messages,
-        temperature=ctx["temperature"]
-    )
+    if run:
+        token_stream = llm_client.astream_chat(messages=llm_messages, temperature=ctx["temperature"], tools=run)
+    else:
+        token_stream = llm_client.astream_chat(messages=llm_messages, temperature=ctx["temperature"])
 
     return token_stream, metadata
 
@@ -253,7 +275,8 @@ async def post_turn_update(
     attachment_ids: Optional[List[str]] = None,
     memory_user_message: Optional[str] = None,
     user_message_id: Optional[str] = None,
-    sources: Optional[List[Dict[str, Any]]] = None
+    sources: Optional[List[Dict[str, Any]]] = None,
+    tools: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     # sources: the document pieces the reply was based on, saved with it so they can be shown again later
     # user_message_id: the question was already saved before the model was called, so only the reply is saved here
@@ -286,7 +309,8 @@ async def post_turn_update(
         role="assistant",
         content=assistant_message,
         token_count=asst_token_count,
-        sources=sources or None
+        sources=sources or None,
+        tools=tools or None
     )
     db.add(asst_msg)
     db.commit()

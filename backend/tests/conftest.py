@@ -95,3 +95,71 @@ def fake_embedder(monkeypatch):
     monkeypatch.setattr(embedder, "embed_documents", docs)
     monkeypatch.setattr(embedder, "embed_query", query)
     return calls
+
+
+# ---- tool calling (REASON step). Off by default in every test, so the older tests keep seeing the plain chat; the tool tests turn it on.
+@pytest.fixture(autouse=True)
+def _tools_off(monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "TOOLS_ENABLED", False)
+
+
+class ScriptedChat:
+    """A fake Gemini chat model that follows a script, one entry per model call (round).
+    Entry: {"text": "...", "tools": [("calculator", {"expression": "1+1"})], "raise": Exception(...), "delay": seconds}.
+    Records what it was sent: .rounds[i] = {"bound": tools were offered?, "messages": [...]}."""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.rounds = []
+        self.specs = None
+
+    def bind_tools(self, specs, **kw):
+        bound = _BoundScripted(self)
+        self.specs = specs
+        return bound
+
+    def astream(self, messages):
+        return self._run(messages, bound=False)
+
+    async def _run(self, messages, bound):
+        import asyncio
+        import json
+        from langchain_core.messages import AIMessageChunk
+
+        self.rounds.append({"bound": bound, "messages": list(messages)})
+        assert self.script, "the scripted model was asked for more rounds than the script has"
+        step = self.script.pop(0)
+        if step.get("delay"):
+            await asyncio.sleep(step["delay"])
+        if step.get("raise"):
+            raise step["raise"]
+        for word in (step.get("text") or "").split(" "):
+            if word:
+                yield AIMessageChunk(content=word + " ")
+        for i, (name, args) in enumerate(step.get("tools") or []):
+            yield AIMessageChunk(content="", tool_call_chunks=[{"name": name, "args": json.dumps(args), "id": f"call_{len(self.rounds)}_{i}", "index": i}])
+        yield AIMessageChunk(content="", usage_metadata={"input_tokens": 100, "output_tokens": 10, "total_tokens": 110})
+
+
+class _BoundScripted:
+    def __init__(self, owner):
+        self.owner = owner
+
+    def astream(self, messages):
+        return self.owner._run(messages, bound=True)
+
+
+@pytest.fixture()
+def scripted(monkeypatch):
+    """scripted([...]) -> the fake model, with tools switched on and the real Gemini replaced by it."""
+    from backend.app.core.config import settings
+    from backend.app.llm.client import llm_client
+
+    def make(script):
+        fake = ScriptedChat(script)
+        monkeypatch.setattr(settings, "TOOLS_ENABLED", True)
+        monkeypatch.setattr(llm_client, "get_primary_llm", lambda temperature=0.7: fake)
+        return fake
+
+    return make

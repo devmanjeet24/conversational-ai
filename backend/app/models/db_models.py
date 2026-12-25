@@ -144,6 +144,7 @@ class Message(Base):
     has_entity_definition = Column(Boolean, default=False, nullable=False)  # Never middle-truncated if True
     feedback = Column(String(4), nullable=True)  # the reader's thumb on a reply: "up", "down" or NULL
     sources = Column(JSON, nullable=True)  # for a reply that used the knowledge base: [{document_id, filename, position, snippet, score}]
+    tools = Column(JSON, nullable=True)  # for a reply that used tools: [{name, ok}] (names only, never arguments or results)
     created_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
     # Relationship

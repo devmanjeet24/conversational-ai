@@ -83,6 +83,12 @@ class Settings:
     RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))  # at most this many pieces are brought to a question
     RAG_MIN_SCORE: float = float(os.getenv("RAG_MIN_SCORE", "0.55"))  # cosine similarity (0..1) a piece needs to count as relevant; tune on real documents
     RAG_MAX_TOKENS: int = int(os.getenv("RAG_MAX_TOKENS", "1200"))  # all retrieved pieces together, so documents never crowd out the chat
+
+    # Tool calling (the REASON step): the model may ask the server to run a small tool, a few times per message at most
+    TOOLS_ENABLED: bool = os.getenv("TOOLS_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")  # the kill switch: false = the model never gets tools
+    TOOL_MAX_CALLS: int = int(os.getenv("TOOL_MAX_CALLS", "3"))  # tool calls per message, all rounds together; then the model must answer
+    TOOL_PHASE_SECONDS: float = float(os.getenv("TOOL_PHASE_SECONDS", "25"))  # the whole tool phase of one message
+    TOOL_DEFAULT_TIMEZONE: str = os.getenv("TOOL_DEFAULT_TIMEZONE", "Asia/Kolkata")  # used when the browser sends none, or a name we do not know
     RAG_CHUNK_TOKENS: int = int(os.getenv("RAG_CHUNK_TOKENS", "500"))  # target size of one piece of a document
     RAG_CHUNK_OVERLAP: int = int(os.getenv("RAG_CHUNK_OVERLAP", "80"))  # the end of one piece is repeated at the start of the next
     # How much of a file's text the AI reads in one message (the rest is cut and the reader is told). Gemini takes far more than the

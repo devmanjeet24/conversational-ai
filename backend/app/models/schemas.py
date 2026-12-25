@@ -54,6 +54,7 @@ MAX_MESSAGE_CHARS = 32_000  # about 8,000 tokens, the most the message box lets 
 class MessageCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS, example="Hello, tell me about our project plans.")
     attachment_ids: List[str] = Field(default_factory=list, max_length=10)  # files uploaded first with POST /api/attachments
+    timezone: Optional[str] = Field(None, max_length=64)  # the browser's IANA timezone (for the date tool); checked on the server, never trusted
 
     @field_validator("content")
     @classmethod
@@ -114,6 +115,11 @@ class SourceInfo(BaseModel):
     score: float
 
 
+class ToolUse(BaseModel):
+    name: str
+    ok: bool
+
+
 class MessageResponse(BaseModel):
     id: str
     conversation_id: str
@@ -124,6 +130,7 @@ class MessageResponse(BaseModel):
     attachments: List[AttachmentInfo] = []
     feedback: Optional[str] = None
     sources: Optional[List[SourceInfo]] = None  # the document pieces a reply was based on (only replies that used the knowledge base)
+    tools: Optional[List[ToolUse]] = None  # the tools a reply used, by name (only replies that used any)
 
     class Config:
         from_attributes = True

@@ -2,14 +2,20 @@ import logging
 import json
 import re
 import asyncio
+import time
+import uuid
 from typing import AsyncIterator, List, Dict, Any, Optional
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage, ToolMessage
 from backend.app.core.config import settings
 from backend.app.core.usage import record_usage, tokens_of
 from backend.app.core.profile import clean_name, claim_first_person
 from backend.app.core.context_manager import count_tokens
 
 logger = logging.getLogger(__name__)
+
+# Used by the tool loop when the model has used its tools but has not said anything yet
+TOOL_NUDGE = "Now answer the person in plain words using what you have. Do not call any more tools."
+TOOL_GIVE_UP = "I could not finish working that out. Please try asking again, maybe in smaller steps."
 
 # ---- Intent without a model call ----
 # Words that only appear in greetings, thanks and "how are you" style chit-chat (English and Hinglish)
@@ -150,9 +156,14 @@ class LLMClient:
     async def astream_chat(
         self, 
         messages: List[BaseMessage], 
-        temperature: float = 0.7
-    ) -> AsyncIterator[str]:
+        temperature: float = 0.7,
+        tools: Optional[Any] = None  # a ToolRun: the model may ask for tools (see core/tools.py). None = a plain streamed answer, as always.
+    ) -> AsyncIterator[Any]:
         llm = self.get_primary_llm(temperature=temperature)
+        if llm and tools is not None and tools.names and settings.TOOLS_ENABLED:
+            async for item in self._stream_with_tools(llm, messages, tools):
+                yield item
+            return
         if llm:
             # Errors are RAISED (not yielded as text) so they never get saved as an
             # assistant reply. One automatic retry is made for transient errors
@@ -196,6 +207,83 @@ class LLMClient:
         for word in mock_response.split(" "):
             await asyncio.sleep(0.04)
             yield word + " "
+
+    # The tool loop, written by hand (no agent framework). Each round: ask the model (streaming). If it answers in text, that text
+    # goes straight to the reader. If it asks for tools, run them, hand the results back, and ask again. At most max_calls tool calls
+    # in all and phase_seconds in total; after that one last round WITHOUT tools, so the model can only answer.
+    # Yields text (str) and ToolEvent (for the "Using calculator..." line).
+    async def _stream_with_tools(self, llm, messages: List[BaseMessage], run) -> AsyncIterator[Any]:
+        from backend.app.core.tools import MSG_LIMIT, MSG_TIMEOUT, TOOLS, ToolEvent, ToolResult, run_tool, specs_for_model  # (tools.py imports this module)
+
+        bound = llm.bind_tools(specs_for_model(run.names))
+        history: List[BaseMessage] = list(messages)
+        deadline = time.monotonic() + run.phase_seconds
+        used = 0
+        final_only = False
+        nudged = False
+        for _ in range(run.max_calls + 3):  # every round that asks for tools uses at least one call, so this is only a safety net
+            model = llm if final_only else bound
+            acc = None
+            for attempt in (1, 2):  # one retry for a transient error, but only while nothing of this round was shown
+                acc, said = None, []
+                try:
+                    async for chunk in model.astream(history):
+                        acc = chunk if acc is None else acc + chunk
+                        text = self._chunk_text(chunk)
+                        if text:
+                            said.append(text)
+                            yield text
+                    break
+                except Exception as e:
+                    logger.error(f"Error streaming from Gemini with tools (attempt {attempt}/2): {type(e).__name__}")
+                    if said or attempt == 2:
+                        raise
+                    await asyncio.sleep(1.5)
+                finally:
+                    if acc is not None:  # a round that started is paid for, even if it was cut short
+                        meta = getattr(acc, "usage_metadata", None) or {}
+                        tin, tout = int(meta.get("input_tokens") or 0), int(meta.get("output_tokens") or 0)
+                        estimated = not (tin or tout)
+                        if estimated:
+                            tin = sum(count_tokens(self._chunk_text(m)) for m in history)
+                            tout = count_tokens("".join(said))
+                        record_usage("chat", "gemini", settings.GEMINI_MODEL, tin, tout, estimated)
+
+            calls = [] if (final_only or acc is None) else list(getattr(acc, "tool_calls", None) or [])
+            if not calls:
+                if said or used == 0:
+                    return  # the model answered in text: that is the reply
+                # Tools were used but the model said nothing (Gemini sometimes still tries to call a tool when none are allowed).
+                # Ask once, plainly, for the answer; if that also gives nothing, say so honestly instead of an empty reply.
+                if nudged:
+                    yield TOOL_GIVE_UP
+                    return
+                nudged = True
+                final_only = True
+                history.append(HumanMessage(content=TOOL_NUDGE))
+                continue
+            history.append(acc)  # the model's own request, then one answer per request
+            for call in calls:
+                name = call.get("name")
+                label = str(name)[:64] if isinstance(name, str) else "unknown"
+                call_id = call.get("id") or f"call_{uuid.uuid4().hex[:8]}"
+                if used >= run.max_calls or time.monotonic() >= deadline:
+                    run.trace.limit_hit = True
+                    result = ToolResult(name if name in TOOLS else "unknown", False, MSG_LIMIT)
+                else:
+                    shown = name if name in TOOLS else "unknown"
+                    yield ToolEvent(shown, "start")
+                    try:
+                        result = await asyncio.wait_for(run_tool(name, call.get("args"), run.ctx), max(0.1, deadline - time.monotonic()))
+                    except asyncio.TimeoutError:
+                        result = ToolResult(shown, False, MSG_TIMEOUT)
+                    used += 1
+                    run.trace.calls.append({"name": result.name, "ok": result.ok})
+                    run.trace.sources = run.trace.sources + result.sources
+                    yield ToolEvent(result.name, "done", result.ok)
+                history.append(ToolMessage(content=result.for_model(), tool_call_id=call_id, name=label))
+            if used >= run.max_calls or time.monotonic() >= deadline:
+                final_only = True
 
     # Memory Technique: Batch Extraction for Entity Memory & Knowledge Graph Memory.
     # It reads ONLY what the person wrote. The assistant's reply is never given to it: a model's own words (guesses, examples,
