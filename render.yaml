@@ -1,0 +1,41 @@
+# Render Blueprint: the API server, as the Docker image that .github/workflows/cd.yml built and tested. Read DEPLOY.md first.
+#
+# BEFORE a new version goes live: 1. create a Neon backup branch, 2. run  alembic -c backend/alembic.ini upgrade head
+# (Render's own pre-deploy command is for paid plans only.) If you forget, the new version refuses to start.
+services:
+  - type: web
+    name: conversational-ai-api
+    runtime: image
+    image:
+      url: ghcr.io/devmanjeet24/conversational-ai-backend:latest  # "latest" = the last version that was approved
+    plan: free  # sleeps after 15 minutes without visitors; the next request then takes about a minute
+    healthCheckPath: /health
+    envVars:
+      # Asked for once, when the Blueprint is created. Never write the values in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CORS_ORIGINS  # your Vercel address, for example https://my-app.vercel.app
+        sync: false
+      - key: FRONTEND_URL  # the same address
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Not secret
+      - key: DEBUG
+        value: "false"
+      - key: EMAIL_BACKEND  # Render's free plan blocks SMTP
+        value: resend
+      - key: COOKIE_SAMESITE  # right because Vercel passes /api on to this server (frontend/vercel.json)
+        value: lax
+      - key: FORWARDED_ALLOW_IPS  # the visitor's address comes from the proxy in front; see "Known limits" in DEPLOY.md
+        value: "*"

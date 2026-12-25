@@ -1,0 +1,94 @@
+# main -> tests -> images on GHCR (tagged with the commit) -> a person approves -> Render runs exactly that image.
+# Going back: Actions > CD > Run workflow, and give the commit of an older version. See DEPLOY.md.
+# The website is not here: Vercel builds it from main by itself.
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Full commit SHA of a version that was already built (roll back or deploy again)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd  # one release at a time, never cancelled halfway
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/devmanjeet24/conversational-ai-backend  # the same address as in render.yaml
+
+jobs:
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        part: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.part }}
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/devmanjeet24/conversational-ai-${{ matrix.part }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          build-args: ${{ matrix.part == 'frontend' && format('VITE_API_URL={0}', vars.VITE_API_URL || 'http://localhost:8000') || '' }}
+          cache-from: type=gha,scope=${{ matrix.part }}
+          cache-to: type=gha,scope=${{ matrix.part }},mode=max
+
+  deploy:
+    needs: build
+    # after a build, or straight away when an older version was asked for by hand
+    if: ${{ !cancelled() && (needs.build.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Waits for your approval, once "production" has a required reviewer (Settings > Environments).
+    # Approve only after: 1. a Neon backup branch, 2. alembic upgrade head.
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ inputs.version || github.sha }}
+    steps:
+      - name: Check the version
+        run: '[[ "$VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full 40-character commit SHA."; exit 1; }'
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Mark it as the approved version (also fails here if it was never built)
+        run: docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$VERSION"
+      - name: Tell Render to run it
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::The image is ready, but RENDER_DEPLOY_HOOK_URL is not set, so nothing was deployed."
+            exit 0
+          fi
+          image=$(printf %s "$IMAGE:$VERSION" | jq -sRr @uri)
+          curl --fail --silent --show-error --output /dev/null "$HOOK&imgURL=$image"
+          echo "::notice::Render has started the deploy. Check in its dashboard that it went live."
