@@ -79,6 +79,8 @@ Start a **New chat** with memory **Hybrid**.
 | STREAM | `Write a short paragraph about the monsoon.` | Text appears piece by piece, then `... words streamed` |
 | REMEMBER | the two-chat test below | `... about you saved` |
 
+**When something fails:** the page never stays silent. `The reply did not arrive` appears with the reason, your text stays, and **Retry** sends it again. If the reason names a step, for example `Could not prepare the answer (Context step). Please try again.`, that step failed before the AI was asked, and nothing was saved. `Your answer could not be saved.` means the AI answered but the database did not keep it. *(Asli app mein Context ko haath se fail karna mushkil hai. Dekhna ho to section 10 ka nakli server.)*
+
 The model decides whether to use a tool. If it answers without one, add `Use the calculator.` to the message.
 
 ### LOOKUP with your resume
@@ -137,7 +139,21 @@ Under a reply, **Remembered** chips show what was saved; the small x on a chip t
 
 Change the persona in the top bar. Ask `How do I learn something new?` with **Code Helper** and then **Study Buddy**: the style should differ. Built-in personas: General Assistant, Code Helper, Creative Writer, Business Analyst, Study Buddy.
 
-There is no screen to create your own persona (the API has it, at http://localhost:8000/docs). **Settings** > **Personas** only lists them.
+### Your own persona
+
+Open **Settings** > **Personas**.
+
+| Do this | You should see |
+|---|---|
+| Look at the built-in personas | No delete button on them |
+| Click **New persona**, then **Create persona** with an empty form | `Give the persona a name.` and `Write how this persona should answer.` |
+| Name `Pirate`, Instructions `Answer every question like a pirate.`, click **Create persona** | `Persona created`, and it is in the list |
+| Start a chat, pick **Pirate** in the top bar, ask `What is an API?` | A pirate's answer |
+| Back in **Personas**, click the delete icon of Pirate, then **Delete** | `This persona is used by 1 chat.` and it stays. Archived and empty chats count too |
+| Switch that chat to another persona, delete again | `Persona deleted` |
+| Make a persona the default (**Memory defaults** > **Default persona**), then delete it | The default is General Assistant again |
+
+A persona cannot be edited: delete it and create a new one.
 
 ## 7. Chats
 
@@ -187,7 +203,15 @@ scripts/test.sh all           # all three, stops at the first failure
 
 - **Pass** means `0 failed` and exit code 0 (`echo $?`). One skipped backend test per stage is normal.
 - `unit` and `integration` use temporary databases and a fake AI. They can run while the app is running.
-- `e2e` needs ports **8000 and 4173 free**, so stop your backend first. It starts its own backend on a temporary database but uses your real AI keys. `E2E_REAL_AI= scripts/test.sh e2e` skips the one real chat test.
+- `e2e` needs ports **8000 and 4173 free**, so stop your backend first. It starts its own backend on a temporary database with a fake AI, so it costs nothing. One test is skipped: it needs the real AI (`E2E_REAL_AI=1`).
+
+**See failures on purpose:** stop your backend and start the fake-AI one:
+
+```bash
+DATABASE_URL="sqlite:////tmp/cai-fake.db" DEBUG=True REQUIRE_EMAIL_VERIFICATION=false .venv/bin/python -m backend.tests.e2e_server
+```
+
+Then send `Hello [fail context]`. Other words: `[fail lookup]`, `[fail model]`, `[fail midway]`, `[fail tool]`, `[fail remember]`.
 
 ## 11. Troubleshooting
 
