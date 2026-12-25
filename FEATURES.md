@@ -26,7 +26,7 @@ Koi bhi feature tab hi banega jab Manjeet "haan" bole.
 ## Project kya hai (chhota sa)
 
 Ye ek **ChatGPT jaisi chat app** hai, par ek khaas baat ke saath: **AI ko yaad rehta hai**.
-Aap AI se baat karte ho, aur wo chaar alag tareeke se yaad rakh sakta hai:
+Aap AI se baat karte ho, aur wo paanch alag tareeke se yaad rakh sakta hai:
 
 | Memory type | Kaise yaad rakhta hai |
 |---|---|
@@ -34,6 +34,7 @@ Aap AI se baat karte ho, aur wo chaar alag tareeke se yaad rakh sakta hai:
 | Summary | Puraane messages ka chhota summary banata rehta hai |
 | Entity | Logon, projects, dates jaise "facts" ki list banata hai |
 | Knowledge graph | Facts ko jodta hai ("Alice -> manages -> Project Falcon") aur graph mein dikhata hai |
+| Hybrid | Summary, Entity aur Knowledge graph teeno ek saath |
 
 Piche do AI kaam karte hain: **Gemini** jawab likhta hai, aur **Groq** peeche memory nikalne aur summary banane ka kaam karta hai.
 Technology: React (frontend), FastAPI (backend), PostgreSQL on Neon (database).

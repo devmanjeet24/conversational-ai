@@ -103,7 +103,7 @@ def _stage(name: str, detail: str = "", ok: bool = True) -> str:
     return f"data: {json.dumps({'type': 'stage', 'name': name, 'detail': detail, 'ok': ok})}\n\n"
 
 
-# Event Stream Generator: Streams token chunks, emits live telemetry metadata, and triggers background persistence
+# Event Stream Generator: Streams token chunks, emits live telemetry metadata, then saves the turn and updates the memory
 async def stream_chat_turn(
     conversation_id: str, 
     user_query: str, 
@@ -191,7 +191,7 @@ async def stream_chat_turn(
         yield f"data: {json.dumps({'type': 'error', 'error': GENERIC_STREAM_ERROR})}\n\n"
         return
 
-    # Step 4: After streaming finishes, save the dialogue turn and trigger background memory extraction
+    # Step 4: After streaming finishes, save the dialogue turn and update the memory (the reader waits for it, so Remember can tell what was really saved)
     record_message()  # one more answered message (what the daily limit counts)
     assistant_full_reply = "".join(accumulated_tokens)
     words = len(assistant_full_reply.split())

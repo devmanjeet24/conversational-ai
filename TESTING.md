@@ -38,12 +38,15 @@ Backend ke naam `backend/tests/test_<naam>.py` hain, E2E ke `frontend/e2e/<naam>
 | **Sharing** | - | `share` | `share` |
 | **Attachments** | - | `attachments` | `attach` |
 | **Limits aur usage** | `rate_limit` | `usage`, `security` | `usage` |
+| **Database migrations** | `migrations` | - | - |
+| **Portfolio card** (code sample asli hai) | `portfolio_card` | - | - |
 | **Health** | - | `phase5_fixes`, `smoke` | script chalu hote hi `/health` dekhti hai |
 | **Chat list, search, export** | frontend `grouping`, `exportChat` | `conversation_list`, `pin_archive`, `search`, `memory_export` | `sidebar`, `search`, `newchat`, `routing` |
 | **Dikhna aur chalna** (theme, keyboard, phone, voice) | frontend `resolve`, `route`, `speech`, `welcome/helpers` | - | `theme`, `visual`, `motion`, `keyboard`, `shell`, `quality`, `scrollhint`, `welcome`, `voice`, `pwa` |
 
 ## Jo tests se pakka nahi hota
 
+- **Migrations PostgreSQL par:** bina `TEST_PG_URL` ke sirf SQLite wala hissa chalta hai (neeche dekho). CI mein bhi yahi.
 - **pgvector ki asli query:** SQLite par search Python mein hoti hai. PostgreSQL wali query sirf opt-in Postgres test dekhta hai.
 - **AI ke jawab kitne achhe hain:** nakli AI se sirf ye pata chalta hai ki hamara code sahi hai. Threshold 0.55 bhi asli documents par naapa nahi gaya.
 - **Google sign-in ka asli popup** aur asli email ka pahunchna.
@@ -56,5 +59,6 @@ Backend ke naam `backend/tests/test_<naam>.py` hain, E2E ke `frontend/e2e/<naam>
 - **Ports:** E2E ko 8000 aur 4173 khaali chahiye. Kuch chal raha ho to script use band nahi karti, bata kar ruk jaati hai.
 - **AI ka kharcha:** E2E mein 2 tests asli Gemini use karte hain (ek chhoti file index karna, ek chat). Chat wala chhodna ho: `E2E_REAL_AI= scripts/test.sh e2e`.
 - **Postgres test** `backend/.env` wale asli database mein ek temporary schema banata aur hataata hai, isliye khud nahi chalta: `cd backend && RUN_PG_TESTS=1 ../.venv/bin/python -m pytest -q tests/test_rag_postgres.py`.
+- **Migration tests PostgreSQL par:** isi computer par pgvector wala khaali PostgreSQL chahiye. Test wahan apne temporary databases banata aur hataata hai, aur kisi doosre computer ka address leta hi nahi: `TEST_PG_URL=postgresql://user@127.0.0.1:5544/postgres scripts/test.sh unit`.
 - **Design badla ho** to screenshots naye banao: `scripts/test.sh e2e e2e/visual.spec.js --update-snapshots`, aur har badli tasveer dekho.
 - **GitHub CI** har push par backend ke saare tests, frontend ke unit tests aur build chalata hai. E2E wahan nahi chalta.

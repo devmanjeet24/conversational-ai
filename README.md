@@ -11,7 +11,10 @@ Ek ChatGPT jaisi chat app jisme **AI ko yaad rehta hai**. Aap baat karte ho, aur
 | Hybrid | Summary + Entity + Knowledge graph teeno ek saath (memory ka budget teeno mein bant'ta hai) |
 
 - **Gemini** jawab likhta hai. **Groq** peeche summary aur memory nikalne ka kaam karta hai.
-- Har chat ke liye ek **4,000 token ka budget** hai. Budget bhar jaye to beech ke puraane messages hataye jaate hain.
+- **Documents (RAG):** PDF ya text file upload karo (sidebar, **Knowledge base**). Sawaal ka matlab milakar uske tukde dhoondhe jaate hain (pgvector), aur jawab ke neeche **Sources** dikhte hain.
+- **Tools:** zaroorat ho to AI calculator, date aur time, memory search ya document search maangta hai. Chalata hamara server hai, ek message mein zyada se zyada 3.
+- **Streaming:** jawab tukdon mein aata hai, Server-Sent Events (SSE) se. Saath mein har step dikhta hai: Message, Context, Lookup, Reason, Stream, Remember.
+- Har chat ka hisaab **4,000 token ke budget** par dikhta hai. Purani baat-cheet ka hissa 1,500 token hai: usse badhe to beech ke messages hataye jaate hain, shuru aur aakhir ke nahi. Baaki hisse gine jaate hain, par sab kaate nahi jaate.
 - **Personas:** alag alag AI personalities (General Assistant, Code Helper, Business Analyst...).
 
 ## Kaunsa persona aur memory kab chunein
@@ -31,7 +34,7 @@ Dono ek dusre se alag hain. Persona badalne se yaad rakhne ka tareeka nahi badal
 
 | Persona | Kab chuno | Shuruaati memory |
 |---|---|---|
-| General Assistant | Roz ki baat-cheet, aam sawaal | Buffer |
+| General Assistant | Roz ki baat-cheet, aam sawaal | Hybrid |
 | Code Helper | Code likhna, bug dhundhna | Entity |
 | Creative Writer | Kahani, kavita, ideas | Knowledge graph |
 | Business Analyst | Plan, metrics, deadlines, meeting ka saar | Summary |
@@ -39,7 +42,7 @@ Dono ek dusre se alag hain. Persona badalne se yaad rakhne ka tareeka nahi badal
 
 "Shuruaati memory" ka matlab: us persona se naya chat banane par memory apne aap wahi chuni jaati hai. Chat me kabhi bhi badal sakte ho.
 
-**Temperature** (har persona me alag, `backend/app/data/personas.json`) batata hai ki AI kitna rachnatmak likhe. Chhota number (0.2) sateek aur har baar lagbhag ek jaisa jawab deta hai. Bada number (0.8) alag-alag aur rachnatmak jawab deta hai. Code Helper 0.2, Business Analyst 0.4, Study Buddy 0.5, General Assistant 0.7, Creative Writer 0.8.
+**Temperature** (rachnatmakta ka number) har persona me `backend/app/data/personas.json` mein likha hai, par abhi ke model `gemini-3.5-flash-lite` par **iska koi asar nahi hota**: ye model apni setting khud rakhta hai. Isliye personas ka farak sirf unke nirdesh (prompt) se aata hai.
 
 ### Memory: kab kaunsi
 
@@ -62,10 +65,12 @@ Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Ent
 | `frontend/` | React + Vite app (jo browser mein dikhti hai) |
 | `backend/` | FastAPI server (login, chats, memory, AI calls) |
 | `TESTING.md`, `scripts/test.sh` | Testing ki guide, aur saare tests ki ek command |
+| `backend/migrations/` | Database ke versioned badlav (Alembic) |
 | `backend/tests/` | Backend ke automatic tests |
 | `frontend/e2e/` | Browser tests (Playwright) |
 | `DESIGN.md` | Design ke saare rules (colours, sizes, animations) |
 | `FEATURES.md` | Aage banne wale features ki list |
+| `PORTFOLIO_CARD.md`, `INTERVIEW.md` | Portfolio card ka text, aur interview ki tayyari |
 
 ## Pehli baar setup
 
@@ -75,7 +80,12 @@ Right side ka Memory panel wahi tab bharta hai jo memory type use karta hai. Ent
    python3 -m venv .venv
    .venv/bin/pip install -r backend/requirements.txt -r backend/requirements-dev.txt
    ```
-3. **Frontend:**
+3. **Database ki tables** (PostgreSQL par `pgvector` extension chahiye, Neon mein hota hai):
+   ```bash
+   .venv/bin/alembic -c backend/alembic.ini upgrade head
+   ```
+   Har baar jab naya code koi migration laaye, ye command dobara chalao. Server khud schema nahi badalta: database peeche ho to start hone se mana karta hai aur yahi command batata hai. (SQLite par migrations khud chalti hain.)
+4. **Frontend:**
    ```bash
    cd frontend
    cp .env.example .env.local     # VITE_API_URL=http://localhost:8000
@@ -111,7 +121,7 @@ scripts/test.sh all           # teeno, isi order mein
 
 **Aapka asli database kabhi nahi chhuta:** har stage apna temporary database banata hai. Browser tests ke liye port 8000 aur 4173 khaali rakho, script apna backend khud chalati aur band karti hai.
 
-Agar design jaan-boojhkar badla ho aur screenshot tests fail hon, to: `npx playwright test e2e/visual.spec.js --update-snapshots`.
+Agar design jaan-boojhkar badla ho aur screenshot tests fail hon, to: `scripts/test.sh e2e e2e/visual.spec.js --update-snapshots`.
 
 ### 4. Production build check
 
@@ -134,7 +144,7 @@ cd frontend && npm run build
 11. Logout karke login page par **Forgot password?** dabao, email daalo. Backend wale terminal mein reset link print hoga. Use kholo, naya password do, phir naye password se login karo (link dobara kholne par "invalid or expired" aana chahiye).
 12. Kisi purane sawaal par **Edit** (pencil) dabao, text badlo, **Save and send**. Uske baad ke messages hat jaate hain aur naya jawab aata hai. Aakhri jawab par **Regenerate** dabao: sawaal dobara nahi dikhna chahiye.
 13. **Knowledge graph** memory wali chat mein fact likho (jaise item 3). Jawab ke neeche **Remembered** chips aate hain. Kisi chip ke **x** se wo yaad hata do, Memory panel se bhi gayab ho jaana chahiye.
-14. Naya chat shuru karte waqt **Hybrid** card chuno (sabse neeche, poori chaudai ka). Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
+14. Naya chat shuru karte waqt message box ke Memory chip se **Hybrid** chuno. Kuch facts likho, phir Memory panel mein teeno tabs (Entities, Graph, Summary) bhare dikhne chahiye, aur kisi tab par "Not used by..." nahi aana chahiye.
 15. Settings, **Usage** kholo: "Messages in the last 24 hours" bar, is mahine ka total aur 14 din ka chart dikhna chahiye. Limit test karne ke liye backend ke `.env` mein `DAILY_MESSAGE_LIMIT=2` rakho, server restart karo, 3 messages bhejo: teesra "all 2 messages allowed in 24 hours" ke saath rukna chahiye.
 16. Email verification: abhi local mein band hai (console email). Dekhne ke liye `backend/.env` mein `REQUIRE_EMAIL_VERIFICATION=true` rakho, server restart karo, naya account banao: "Confirm your email." screen aayegi aur link backend ke terminal mein print hoga (DEBUG mein). Link kholo: "Email confirmed." aur app khul jaata hai. Test ke baad wapas `auto` kar do.
 17. Message box ke paperclip se ek `.txt` ya PDF chuno (ya file drag karo, ya screenshot paste karo). Chip "Uploading..." se size par badalta hai. "is file ke hisaab se ... batao" pucho: jawab file ke andar se aana chahiye. Ek `.docx` chuno: chip laal hoga aur wajah likhi hogi ("not supported").
@@ -152,6 +162,7 @@ cd frontend && npm run build
 | Dikkat | Wajah aur hal |
 |---|---|
 | Backend start hi nahi ho raha | `backend/.env` mein `DATABASE_URL` galat ya Neon so raha hai. Dobara try karo |
+| Backend kehta hai "Run: alembic ... upgrade head" | Database purane version par hai. Wahi command chalao |
 | Frontend mein "Network error" | Backend chalu nahi hai, ya `CORS_ORIGINS` mein frontend ka address nahi hai |
 | Login par "Too many attempts" | 5 galat password ke baad 15 minute ka lock. Server restart karne se khul jaata hai |
 | AI jawab nahi de raha | `GEMINI_API_KEY` galat ya quota khatam |
@@ -159,6 +170,7 @@ cd frontend && npm run build
 
 ## Production ke liye dhyaan
 
+- Naya code chalane se **pehle** `alembic -c backend/alembic.ini upgrade head` chalao (pehle backup), warna server start nahi hoga.
 - `DEBUG=False` rakho. Tab database na mile to app seedha band ho jaati hai (chupchaap SQLite par nahi jaati), aur sign-up par per-address limit lagti hai.
 - `CORS_ORIGINS` mein sirf apni site ka address daalo, `*` nahi (login cookie `*` ke saath kaam nahi karti).
 - Login ab httpOnly cookie hai. Site aur API alag domain par hon to `COOKIE_SAMESITE=none` (https zaroori); behtar hai ki API ko site ke apne domain ke neeche chalao (jaise Vercel rewrite `/api`), taaki browser cookie na roke. Local mein site `http://localhost:5173` se kholo (`127.0.0.1` se nahi).

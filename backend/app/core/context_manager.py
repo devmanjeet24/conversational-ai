@@ -26,8 +26,8 @@ def count_tokens(text: str) -> int:
 
 class ContextManager:
     """
-    Enforces the strict 4,000-token budget and executes Smart Middle-Truncation.
-    Allocations:
+    Counts a turn against the 4,000-token budget and trims the history (Smart Middle-Truncation).
+    Only the history is cut here; the other shares are what the audit measures against:
       - System Prompt: 500 tokens
       - Memory Context: 1,000 tokens (Summary + Entities + KG)
       - Recent Messages: 1,500 tokens
